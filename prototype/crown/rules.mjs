@@ -66,7 +66,7 @@ export const RULES = {
   disk: { near: 2, reach: 150, most: 7, rich: 1.2, out: 45, speed: 55, turn: 0.5, flow: 0.4 }, // neighbors swept in, clouds it holds, how much richer they get, distance from the star's edge, flow per cloud
   // A second star. It circles the first and burns one fuel of its own, whatever comets bring.
   // burn: its share of the stage's burn. sip: what a comet takes from the main star for it. spare: the share a layer must keep.
-  mate: { on: false, layer: 10, start: 10, period: 110, size: 19, burn: 0.4, sip: 1.5, spare: 0.3 },
+  mate: { on: false, layer: 10, start: 7, period: 110, size: 19, burn: 0.4, sip: 1.5, spare: 0.3 },
   shock: 5, // seconds the rush lasts after a pull lands
   after: { comets: 1.6, streams: 2 }, // how many times as fast things go in that rush
   cluster: { reach: 130, share: 0.6 }, // how far from the pulled cloud a second one can be, and how much of it arrives
@@ -538,7 +538,7 @@ export function step(s, R = RULES) {
       }
     }
     c.lap += dt / lapTime(s, c.loop, R);
-    if (s.mate && c.cargo.length) {
+    if (c.mate && c.cargo.length) { // only comets sent to it feed it
       const [x, y] = along(c.loop, c.lap);
       if (Math.hypot(x - s.mate.x, y - s.mate.y) < (R.mate.size + 8) * size) {
         const gas = c.cargo.reduce((n, b) => n + b.gas, 0), got = Math.min(gas, R.mate.layer - s.mate.level);

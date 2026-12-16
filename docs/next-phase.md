@@ -19,7 +19,7 @@
 
 **Galaxy:** 12 stars. The first bar takes 1,800 points and each later one takes 350 more, up to 5,000. A win multiplies the run's score by 1.5 and always fills at least one bar. Upgrades that fuse open together.
 
-**Twin stars:** the second star burns its own fuel, and comets carry that fuel over from the first star.
+**Twin stars:** the second star burns its own fuel, and only comets sent to it bring any. They load up from the first star.
 
 **Wins by simulated players who build combinations,** 40 runs each:
 
@@ -31,10 +31,10 @@
 | Windswept | 25% | 23% | 35% |
 | Restless | 20% | 43% | 55% |
 | Blue giant | 8% | 38% | 65% |
-| Twin stars | 10% | 30% | 35% |
+| Twin stars | 17% | 40% | 43% |
 | Empty sea | 20% | 58% | 70% |
 
-On First light, picking upgrades at random wins 10%, 18% and 30%. The five stars with two twists were only checked roughly, with 20 runs, and won 0 to 45%. With 40 runs, treat any gap under about 15 points as noise.
+On First light, picking upgrades at random wins 10%, 18% and 30%. The five stars with two twists are harder: 8 to 13%, 20 to 33% and 23 to 43%. With 40 runs each (30 for Twin stars), treat any gap under about 15 points as noise.
 
 **Known weak spot:** taking only comets and Meteor shower almost never wins. It needs streams or pulls beside it.
 
