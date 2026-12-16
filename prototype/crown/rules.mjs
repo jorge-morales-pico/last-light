@@ -31,7 +31,7 @@ export const RULES = {
   widen: 3.6, // seconds until the view has pulled back to match
   swell: 0.6, // how much of the widening the star and clouds keep up with
   stream: { reach: 112, flow: 0.95, speed: 130 }, // reach from the star's edge, gas a second, how fast it extends
-  pull: { speed: 45, rest: 10 }, // how fast a cloud falls, seconds of rest after it lands
+  pull: { speed: 45, rest: 14 }, // how fast a cloud falls, seconds of rest after it lands
   // What each stage adds, and what choosing one more of something gives.
   brings: [{}, { comet: 2, stream: 1 }, { comet: 2, pull: 1 }, { comet: 2 }, { comet: 2 }],
   gives: { comet: 1, stream: 1, pull: 1 },
@@ -40,10 +40,10 @@ export const RULES = {
   // view: how wide the sky is. star: its radius. clouds: how many of each fuel the sky aims for.
   // every: seconds between new clouds.
   stages: [
-    { name: "Hydrogen", seconds: 50, fuels: 1, burn: 0.17, view: 1, star: 39, clouds: 3, every: 3 },
-    { name: "Helium", seconds: 75, fuels: 2, burn: 0.19, view: 1.45, star: 71, clouds: 3, every: 2.4 },
-    { name: "Carbon", seconds: 85, fuels: 3, burn: 0.3, view: 2.1, star: 118, clouds: 3, every: 2 },
-    { name: "Oxygen", seconds: 90, fuels: 3, burn: 0.49, view: 2.9, star: 188, clouds: 3, every: 1.8 },
+    { name: "Hydrogen", seconds: 35, fuels: 1, burn: 0.17, view: 1, star: 39, clouds: 3, every: 3 },
+    { name: "Helium", seconds: 55, fuels: 2, burn: 0.19, view: 1.45, star: 71, clouds: 3, every: 2.4 },
+    { name: "Carbon", seconds: 75, fuels: 3, burn: 0.3, view: 2.1, star: 118, clouds: 3, every: 2 },
+    { name: "Oxygen", seconds: 85, fuels: 3, burn: 0.49, view: 2.9, star: 188, clouds: 3, every: 1.8 },
     { name: "Silicon", seconds: 110, fuels: 3, burn: 0.75, view: 4, star: 292, clouds: 4, every: 1.6 },
   ],
   // The end of the last stage: the core turns to iron, and everything speeds up until it blows.
@@ -55,26 +55,26 @@ export const RULES = {
   hazards: { from: 2, first: 25, every: [0, 0, 30, 26, 22], iron: 10, endless: 18 }, // seconds between them
   rival: { on: false, warn: 5, lasts: 20, reach: 90, flow: 0.5, off: 0.64 }, // off: how far out it passes, as a share of the board
   wind: { from: 3, warn: 4, lasts: 4, push: 17 }, // how fast it blows fuel outward
-  flare: { from: 1, every: 34, oftenEvery: 12, times: 2.2, warn: 8, lasts: 14 },
+  flare: { from: 1, every: 34, oftenEvery: 15, times: 2.2, warn: 8, lasts: 14 },
   endless: { climb: 0.009, points: 10 }, // how much faster the star burns each second, score for each unit of fuel burned
   rerolls: 2, // how many you start with. A stage where no fuel runs empty earns one more
   convoy: { more: 0.2, most: 3 }, // extra carried for each other comet on the same loop, and how many count
   split: { at: 2, share: 0.5, gap: 0.05, drain: 0.4 }, // clouds crossed before it breaks, what the fragment copies, how far behind it flies
-  meteor: { at: 1, most: 2 }, // clouds between breaks, fragments each comet can keep
+  meteor: { at: 1, most: 2, share: 0.75, drain: 0.2, cost: 0.6, speed: 1.7 }, // clouds between breaks, fragments each comet can keep
   siphon: { reach: 130, flow: 1, rich: 2 }, // how far past its cloud a stream reaches, how fast it pours that one, how much further that gas goes
   whirl: { reach: 150, speed: 20, stop: 44, far: 0.4 }, // how far it's felt, how fast clouds move, how close they get, extra stream reach
   disk: { near: 2, reach: 150, most: 7, rich: 1.2, out: 45, speed: 55, turn: 0.5, flow: 0.4 }, // neighbors swept in, clouds it holds, how much richer they get, distance from the star's edge, flow per cloud
   // A second star. It circles the first and burns one fuel of its own, whatever comets bring.
   // burn: its share of the stage's burn. sip: what a comet takes from the main star for it. spare: the share a layer must keep.
   mate: { on: false, layer: 10, start: 7, period: 110, size: 19, burn: 0.4, sip: 1.5, spare: 0.3 },
-  shock: 5, // seconds the rush lasts after a pull lands
+  shock: 4, // seconds the rush lasts after a pull lands
   after: { comets: 1.6, streams: 2 }, // how many times as fast things go in that rush
   cluster: { reach: 130, share: 0.6 }, // how far from the pulled cloud a second one can be, and how much of it arrives
-  chain: { links: 1, share: 0.6 }, // clouds that follow each pull in, one after another
-  sail: { speed: 1.4, every: 32, lasts: 4, warn: 2 }, // comets in the wind, and how often it blows once you have a sail
-  slip: 3, // most comets the wind sends out at once
+  chain: { links: 1, share: 0.35 }, // clouds that follow each pull in, one after another
+  sail: { speed: 1.6, every: 24, lasts: 6, warn: 2 }, // comets in the wind, and how often it blows once you have a sail
+  slip: 4, // most comets the wind sends out at once
   catalyst: 0.35, // extra from fuel that goes to the lowest layer
-  flareGain: 0.5, // gas a second a flaring layer gains with Flare star
+  flareGain: 0.7, // gas a second a flaring layer gains with Flare star
 };
 
 // A twist is hardest while you own little, so these begin gentler and end harsher.
@@ -123,7 +123,7 @@ export const GIFTS = {
 
 // Own both halves and they fuse.
 export const FUSIONS = {
-  meteor: { name: "Meteor shower", text: "Comets break apart at every cloud and stay that way", of: ["convoy", "split"] },
+  meteor: { name: "Meteor shower", text: "Faster comets split at every cloud and use less fuel", of: ["convoy", "split"] },
   disk: { name: "Accretion disk", text: "Pour one cloud and its neighbors follow it into a ring that feeds the star", of: ["siphon", "whirl"] },
   chain: { name: "Chain reaction", text: "Every cloud that lands brings in another", of: ["cluster", "after"] },
   flare: { name: "Flare star", text: "Flares fill their fuel instead of burning it", of: ["often", "harvest"] },
@@ -167,6 +167,7 @@ export function turnBoard(s, to) {
     if (s.mate) spin(s.mate);
     for (const c of s.disk) c.angle -= (n * Math.PI) / 2;
     for (const c of [...s.comets, ...s.shards]) if (c.loop) c.loop = turned(c.loop);
+    for (const c of s.comets) if (c.pending?.loop) c.pending.loop = turned(c.pending.loop);
     s.turned += n;
   }
 }
@@ -236,7 +237,7 @@ export const reachOf = (s, R = RULES) =>
 
 // Everything that speeds a vehicle up, multiplied together.
 const gasping = (s) => (has(s, "gasp") && s.layers.some((v, f) => f < stageOf(s).fuels && v <= 0) ? 2 : 1);
-export const cometSpeed = (s, R = RULES) => gasping(s) * (1 + R.iron.speed * ironOf(s, R)) *
+export const cometSpeed = (s, R = RULES) => gasping(s) * (has(s, "meteor") ? R.meteor.speed : 1) * (1 + R.iron.speed * ironOf(s, R)) *
   (has(s, "after") && s.shock > 0 ? R.after.comets : 1) *
   (has(s, "sail") && s.wind && s.wind.wait <= 0 ? R.sail.speed : 1);
 /** How many other comets and fragments fly the same loop. */
@@ -305,15 +306,21 @@ function placeMate(s, R) {
 const newComet = () => ({ loop: null, lap: 0, cargo: [], seen: [], tune: 0, mate: false });
 
 /** Send a comet around a new loop, or bring it home with null. It starts again from the star. */
-export function setLoop(s, comet, loop) {
+export function setLoop(s, comet, loop, mate = false) {
+  const c = s.comets[comet];
+  // A loaded comet finishes the lap first. A null loop queues a recall.
+  if (c.cargo.length) {
+    c.pending = { loop, mate };
+    return;
+  }
+  c.pending = null;
   for (const c of s.shards) if (c.of === comet) c.last = true; // its fragments finish their lap
-  Object.assign(s.comets[comet], { auto: false, mate: false, loop, lap: 0, cargo: [], seen: [], tune: loop ? inTune(s) : 0 });
+  Object.assign(s.comets[comet], { auto: false, mate, loop, lap: 0, cargo: [], seen: [], tune: loop ? inTune(s) : 0 });
 }
 
 /** Send a comet to the second star. It carries fuel there from the first, and follows it round until you move it. */
 export function sendToMate(s, comet, R = RULES) {
-  setLoop(s, comet, loopTo(s, s.mate.x, s.mate.y, R));
-  s.comets[comet].mate = true;
+  setLoop(s, comet, loopTo(s, s.mate.x, s.mate.y, R), true);
 }
 
 /** A loop a comet would pick for itself: the richest cloud of whichever fuel is lowest, sharing the work out. */
@@ -321,7 +328,20 @@ function wander(s, R) {
   const busy = (c) => s.comets.filter((o) => o.loop && Math.hypot(o.loop.x - c.x, o.loop.y - c.y) < R.cloudSize * sizeAt(s.view, R)).length;
   for (const f of [...Array(stageOf(s, R).fuels).keys()].sort((a, b) => s.layers[a] - s.layers[b])) {
     const best = s.clouds.filter((c) => c.fuel === f && c.gas > busy(c) * 2).sort((a, b) => busy(a) - busy(b) || b.gas - a.gas)[0];
-    if (best) return loopTo(s, best.x, best.y, R);
+    if (best) {
+      if (!has(s, "slip")) return loopTo(s, best.x, best.y, R);
+      // Prefer short laps through several clouds, avoiding already covered routes.
+      let route, score = -1;
+      for (const target of s.clouds) {
+        const loop = loopTo(s, target.x, target.y, R);
+        const hit = crosses(loop, s.clouds, s.view, R);
+        if (!hit.some(c => c.fuel === f && c.gas > busy(c) * 2)) continue;
+        const value = hit.reduce((sum, c) => sum + Math.min(c.gas, R.haul) *
+          (c.fuel === f ? 2 : 1) / (1 + busy(c)), 0) / lapTime(s, loop, R);
+        if (value > score) { score = value; route = loop; }
+      }
+      return route ?? loopTo(s, best.x, best.y, R);
+    }
   }
   return null;
 }
@@ -524,7 +544,8 @@ export function step(s, R = RULES) {
 
   // Comets fly, scoop and deliver.
   const meteor = has(s, "meteor"), born = [];
-  const breaks = (c) => !c.shard && (meteor
+  const fragment = meteor ? R.meteor : R.split;
+  const breaks = (c) => !c.mate && !c.shard && (meteor
     ? c.cargo.length % R.meteor.at === 0 && s.shards.concat(born).filter((b) => b.of === s.comets.indexOf(c) && !b.last).length < R.meteor.most
     : has(s, "split") && c.cargo.length === R.split.at);
   for (const c of [...s.comets, ...s.shards]) {
@@ -556,6 +577,12 @@ export function step(s, R = RULES) {
       if (c.cargo.length) events.push({ type: "deliver", cargo: c.cargo, loop: c.loop, tune: c.tune, shard: c.shard });
       c.cargo = [];
       c.seen = [];
+      if (c.pending) {
+        const { loop, mate } = c.pending;
+        const next = mate ? s.mate : loop;
+        setLoop(s, s.comets.indexOf(c), next && loopTo(s, next.x, next.y, R), mate);
+        continue;
+      }
       if (c.mate) {
         c.lap = 0;
         continue;
@@ -579,16 +606,18 @@ export function step(s, R = RULES) {
     }
     const [x, y] = along(c.loop, c.lap);
     for (const cloud of s.clouds) {
-      if (c.seen.includes(cloud.id) || Math.hypot(x - cloud.x, y - cloud.y) >= R.cloudSize * size) continue;
+      if (cloud.gas <= 0 || c.seen.includes(cloud.id) || Math.hypot(x - cloud.x, y - cloud.y) >= R.cloudSize * size) continue;
       c.seen.push(cloud.id);
-      const got = Math.min(haulOf(s, c.loop, R) * (1 + R.planets.more * c.tune) * (c.shard ? R.split.share : 1), cloud.gas);
-      cloud.gas -= got * (c.shard ? R.split.drain : 1);
+      // Charge only for the gas harvested, including the last partial scoop.
+      const cost = c.shard ? fragment.drain : meteor ? R.meteor.cost : 1;
+      const got = Math.min(haulOf(s, c.loop, R) * (1 + R.planets.more * c.tune) * (c.shard ? fragment.share : 1), cloud.gas / cost);
+      cloud.gas = Math.max(0, cloud.gas - got * cost);
       c.cargo.push({ fuel: cloud.fuel, gas: got });
       events.push({ type: "scoop", fuel: cloud.fuel, loop: c.loop, tune: c.tune });
       if (breaks(c)) {
         const lane = s.shards.concat(born).some((b) => b.of === s.comets.indexOf(c) && b.lane === 1) ? -1 : 1; // which side it drifts to, for drawing
         born.push({ ...c, lane, since: s.time, shard: true, last: false, of: s.comets.indexOf(c), lap: Math.max(0, c.lap - R.split.gap * (1 + born.length)), seen: [...c.seen],
-          cargo: c.cargo.map((b) => ({ ...b, gas: b.gas * R.split.share })) });
+          pending: null, cargo: c.cargo.map((b) => ({ ...b, gas: b.gas * fragment.share })) });
         events.push({ type: "split", x, y, fuel: cloud.fuel });
       }
     }
@@ -660,8 +689,9 @@ export function step(s, R = RULES) {
   s.disk = s.disk.filter((c) => c.gas > 0.01);
 
   // Pulled clouds fall straight in. What doesn't fit is lost.
+  // Only a player-directed pull refreshes Aftershock. Bonus clouds still deliver fuel.
   const landed = (fuel, lost, links) => {
-    if (has(s, "after")) s.shock = R.shock;
+    if (has(s, "after") && links === R.chain.links) s.shock = R.shock;
     events.push({ type: "land", fuel, lost });
     if (!has(s, "chain") || links < 1) return;
     const low = [...Array(stageOf(s, R).fuels).keys()].sort((a, b) => s.layers[a] - s.layers[b]);

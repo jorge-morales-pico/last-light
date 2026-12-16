@@ -82,7 +82,10 @@ main.wide{max-width:1280px;max-height:760px;top:50%;translate:0 -50%;--side:max(
 const $=id=>document.getElementById(id),R=RULES,TAU=Math.PI*2,{sin,cos,hypot,exp,min,max,abs,sqrt,floor,round,log,atan2,acos,PI}=Math;
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 let s,first,tool='comet',tip='',tipAt=-9,speed=1,paused=false,begun=false,drag=null,acc=0,last=0,puffs=[],said='',T=0,overAt=null,backAt=-9,choice=null,spare=0,best=0,lv=[0,0,0],mid=[-PI/2,PI/2,PI*5/6],half=[PI,0,0],born=new Map();
-try{best=Number(localStorage.getItem('last-light-best'))||0}catch{}
+const ask=new URLSearchParams(location.search),openAll=ask.has('all');
+const storageKey=name=>'last-light-'+name+(openAll?'-testing':'');
+const galaxyKey=storageKey('galaxy'),bestKey=storageKey('best');
+try{const n=Number(localStorage.getItem(bestKey));if(Number.isSafeInteger(n)&&n>0)best=n}catch{}
 
 // ---- Colors. The star ages from blue-white to crimson, one layer at a time: [crest, trough, share of the radius] ----
 const FUEL=['hydrogen','helium','carbon'],HUE=['#ff6a3a','#ffc64f','#8fd6f5'],TAG='#0c0506',IDLE='#e2cbb6',GOLD='#e0a040',BONE='#e9e2d6',VIOLET='#b48cff',SAND='#cdb097',INK='#fff0d8';
@@ -288,6 +291,11 @@ function draw(){
     if((drag?.tool||tool)==='stream'&&!s.ending)path(Array.from({length:120},(_,i)=>[reachOf(s)*u*cos(i/120*TAU),reachOf(s)*u*sin(i/120*TAU)]),1.6,INK,.75,[2,7],1);
     if(!gone){drawPlanets(aim?.6:1);drawWind(E,q)}
     if(!gone)s.comets.forEach((c,i)=>{if(c.loop&&!c.mate&&!(drag?.comet===i&&aim))drawLoop(c.loop,onLoop(c.loop),false,aim?.4:1)});
+    if(!gone)for(const c of s.comets)if(c.pending?.loop){
+      const l=c.pending.mate?loopTo(s,s.mate.x,s.mate.y):c.pending.loop;
+      path(px(curve(l)),1.6,INK,.85,[5,5],1);
+      disc(l.x*u,l.y*u,4,INK);
+    }
     if(!gone&&s.mate){const c=s.comets.find(c=>c.mate);if(c)path(px(curve(c.loop)),1.3,INK,aim?.2:.4,null,1)}
     if(!gone&&has(s,'disk'))drawDisk(E,q,N,1);
     for(const m of s.streams){const c=s.clouds.find(c=>c.id===m.cloud);if(!c||gone)continue;
@@ -358,7 +366,7 @@ function advise(){
     if(drag.tool==='stream')return away(c)>reachOf(s)?'Too far for a stream':s.streams.some(v=>v.cloud===c.id)?'Already pouring':`Pour in this ${tag(c.fuel)}`;
     const room=s.layer-s.layers[c.fuel]+burnOf(s,c.fuel)*away(c)/(R.pull.speed*sizeAt(s.view));return c.gas>room+1?`Only part of this ${tag(c.fuel)} will fit`:`Drop in this ${tag(c.fuel)}`}
   if(s.ending||s.offer)return'';
-  if(paused)return`Paused${build().length?`<small>${build().join(', ')}</small>`:''}${begun?`<small>End run keeps your ${points(s.endless===null?s.total:s.score)} points${s.endless===null?' but counts as a loss':''}</small>`:''}`;
+  if(paused)return`Tactical pause · Plan your routes${build().length?`<small>${build().join(', ')}</small>`:''}${begun?`<small>End run keeps ${points(s.endless===null?s.total:s.score)} ${floor(s.endless===null?s.total:s.score)===1?"point":"points"}${s.endless===null?' but counts as a loss':''}</small>`:''}`;
   const n=stageOf(s).fuels,f=s.layers.findIndex((v,i)=>i<n&&v<=0);
   const left=ironOf(s)>0?`<small>${secs(Math.ceil(stageOf(s).seconds-s.stageTime))} to go</small>`:'';
   if(f>=0)return`Out of ${tag(f)}!${left}`;
@@ -430,9 +438,18 @@ const STARS=[['First light',[]],['Cold reach',['cold']],['Windswept',['windy']],
 const OPENS=[1,['cluster','after'],2,['often','harvest'],3,4,['sail','boom'],5,6,['catalyst'],7,8,9,10,11];
 const GALAXY={first:1800,more:350,most:5000,win:1.5}; // points to fill the first bar, how much each next one adds, its limit, and what a win multiplies
 const NEW_SAVE={lit:[],best:{},lost:{},bar:0,opened:0,found:[],chosen:0,played:false};let save={...NEW_SAVE};
-try{save={...NEW_SAVE,...JSON.parse(localStorage.getItem('last-light-galaxy')||'{}')}}catch{}
-const ask=new URLSearchParams(location.search),openAll=ask.has('all'); // ?all opens every star and upgrade, for testing
-const keep=()=>{try{localStorage.setItem('last-light-galaxy',JSON.stringify(save))}catch{}};
+const validStar=i=>Number.isInteger(i)&&i>=0&&i<STARS.length;
+const unique=(list,valid)=>Array.isArray(list)?[...new Set(list.filter(valid))]:[];
+const records=obj=>Object.fromEntries(Object.entries(obj??{}).filter(([i,n])=>validStar(Number(i))&&Number.isSafeInteger(n)&&n>=0));
+try{
+  const data=JSON.parse(localStorage.getItem(galaxyKey)||'{}');
+  save={lit:unique(data.lit,validStar),found:unique(data.found,id=>typeof id==='string'&&Object.hasOwn(FUSIONS,id)),
+    best:records(data.best),lost:records(data.lost),played:data.played===true,
+    bar:Number.isFinite(data.bar)?clamp(data.bar,0,GALAXY.most):0,
+    opened:Number.isInteger(data.opened)?clamp(data.opened,0,OPENS.length):0,
+    chosen:validStar(data.chosen)?data.chosen:0};
+}catch{}
+const keep=()=>{try{localStorage.setItem(galaxyKey,JSON.stringify(save))}catch{}};
 const reached=()=>openAll?OPENS.length:save.opened,isOpen=i=>i===0||OPENS.slice(0,reached()).includes(i),lockedGifts=()=>OPENS.slice(reached()).flat().filter(o=>typeof o==='string');
 const barSize=()=>min(GALAXY.most,GALAXY.first+GALAXY.more*save.opened),nameOf=o=>typeof o==='number'?STARS[o].name:o.map(q=>GIFTS[q].name).join(' and ');
 let settled=false,fresh=null,justLit=-1;
@@ -444,7 +461,7 @@ function pour2(gain,out=[]){save.bar+=gain;while(save.opened<OPENS.length&&save.
 const sorted=o=>[['New star','New stars',o.filter(x=>typeof x==='number').map(nameOf)],['New upgrades','New upgrades',o.filter(x=>typeof x!=='number').flat().map(q=>GIFTS[q].name)]].filter(g=>g[2].length).map(([one,many,l])=>`<p class="next">${l.length>1?many:one.replace('upgrades','upgrade')}: <b>${l.join(', ')}</b></p>`).join('');
 const progress=opened=>`${opened?.length?sorted(opened):''}${save.opened<OPENS.length?`<div class="bar"><i style="width:${round(100*save.bar/barSize())}%"></i></div><p class="next">Your score opens ${typeof OPENS[save.opened]==='number'?`a new star: ${nameOf(OPENS[save.opened])}`:`${OPENS[save.opened].length>1?'new upgrades':'a new upgrade'}: ${nameOf(OPENS[save.opened])}`}</p>`:''}`;
 /** Adds an endless score to the galaxy and the best scores. Returns what opened and whether it's a new best. */
-function settleEndless(){const p=floor(s.score),top=p>best,o=pour2(s.score);opening=[...(opening??[]),...o];if(top){best=p;try{localStorage.setItem('last-light-best',best)}catch{}}if(p>(save.best[save.chosen]??0)){save.best[save.chosen]=p;keep()}return{o,top}}
+function settleEndless(){const p=floor(s.score),top=p>best,o=pour2(s.score);opening=[...(opening??[]),...o];if(top){best=p;try{localStorage.setItem(bestKey,best)}catch{}}if(p>(save.best[save.chosen]??0)){save.best[save.chosen]=p;keep()}return{o,top}}
 function finish(){const again=[{name:'Same start',cls:'half',run:()=>start(first)},{name:'New run',cls:'half',run:()=>start()},{name:'See the galaxy',cls:'main mid',run:showMap}];
   if(s.ending==='supernova'){const o=settle(true);opening=o;card('Supernova',`${STARS[save.chosen].name} is alight. You kept it burning for ${clock(s.time)} and scored ${points(s.total)}.${progress(o)}`,[again[2],{name:'Keep burning',cls:'mid',sub:`Endless mode${best?`. Best ${points(best)}`:''}`,run:()=>{keepBurning(s);ended=null;overAt=null;backAt=T;tool='comet';acc=0;audio?.again()}}])}
   else if(s.endless!==null){const{o,top}=settleEndless();
@@ -503,7 +520,7 @@ $('sound').onclick=()=>{silent=!silent;audio?.mute(silent);if(!silent)audio?.pic
 const cloudAt=(x,y)=>{let hit=null,d=34/u;for(const c of s.clouds){const q=hypot(c.x-x,c.y-y);if(q<d){d=q;hit=c}}return hit};
 const where=e=>{const r=board.getBoundingClientRect();return[(e.clientX-r.left-CX)/u,(e.clientY-r.top-CY)/u]};
 board.addEventListener('pointerdown',e=>{
-  if(s.ending||s.offer||drag&&!drag.none)return;e.preventDefault();if(fusing){if(T-fusing.at>1.3)fusing.at=-99;return}board.setPointerCapture(e.pointerId);choice=null;
+  if(s.ending||s.offer||drag&&!drag.none||!e.isPrimary)return;e.preventDefault();if(fusing){if(T-fusing.at>1.3)fusing.at=-99;return}board.setPointerCapture(e.pointerId);choice=null;
   const[x,y]=where(e);let top=-1,d=32/u;tip='';
   if(tool!=='comet'){const cloud=cloudAt(x,y);if(cloud||hypot(x,y)<s.star+20/u){drag=tool==='pull'&&!ready('pull')?{none:true}:{tool,cloud};return}tool='comet'}
   s.comets.forEach((c,i)=>{if(!c.loop)return;const q=hypot(c.loop.x-x,c.loop.y-y);if(q<d){d=q;top=i}});
@@ -513,18 +530,19 @@ board.addEventListener('pointerdown',e=>{
   const tap=idle>=0?nearMate(x,y)?s.mate:cloudAt(x,y):null;drag=top<0?{none:true}:{comet:top,from:[x,y],loop:null,home:false,tap,idle,next:T+.4}});
 // Hold a cloud and waiting comets keep leaving for it.
 function holdOn(){if(!drag?.tap||drag.loop||T<drag.next)return;const i=s.comets.findIndex(c=>!c.loop);if(i<0||drag.tap!==s.mate&&!s.clouds.includes(drag.tap))return;drag.next=T+.24;drag.held=true;send(i,drag.tap)}
-const send=(i,c)=>{fly(i,loopTo(s,c.x,c.y));if(c===s.mate)sendToMate(s,i)};
-board.addEventListener('pointermove',e=>{if(!drag||drag.none||drag.held)return;const[x,y]=where(e);
+const send=(i,c)=>fly(i,loopTo(s,c.x,c.y),c===s.mate);
+board.addEventListener('pointermove',e=>{if(!e.isPrimary||!drag||drag.none||drag.held)return;const[x,y]=where(e);
   if(drag.tool){drag.cloud=cloudAt(x,y);return}
   if(!drag.loop&&hypot(x-drag.from[0],y-drag.from[1])<8/u)return;drag.home=hypot(x,y)<s.star+6/u;drag.loop=loopTo(s,x,y)});
 function useTool(q,c){if(q==='stream'&&away(c)>reachOf(s))note('Too far for a stream',2);else if(q==='stream'?pour(s,c):pull(s,c)){tool='comet';used[q]=1}}
-function fly(i,l){setLoop(s,i,l);const was=begun;begun=true;if(!was)controls();audio?.launch(l.far/(R.halfHeight*s.view),l.x/(R.halfWidth*s.view),s.stage)}
-board.addEventListener('pointerup',()=>{
+function fly(i,l,mate=false){setLoop(s,i,l,mate);if(s.comets[i].pending)note("New route after delivery",2);const was=begun;begun=true;if(!was)controls();audio?.launch(l.far/(R.halfHeight*s.view),l.x/(R.halfWidth*s.view),s.stage)}
+board.addEventListener('pointerup',e=>{
+  if(!e.isPrimary)return;
   if(drag?.tool){const c=drag.cloud&&s.clouds.includes(drag.cloud)?drag.cloud:null;if(c)useTool(drag.tool,c);drag=null;return}
-  if(drag?.loop){if(drag.home){if(s.comets[drag.comet].loop)setLoop(s,drag.comet,null)}else if(nearMate(drag.loop.x,drag.loop.y))send(drag.comet,s.mate);else fly(drag.comet,drag.loop)}
+  if(drag?.loop){if(drag.home){if(s.comets[drag.comet].loop){setLoop(s,drag.comet,null);if(s.comets[drag.comet].pending)note('Returning after delivery',2)}}else if(nearMate(drag.loop.x,drag.loop.y))send(drag.comet,s.mate);else fly(drag.comet,drag.loop)}
   else if(drag?.held);else if(drag?.tap&&(drag.tap===s.mate||s.clouds.includes(drag.tap)))send(drag.idle,drag.tap);
   if(drag?.none)setTimeout(()=>{if(drag?.none)drag=null},1800);else drag=null});
-board.addEventListener('pointercancel',()=>drag=null);
+board.addEventListener('pointercancel',e=>{if(e.isPrimary)drag=null});
 
 // ---- Keyboard: arrows choose a cloud, Enter sends the chosen tool to it ----
 $('pause').onclick=()=>{paused=!paused;controls()};$('x1').onclick=()=>{speed=1;paused=false;controls()};$('x2').onclick=()=>{speed=2;paused=false;controls()};
@@ -533,12 +551,12 @@ document.addEventListener('keydown',e=>{if(!$('map').hidden)return;const busy=e.
   if(e.key==='Enter'){const c=choice==='mate'?s.mate:s.clouds.find(c=>c.id===choice);if(!c||s.offer||s.ending)return;if(tool!=='comet'&&c!==s.mate)return useTool(tool,c);
     let i=s.comets.findIndex(c=>!c.loop);if(i<0)i=s.comets.findIndex(c=>!onLoop(c.loop).length);if(i<0)i=spare++%s.comets.length;send(i,c);return}
   if(e.key===' '){e.preventDefault();$('pause').click()}const q={c:0,s:1,p:2}[e.key];if(q!=null&&!$('tools').children[q].hidden)$('tools').children[q].click();if(e.key==='1')$('x1').click();if(e.key==='2')$('x2').click()});
-document.addEventListener('visibilitychange',()=>{if(audio)document.hidden?audio.ctx.suspend():audio.ctx.resume();if(document.hidden&&begun&&!s.ending){paused=true;controls()}});
+document.addEventListener('visibilitychange',()=>{if(audio)document.hidden?audio.ctx.suspend():audio.ctx.resume();if(document.hidden&&begun&&!s.ending){drag=null;paused=true;controls()}});
 
 function start(n){first=n??floor(Math.random()*1e6);useTwists(STARS[save.chosen].twists);settled=false;opening=null;$('map').hidden=true;s=newRun(first,{locked:lockedGifts(),turned:s?.turned??0});begun=false;paused=false;drag=null;choice=null;tool='comet';tip='';acc=0;puffs=[];overAt=null;backAt=-9;shown='';lv=[0,0,0];half=[PI,0,0];mid=[-PI/2,PI/2,PI*5/6];born.clear();ended=null;hinting='';came.length=0;fusing=null;reserve=[0,0,0];bursts=[];audio?.again();$('card').hidden=true;$('foot').hidden=false;controls()}
 // The first star is ready at once. The rest are drawn while you play.
 makeBody(0);work(400);for(let i=1;i<5;i++){makeBody(i);if(SHELL[i].length)makeShell(i)}makeRest();jobs.unshift(...jobs.splice(jobs.indexOf(bite),1));
-const asked=ask.get('seed');if(ask.has('star'))save.chosen=clamp(Number(ask.get('star'))||0,0,11);start(asked===null?undefined:Number(asked)||0);if(asked===null&&(save.played||openAll))showMap();
+const asked=ask.get('seed');const requested=Number(ask.get('star'));if(ask.has('star')&&validStar(requested))save.chosen=requested;start(asked===null?undefined:Number(asked)||0);if(asked===null&&(save.played||openAll))showMap();
 requestAnimationFrame(t=>{last=t;frame(t)});
 }
 </script>

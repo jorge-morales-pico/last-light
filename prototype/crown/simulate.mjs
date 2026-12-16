@@ -6,6 +6,10 @@ import {
 
 const args = process.argv.slice(2);
 const runs = Number(args.find((a) => /^\d+$/.test(a)) ?? 60);
+// offset=20 starts a second batch after the first 20 deterministic seeds.
+const offset = Number(args.find(a => a.startsWith("offset="))?.slice(7) ?? 0);
+if (!Number.isSafeInteger(offset) || offset < 0) throw new Error("Expected a nonnegative seed offset");
+const seedAt = i => (i + offset) * 7919 + 1;
 // Try other numbers:  node prototype/crown/simulate.mjs 60 difficulty=1.1 grace=12
 // star=cold,windy plays a star with those twists
 const twists = args.find((a) => a.startsWith("star="))?.slice(5).split(",").filter(Boolean) ?? [];
@@ -17,6 +21,7 @@ for (const a of args.filter((a) => a.includes("=") && !a.startsWith("star=") && 
   if (k === "burn") { v.split(",").forEach((b, i) => (R.stages[i].burn = Number(b))); continue; } // burn=0.2,0.26,...
   if (k === "every") { v.split(",").forEach((b, i) => (R.stages[i].every = Number(b))); continue; }
   if (k === "iron") { R.iron.burn = Number(v); continue; }
+  if (k === "offset") continue;
   if (k === "only") continue; // only=steady plays just the bots with that word
   if (k === "hazards" && v === "0") { R.hazards.from = 9; continue; } // hazards=0 turns them off
   if (k === "more") { R.planets.more = Number(v); continue; }
@@ -159,7 +164,7 @@ for (const [name, bot] of Object.entries(bots)) {
   let wins = 0, points = 0, time = 0, rolled = 0; const waits = [], fused = {};
   const died = R.stages.map(() => 0), moves = R.stages.map(() => 0), lived = R.stages.map(() => 0);
   for (let i = 0; i < runs; i++) {
-    const r = bot.stop ? playStop(i * 7919 + 1, bot.stop) : play(i * 7919 + 1, bot);
+    const r = bot.stop ? playStop(seedAt(i), bot.stop) : play(seedAt(i), bot);
     wins += r.s.ending === "supernova";
     time += r.s.time;
     points += r.s.total;
@@ -197,7 +202,7 @@ const mid = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2
 console.log("\nendless, winners only".padEnd(39) + "runs  middle seconds  longest  middle score  best");
 for (const name of ["steady (5s), random upgrades", "steady (5s), builds combinations", "sharp (3s), random upgrades", "sharp (3s), builds combinations", "expert (1.2s), random upgrades", "expert (1.2s), builds combinations"]) {
   if (!name.includes(only)) continue;
-  const won = Array.from({ length: runs }, (_, i) => play(i * 7919 + 1, { ...bots[name], endless: true }).s).filter((s) => s.endless !== null);
+  const won = Array.from({ length: runs }, (_, i) => play(seedAt(i), { ...bots[name], endless: true }).s).filter((s) => s.endless !== null);
   if (won.length) console.log(name.padEnd(38) + String(won.length).padStart(4) + String(Math.round(mid(won.map((s) => s.endless)))).padStart(16) +
     String(Math.round(Math.max(...won.map((s) => s.endless)))).padStart(9) + String(Math.round(mid(won.map((s) => s.score)))).padStart(14) +
     String(Math.round(Math.max(...won.map((s) => s.score)))).padStart(6));
