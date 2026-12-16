@@ -29,3 +29,5 @@ To test the balance with simulated players: `node prototype/crown/simulate.mjs 2
 - Test mode (`?all=1`) has separate galaxy and best score storage. Sound and orientation preferences are shared.
 
 First Light takes 7 minutes 30 seconds at normal speed, excluding pauses and card choices. After Hydrogen, fuel use rises gradually over the first 40% of each stage. New layers start at zero demand. The final iron rush still lasts 35 seconds. During tactical pause you can plan routes. A dashed line shows a loaded comet's next route until it delivers its cargo.
+
+Open `?map` to go straight to the galaxy. Tap stars or use the previous and next buttons or arrow keys to browse. Previewing a locked star preserves the last playable selection. The Fusions panel shows upgrade pairs and reveals their effects as you discover them.
