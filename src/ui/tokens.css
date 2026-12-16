@@ -1,0 +1,73 @@
+/* Last Light: every visual value, in one place. The reasons are in docs/art-direction.md.
+   Owned by the art-director agent. */
+:root {
+  /* Ground. Flat and warm, never a gradient. */
+  --night: #060304;      /* the sky, and every sheet that covers it */
+  --beam: #1a0c08;       /* the light thrown from a star on the map to the big star */
+  --band: #20120e;       /* anything you can press that isn't the main choice */
+  --band-held: #35201a;  /* the same, under a finger or a pointer */
+  --track: #5b3d30;      /* the unfilled part of a gauge */
+
+  /* Words */
+  --ink: #fff0d8;        /* names, choices, numbers that matter */
+  --dim: #cdb097;        /* explanations */
+
+  /* Fuels. Never used for anything that isn't that fuel, except the unlit star's edge. */
+  --hydrogen: #ff6a3a;
+  --helium: #ffc64f;
+  --carbon: #8fd6f5;
+
+  /* The galaxy */
+  --dust: #e65825;
+  --dust-bright: #ffcc86;
+  --locked: #94684f;     /* a star that hasn't formed yet */
+  --attempt: #e47d51;    /* an ember from a run that went dark */
+  --unlit: #140907;      /* the body of a star waiting to be lit */
+  --unlit-edge: #7d2412; /* second band of its bright edge */
+
+  /* The star's ages, and the dark or light word that sits on each */
+  --age-0: #cfe4ff;  --on-0: #12161f;
+  --age-1: #ffeeb4;  --on-1: #2a1a06;
+  --age-2: #ffbe4c;  --on-2: #2a1404;
+  --age-3: #f5702a;  --on-3: #240a04;
+  --age-4: #c3202a;  --on-4: #fff0e2;
+  --star: var(--age-0);  /* the current age. The game sets this as the star grows old */
+  --on: var(--on-0);
+
+  /* Type. Display is for names and endings. Text is for everything else. */
+  --display: "Last Light Stencil", "Sirin Stencil", "Avenir Next", sans-serif;                    /* 400 only. The first is a trimmed copy of the second */
+  --text: "Alegreya Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif; /* 500 and 700 */
+  --figures: lining-nums tabular-nums;
+
+  --size-name: 46px;     /* a star's name on the menu */
+  --size-nova: 52px;     /* the word "Supernova", and an endless score on its last card */
+  --size-title: 36px;   /* the top of a sheet */
+  --size-face: 25px;     /* the word on the big star, and the two large in-run announcements */
+  --size-mark: 27px;     /* "Last Light" */
+  --size-choice: 20px;   /* the name of an upgrade, a fusion or an action */
+  --size-body: 17px;
+  --size-small: 15px;    /* the smallest size anywhere */
+  --lead-display: 1;
+  --lead-body: 1.25;
+
+  /* Space */
+  --edge: 22px;          /* words to the side of the screen */
+  --seam: 3px;           /* the gap between two bands */
+  --gap: 8px;
+  --touch: 44px;
+
+  /* Motion */
+  --swing: 420ms;        /* the beam moves from one star to the next */
+  --rise: 900ms;         /* the big star travels to the middle and the run begins */
+  --press: 90ms;
+  --ease: cubic-bezier(.3, 0, .1, 1);
+}
+
+/* Short phones and phones on their side */
+@media (max-height: 690px) {
+  :root { --size-name: 38px; --size-title: 30px; --size-face: 22px; --size-mark: 24px; --size-choice: 18px; --size-body: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --swing: 0ms; --rise: 0ms; --press: 0ms; }
+}

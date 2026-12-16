@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Last Light: the menu and everything around it</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700&family=Sirin+Stencil&display=block">
+<link rel="stylesheet" href="../src/ui/tokens.css">
+<style>
+/* ---- This page only ---- */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding:30px;background:#2b2422;color:#fff0d8;font:500 17px/1.25 "Alegreya Sans",sans-serif;display:flex;flex-wrap:wrap;gap:34px;align-items:flex-start}
+figure{margin:0}figcaption{margin:0 0 8px;color:#e0cdbb}
+/* Frames of 690px or less use the short-phone sizes, as the media query would. */
+.short{--size-name:38px;--size-title:30px;--size-face:22px;--size-mark:24px;--size-choice:18px;--size-body:16px}
+
+/* ---- Lift from here ---- */
+.phone{position:relative;overflow:hidden;background:var(--night);color:var(--ink);font:500 var(--size-body)/var(--lead-body) var(--text);font-variant-numeric:var(--figures)}
+.phone canvas,.phone>svg{position:absolute;inset:0;width:100%;height:100%}
+button{font:inherit;color:inherit;border:0;border-radius:0;padding:0;background:none;cursor:pointer;touch-action:manipulation;font-variant-numeric:inherit}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font:400 var(--size-title)/var(--lead-display) var(--display)}
+small,.small{font-size:var(--size-small)}
+
+/* The menu */
+.mark{position:absolute;left:var(--edge);top:20px}
+.mark h1{font-size:var(--size-mark)}
+.mark p{margin-top:5px;font-size:var(--size-small);color:var(--dim)}
+.fusions{position:absolute;right:var(--edge);top:10px;height:44px;display:flex;align-items:center;gap:8px}
+.fusions svg{width:20px;height:20px}
+.fusions span{color:var(--dim)}
+.star-name{position:absolute;left:var(--edge);width:290px}
+.star-name h2{font-size:var(--size-name);margin-left:-2px;white-space:nowrap}
+.star-name p{margin-top:7px;max-width:250px;color:var(--dim);text-wrap:pretty}
+.face{position:absolute;border-radius:50%;translate:-50% -50%;display:grid;place-content:center;text-align:center;font:400 var(--size-face)/1.05 var(--display);transition:scale var(--press)}
+.face:active{scale:.97}
+.face small{display:block;margin-top:4px;font:500 var(--size-small)/1.1 var(--text);font-variant-numeric:var(--figures)}
+.way{font:500 var(--size-small) var(--text);font-variant-numeric:var(--figures);fill:var(--dim)}
+.way .what{fill:var(--ink);font-weight:700}
+.wide .star-name{width:190px}
+.wide .star-name p{max-width:176px}
+
+/* In a run */
+.hud{position:absolute;left:20px;top:14px}
+.hud p{color:var(--dim);font-size:var(--size-small)}
+.time{display:flex;gap:6px;margin-top:7px}
+.time button{position:relative;width:34px;height:34px;border-radius:50%;background:var(--band);font-size:16px;font-weight:700;line-height:1;display:grid;place-items:center}
+.time button::after{content:"";position:absolute;inset:-5px -3px}
+.time button[aria-pressed=true]{background:var(--star);color:var(--on)}
+.time button.word{width:auto;border-radius:0;padding:0 12px}
+.time svg{width:13px;height:12px;fill:currentColor}
+.foot{position:absolute;inset:auto 20px 20px;text-align:center}
+.say{margin-bottom:12px;font-size:19px;font-weight:700;line-height:1.2;text-wrap:balance;text-shadow:0 0 8px #060304,0 0 3px #060304}
+.say small{display:block;margin-top:2px;font-weight:500;font-size:16px;color:var(--dim)}
+.tools{display:flex;gap:var(--seam)}
+.tools button{position:relative;flex:1;height:26px;background:var(--band);font-size:16px;line-height:1}
+.tools button::after{content:"";position:absolute;inset:-9px 0}
+.tools button b{margin-left:7px}
+.tools button[aria-pressed=true]{background:var(--star);color:var(--on)}
+.tools .none{color:#a98d78}
+
+/* Sheets: upgrades, endings, fusions. Edge to edge, no border, no corners. */
+.sheet{position:absolute;inset:auto 0 0;padding:22px 0 0;background:var(--night)}
+.sheet header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 var(--edge)}
+.sheet .why{padding:9px var(--edge) 0;color:var(--dim);text-wrap:pretty}
+.bands{display:grid;gap:var(--seam);margin-top:18px}
+.bands button{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:72px;padding:11px var(--edge);text-align:left;background:var(--band)}
+.bands button:hover{background:var(--band-held)}
+.bands b{display:block;font-size:var(--size-choice);font-weight:700;line-height:1.15}
+.bands span span{display:block;color:var(--dim);margin-top:2px}
+.bands .pair{color:var(--ink);font-size:var(--size-small)}
+.bands svg{flex:none;width:46px;height:46px}
+.bands .done{background:var(--star);color:var(--on)}.bands .done span span{color:inherit}
+.bands>:last-child{padding-bottom:max(11px,env(safe-area-inset-bottom))}
+.bands .act{min-height:54px;justify-content:center;text-align:center}
+.bands .two{display:grid;grid-template-columns:1fr 1fr;gap:var(--seam)}
+.bands .main{background:var(--star);color:var(--on);min-height:64px;padding-bottom:max(11px,env(safe-area-inset-bottom))}
+.bands .main b{font:400 var(--size-face)/1 var(--display)}
+.reroll{position:relative;height:30px;padding:0 12px;background:var(--band);font-size:16px}
+.reroll::after{content:"";position:absolute;inset:-7px}
+.reroll b{margin-left:7px}
+.el{white-space:nowrap;font-weight:700}.el svg{width:19px;height:19px;vertical-align:-4px;margin-right:4px}
+.gauge{display:block;width:calc(100% - 2*var(--edge));height:18px;margin:16px var(--edge) 3px;overflow:visible}
+.way-flat{padding:0 var(--edge);color:var(--dim);font-size:var(--size-small)}.way-flat b{color:var(--ink)}
+
+/* On its side a sheet stands at the right, full height, and its bands fill it. */
+.wide .sheet:not(.list){inset:0 0 0 auto;width:min(54%,380px);display:flex;flex-direction:column;justify-content:flex-end;padding-top:12px;overflow:auto}
+.wide .sheet:not(.list) .why{padding-top:6px}.wide .bands{margin-top:12px}.wide .bands button{min-height:60px;padding-block:7px}
+
+.list{inset:0;overflow:auto;padding-bottom:20px}
+.list article{display:flex;gap:18px;padding:0 var(--edge);margin-top:25px}
+.list article svg{flex:none;width:54px;height:54px}
+.list h3{font-size:24px}
+.list p{color:var(--dim);margin-top:3px}.list .of{color:var(--ink);margin-top:5px}
+.list .off{align-items:center}.list .off .of{margin:0}.list .off p{margin-top:1px}
+.close{width:44px;height:44px;margin-right:-12px;display:grid;place-items:center}
+.close svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.6;fill:none}
+</style>
+</head>
+<body>
+<script>
+{
+const {sin,cos,hypot,exp,min,max,abs,sqrt,floor,round,atan2,PI,acos}=Math,TAU=PI*2,NS='http://www.w3.org/2000/svg';
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// ---- The star and its fire, copied from prototype/crown so the menu shows the same object ----
+const BODY=[[['#9cc8f2','#2f5c9c',1],['#ffffff','#b9dafa',.74]],[['#f6c564','#b8691f',1],['#ffe9a6','#f0b84c',.78],['#ffffff','#ffeeb6',.48]],[['#ee862a','#a03813',1],['#f9b044','#d66c1d',.79],['#ffdc84','#f2a236',.56],['#fffbe6','#ffe9a8',.33]],[['#d63a16','#701414',1],['#ee661c','#ad2e18',.83],['#f9a23a','#d8561e',.64],['#ffd473','#f08e2c',.46],['#fff6d2','#ffe196',.29]],[['#a31c20','#3d0710',1],['#d63a18','#7d1716',.86],['#f0701f','#b5311a',.7],['#fbb246','#dd6420',.53],['#fff0b4','#f9bb4c',.37],['#ffffff','#b5dcff',.21]]];
+const FLAME=[['#000000','#081630','#1c4a8c','#5c9fe6','#bfe0ff','#ffffff'],['#000000','#3c1a04','#9c500c','#f29c34','#ffe0a0','#ffffff'],['#000000','#3c1203','#a03e08','#f28a24','#ffd58a','#fffaf0'],['#000000','#3c0c03','#a52c07','#f0681a','#ffc27a','#fff8ea'],['#000000','#40060a','#a81a12','#f04a1c','#ffb070','#fff4e6']];
+const AGE=['#cfe4ff','#ffeeb4','#ffbe4c','#f5702a','#c3202a'],ON=['#12161f','#2a1a06','#2a1404','#240a04','#fff0e2'],AT=[42,53,61,70,79],HUE=['#ff6a3a','#ffc64f','#8fd6f5'];
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>min(b,max(a,v)),ease=(a,b,v)=>{v=clamp((v-a)/(b-a));return v*v*(3-2*v)};
+let seed=9;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,HASH=Float32Array.from({length:65536},rnd),hash=(i,j)=>HASH[(i&255)<<8|j&255];
+const noise=(x,y)=>{const i=floor(x),j=floor(y);let u=x-i,v=y-j;u*=u*(3-2*u);v*=v*(3-2*v);const a=hash(i,j),b=hash(i+1,j),p=hash(i,j+1),q=hash(i+1,j+1);return a+(b-a)*u+(p-a)*v+(a-b-p+q)*u*v};
+const fbm=(x,y,o)=>{let t=0,a=.5;for(;o--;a/=2,x=x*2.03+7,y=y*2.03+3)t+=a*noise(x,y);return t};
+const ramp=hs=>{const C=hs.map(rgb),o=new Uint8ClampedArray(768);for(let i=0;i<256;i++){const v=i/255*(C.length-1),j=min(C.length-2,floor(v));for(let q=0;q<3;q++)o[i*3+q]=lerp(C[j][q],C[j+1][q],v-j)}return o},FIRE=FLAME.map(ramp);
+const wave=(a,i,m)=>1+m*(.034*sin(3*a+i*1.7+.6)+.022*sin(5*a+i*2.3)+.008*sin(9*a+i));
+const bodies={};
+function body(age,R){const key=age+':'+R;if(bodies[key])return bodies[key];const w=ceil(R*4)+8,c=document.createElement('canvas');c.width=c.height=w;const z=c.getContext('2d'),I=z.createImageData(w,w),A=I.data,L=BODY[age].map(([p,q,r])=>({r,p:[rgb(p),rgb(q)]}));
+  for(let i=0,k=0;i<w;i++)for(let j=0;j<w;j++,k+=4){const x=j-w/2+.5,y=i-w/2+.5,d=hypot(x,y)/(R*2);if(d>1.01)continue;const a=atan2(y,x),q=rnd()-.5;let n=0;while(n<L.length-1&&d<L[n+1].r*wave(a,n+1,1))n++;const b=L[n].r*(n?wave(a,n,1):1),e=n<L.length-1?L[n+1].r*wave(a,n+1,1):0,v=(b-d)/max(.06,b-e),C=L[n].p[v*1.2-.14+q*.62>.5?1:0];A[k]=C[0];A[k+1]=C[1];A[k+2]=C[2];A[k+3]=255*clamp((1-d)*R*2+.5)}
+  z.putImageData(I,0,0);return bodies[key]=c}
+function ceil(n){return Math.ceil(n)}
+const FB=224,FR=50,fireC=document.createElement('canvas');fireC.width=fireC.height=FB;const fireG=fireC.getContext('2d'),fireI=fireG.createImageData(FB,FB);
+function fire(age,t,at=-PI*.72,span=PI){const A=fireI.data,RS=AT[age],HOT=RS*.27,RAG=lerp(.45,1.75,age/4),C=FIRE[age];
+  for(let y=0;y<FB;y++)for(let x=0;x<FB;x++){const o=(y*FB+x)*4,u=x-FB/2+.5,v=y-FB/2+.5,d=hypot(u,v);A[o+3]=255;A[o]=A[o+1]=A[o+2]=0;if(d<FR*.95||d>FB/2-1)continue;
+    const a=atan2(v,u),c=cos(a),e=sin(a),da=abs(((a-at)%TAU+TAU+PI)%TAU-PI),q=max(0,d/FR-1)*RS,side=1-ease(-.05,.05+q*.0035,da-span);if(side<=.01)continue;const w=min(1,q/RS),n=fbm(c*3.6+4+t*.1,e*3.6+9-t*.28+w*1.2,3)-.44,m=fbm(c*11+9,e*11+20-t*1.1+w*2,2)-.37,tall=HOT*(.35+.75*sqrt(max(0,1-(da/(span+.06))**2))),h=tall*max(.25,1+RAG*(n+.6*m)*1.5);
+    const k=floor(clamp((side*.8*(.8*exp(-q/(4+h*.16))+.62*exp(-q/h)*(1+RAG*n))-.1)*1.1)*255)*3;A[o]=C[k];A[o+1]=C[k+1];A[o+2]=C[k+2]}
+  fireG.putImageData(fireI,0,0)}
+let g;const disc=(x,y,r,col,o=1)=>{g.globalAlpha=o;g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=col;g.fill();g.globalAlpha=1},arc=(x,y,r,a,b,w,col,o=1,cap='butt')=>{g.globalAlpha=o;g.lineCap=cap;g.lineWidth=w;g.strokeStyle=col;g.beginPath();g.arc(x,y,r,a,b);g.stroke();g.globalAlpha=1};
+
+// ---- The galaxy. Dust only: no center line and no ruler ticks ----
+const plates={};
+function plate(tall){if(plates[tall])return plates[tall];const c=document.createElement('canvas'),S=3;c.width=372*S;c.height=round(358*tall*S);const z=c.getContext('2d');z.translate(c.width/2,c.height/2);z.scale(S,S*tall);let n=723;const r=()=>(n=n*16807%2147483647)/2147483647;
+  for(let arm=0;arm<2;arm++)for(let j=0;j<26000;j++){const t=r()*7.9-.15,s=r()+r()+r()-1.5,a=arm*PI+t*.6+.5,d=158-t*19.5+s*(10+r()*43),q=max(0,t-5.2)**2*5,x=d*cos(a)+q*(r()-.5),y=d*sin(a)+q*(r()-.5),w=.24+r()**6*.9;z.fillStyle=r()<.2?'#ffcc86':'#e65825';z.globalAlpha=(.16+.6*r())*min(1,(t+.15)*2)*(1-abs(s)*.54);z.fillRect(x,y,w,w)}
+  return plates[tall]=c.toDataURL()}
+const STARS=[['First light','A quiet star. Nothing unusual.'],['Cold reach','Comets are slow, but carry more.'],['Windswept','The wind never rests.'],['Restless','Flares never stop coming.'],['Blue giant','Big and hungry. Every stage is short.'],['Twin stars','Two stars to feed.'],['Empty sea','Few clouds, all of them rich.'],['Frozen gale','Comets are slow, but carry more. The wind never rests.'],['Wild giant','Big and hungry. Flares never stop coming.'],['Far twins','Two stars to feed. Few clouds, all of them rich.'],['Drifting sea','Few clouds, all of them rich. The wind never rests.'],['The heart','Two stars to feed. Flares never stop coming.']].map(([name,text],i)=>{const a=i%2*PI+(i>>1)*.6+.5,d=158-(i>>1)*19.5;return{name,text,x:i===11?0:d*cos(a),y:i===11?0:d*sin(a),age:[2,0,1,3,0,2,1,0,3,2,1,4][i]}});
+const OPENS={1:1,2:3,3:5,4:6,5:8,6:9,7:11,8:12,9:13,10:14,11:15};
+
+// ---- Where everything goes. w and h are the screen ----
+function place(w,h){
+  if(w>h){const r=min(h*.31,w*.155),R=r*1.36;return{wide:true,r,R,x:w-r*.8,y:h-r*.78,tall:.86,k:min(1.6,h*.44/181),mx:w*.42,my:h*.5,from:-184,to:-62,text:{left:22,bottom:20}}}
+  const r=min(w*.385,h*.178),R=r*1.34,x=w-r*.72,y=h-r*.74,under=y-R-30,name=h>690?92:80,top=62,half=(under-name-top)/2;
+  return{r,R,x,y,tall:1.15,k:min(1.08,(half-9)/141),mx:w/2,my:top+half,from:-166,to:-63,text:{left:22,bottom:h-under}}}
+const pt=(x,y,r,deg)=>[x+r*cos(deg*PI/180),y+r*sin(deg*PI/180)].map(v=>v.toFixed(1)),curve=(x,y,r,a,b)=>`M${pt(x,y,r,a)}A${r} ${r} 0 ${b-a>180?1:0} 1 ${pt(x,y,r,b)}`;
+const split=(found,marks='')=>`<svg viewBox="0 0 48 48" aria-hidden="true"><g fill="${found?'var(--star)':'#6d4a3a'}"><path d="M${found?23.2:21} 2v44A22 22 0 0 1 ${found?23.2:21} 2"/><path d="M${found?24.8:27} 2v44A22 22 0 0 0 ${found?24.8:27} 2"/></g>${marks}</svg>`;
+
+function menu(el,{w,h,selected,lit=[0,1],open=[0,1,2],lost={1:4},share=400/2850,way=['2,450','Stormy star and Flare harvest'],best,live}){
+  const L=place(w,h),p=STARS[selected],isLit=lit.includes(selected),isOpen=open.includes(selected),sx=L.mx+p.x*L.k,sy=L.my+p.y*L.tall*L.k;
+  el.classList.toggle('wide',!!L.wide);const c=document.createElement('canvas');c.width=w*2;c.height=h*2;el.append(c);
+  const paint=t=>{g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);g.globalCompositeOperation='source-over';g.fillStyle='#060304';g.fillRect(0,0,w,h);
+    // The beam: both circles joined by their outer tangents, one flat tone.
+    const r0=11,d=hypot(L.x-sx,L.y-sy),a=atan2(L.y-sy,L.x-sx),b=acos((r0-L.r)/d),P=(x,y,r,s)=>[x+r*cos(a+s*b),y+r*sin(a+s*b)];g.fillStyle='#1a0c08';g.beginPath();for(const q of[P(sx,sy,r0,1),P(L.x,L.y,L.r,1),P(L.x,L.y,L.r,-1),P(sx,sy,r0,-1)])g.lineTo(...q);g.fill();disc(sx,sy,r0,'#1a0c08');
+    if(isLit){fire(p.age,t);const z=FB*L.r/FR;g.globalCompositeOperation='screen';g.imageSmoothingQuality='high';g.drawImage(fireC,L.x-z/2,L.y-z/2,z,z);g.globalCompositeOperation='source-over';const B=body(p.age,round(L.r)),s=B.width/2*L.r/round(L.r);disc(L.x,L.y,L.r+2,'#060304');g.drawImage(B,L.x-s/2,L.y-s/2,s,s)}
+    else if(isOpen){const u=a+PI,m=L.r;disc(L.x,L.y,m,'#ff6a3a');g.save();g.beginPath();g.arc(L.x,L.y,m,0,TAU);g.clip();disc(L.x-.055*m*cos(u),L.y-.055*m*sin(u),m*1.002,'#7d2412');disc(L.x-.13*m*cos(u),L.y-.13*m*sin(u),m*1.01,'#140907');g.restore()}
+    else{disc(L.x,L.y,L.r,'#060304');seed=41;for(let i=0;i<5200;i++){const q=L.r*sqrt(rnd()),e=rnd()*TAU,o=(q/L.r)**3;disc(L.x+q*cos(e),L.y+q*sin(e),.4+rnd()**5*.9,rnd()<.2?'#ffcc86':'#b5502c',.08+.62*o*rnd())}}};
+  paint(0);if(live&&!calm){let n=0;const go=t=>{if(!(n++%2))paint(t/1000);requestAnimationFrame(go)};requestAnimationFrame(go)}
+  // The map
+  let m=`<g transform="translate(${L.mx} ${L.my}) scale(${L.k})"><image href="${plate(L.tall)}" x="-186" y="${-179*L.tall}" width="372" height="${358*L.tall}"/>`;
+  STARS.forEach((s,i)=>{const x=s.x,y=s.y*L.tall,on=i===selected;let q='';if(lit.includes(i))q=`<circle r="13" fill="#060304"/><image href="${body(s.age,AT[s.age]).toDataURL()}" x="-11" y="-11" width="22" height="22"/>`;else if(open.includes(i))q='<circle r="10" fill="#060304"/><circle r="7.2" fill="#140907" stroke="#fff0d8" stroke-width="2.6"/>';else q='<circle r="7" fill="#060304"/><circle r="4" fill="#94684f"/>';
+    for(let j=0;j<(lost[i]||0);j++){const a=hash(i,j)*TAU,d=15+hash(j,i+9)*5;q+=`<circle cx="${(d*cos(a)).toFixed(1)}" cy="${(d*sin(a)).toFixed(1)}" r="1.5" fill="#e47d51"/>`}
+    if(on)q+=`<circle r="19" fill="none" stroke="#fff0d8" stroke-width="3.2" pathLength="360" stroke-dasharray="265 95" transform="rotate(-32)"/>`;
+    m+=`<g role="button" tabindex="0" aria-label="${s.name}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${q}</g>`});m+='</g>';
+  // What opens next: a comet on its way round the star
+  const at=L.from+(L.to-L.from)*share,id='way'+Math.random().toString(36).slice(2),[hx,hy]=pt(L.x,L.y,L.R,at),tick=d=>`M${pt(L.x,L.y,L.R-5,d)}L${pt(L.x,L.y,L.R+5,d)}`,tail=[];for(let j=0;j<=14;j++){const d=at-(at-L.from)*j/14;tail.push([d,3.4*(1-j/14)+1])}
+  m+=`<g fill="none"><path d="${curve(L.x,L.y,L.R,L.from,L.to)}" stroke="#5b3d30" stroke-width="2"/><path d="${tick(L.from)}${tick(L.to)}" stroke="#94684f" stroke-width="2"/></g><path fill="#fff0d8" d="M${tail.map(([d,e])=>pt(L.x,L.y,L.R+e,d)).join('L')}L${tail.reverse().map(([d,e])=>pt(L.x,L.y,L.R-e,d)).join('L')}Z"/><circle cx="${hx}" cy="${hy}" r="6" fill="#fff"/><path id="${id}" d="${curve(L.x,L.y,L.R+12,L.from-6,L.to+6)}" fill="none"/><text class="way" text-anchor="middle"><textPath href="#${id}" startOffset="50%">${way[0]} points to <tspan class="what">${way[1]}</tspan></textPath></text>`;
+  const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.innerHTML=m;el.append(svg);
+  const n=OPENS[selected]-3,face=isLit?`Play again${best?`<small>Best ${best}</small>`:''}`:isOpen?'Light it':'Back to<br>Cold reach',text=isOpen?p.text:n===1?'The next star to open.':`Opens after ${n-1} other${n===2?'':'s'}. Every run brings it closer.`;
+  el.insertAdjacentHTML('beforeend',`<div class="mark"><h1>Last Light</h1><p>${lit.length} of 12 alight</p></div><button class="fusions">${split(true).replace(/var\(--star\)/g,'#fff0d8')}Fusions <span>2 of 5</span></button><div class="star-name" style="left:${L.text.left}px;bottom:${L.text.bottom}px"><h2>${p.name}</h2><p>${text}</p></div><button class="face" style="left:${L.x}px;top:${L.y}px;width:${2*L.r}px;height:${2*L.r}px;color:${isLit?'#12161f':'#fff0d8'}">${face}</button>`)}
+
+// ---- Fuel marks and upgrade marks ----
+const fuel=f=>f===0?'<circle cx="12" cy="12" r="6.6" fill="#ff6a3a"/><circle cx="12" cy="12" r="10.2" fill="none" stroke="#ff6a3a" stroke-width="2.300" pathLength="360" stroke-dasharray="229 131" transform="rotate(-29 12 12)"/>':'';
+const HALF={convoy:'M3 21C7 20.5 10 17 12 12',split:'M12 12C13.5 8 16.5 5 21 3M12 12C15 11.5 18 12.5 20.5 15',siphon:'M12 8.5C16.5 8.5 19 12 17.5 16C16.3 19 13 21 9 21',whirl:'M12 15.5C7.5 15.5 5 12 6.5 8C7.7 5 11 3 15 3',cluster:'M12.8 8.1A5.5 5.5 0 1 0 12.8 15.9',after:'M11.2 8.1A5.5 5.5 0 1 1 11.2 15.9',often:'M17.4 12.4A6.5 6.5 0 1 1 12.1 7.1',harvest:'M12.1 7.1C13 1 21.5 2 21 8C20.7 11 18.5 12.2 17.4 12.4',sail:'M7 4C12.5 8 12.5 16 7 20',boom:'M7 4L20 12L7 20'};
+const marks=(hs,col)=>`<g fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(8.4 8.4) scale(1.3)">${hs.map(q=>`<path d="${HALF[q]}"/>`).join('')}</g>`;
+const half=(q,left)=>`<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="var(--star)" d="${left?'M23 2v44A22 22 0 0 1 23 2':'M25 2v44A22 22 0 0 0 25 2'}"/><path fill="none" stroke="var(--star)" stroke-width="2" d="${left?'M27 3.2A21 21 0 0 1 27 44.8':'M21 3.2A21 21 0 0 0 21 44.8'}" opacity=".45"/></svg>`;
+const gauge=(w,share)=>`<svg class="gauge" viewBox="0 0 ${w} 18" aria-hidden="true"><path d="M1 9H${w-1}" stroke="#5b3d30" stroke-width="2"/><path d="M1 4V14M${w-1} 4V14" stroke="#94684f" stroke-width="2"/><path d="M1 8L${w*share} 5.6V12.4L1 10Z" fill="#fff0d8"/><circle cx="${w*share}" cy="9" r="6" fill="#fff"/></svg>`;
+
+// ---- A stand-in for the board, for judging the words and buttons around it ----
+function board(el,w,h,{age,cy,E=48,dead,share=.7}){const c=document.createElement('canvas');c.width=w*2;c.height=h*2;el.append(c);g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);g.fillStyle='#060304';g.fillRect(0,0,w,h);seed=77;for(let i=0;i<150;i++)disc(rnd()*w,rnd()*h,.3+rnd()**6*1.5,'#eba33e',.2+.5*rnd());const x=w/2;
+  [86,128,188].forEach((r,i)=>{const a=i*2.4,b=a+3+i*.6;arc(x,cy,r,a,b,1,'#e0a040',.3);for(const z of[a,b]){g.globalAlpha=.4;g.beginPath();g.moveTo(x+(r-4)*cos(z),cy+(r-4)*sin(z));g.lineTo(x+(r+5)*cos(z),cy+(r+5)*sin(z));g.stroke()}});g.globalAlpha=1;
+  if(!dead){fire(age,0,-PI/2,PI*share);const z=FB*E/FR;g.globalCompositeOperation='screen';g.drawImage(fireC,x-z/2,cy-z/2,z,z);g.globalCompositeOperation='source-over'}
+  const B=body(age,AT[age]),s=B.width/2*E/AT[age];disc(x,cy,E+3,'#060304');g.drawImage(B,x-s/2,cy-s/2,s,s);
+  if(dead){g.save();g.beginPath();g.arc(x,cy,E,0,TAU);g.clip();g.globalCompositeOperation='saturation';disc(x,cy,E,'#777');g.globalCompositeOperation='source-over';disc(x,cy,E,'#0a0506',.72);g.restore();for(const[q,k,col]of[[4.5,.3,'#8c2a12'],[3,.2,'#f07a26'],[1.6,.1,'#fff0c8']])arc(x,cy,E+1,-.8-k,-.8+k,q,col,1,'round');return}
+  arc(x,cy,E+7,0,TAU,7,'#240c0c');arc(x,cy,E+7,-PI/2-PI*share,-PI/2+PI*share,7,'#ff6a3a');disc(x,cy-E-7,14,'#0c0506');for(const[a,b]of[[x,cy-E-7,10]]){disc(a,b,6,'#ff6a3a');arc(a,b,9.2,-.5,3.5,2,'#ff6a3a')}
+  for(const[a,b]of[[-136,46],[133,-130],[62,133]]){if(cy+b>h)continue;disc(x+a,cy+b,13.2,'#ff6a3a');arc(x+a,cy+b,20.2,-.5,3.5,4.4,'#ff6a3a')}}
+const hud=(stage,paused)=>`<div class="hud"><p>${stage}</p><div class="time"><button aria-pressed="${!!paused}" aria-label="${paused?'Play':'Pause'}"><svg viewBox="0 0 12 12">${paused?'<path d="M2 0l10 6-10 6z"/>':'<path d="M1 0h3.500v12H1zM7.500 0H11v12H7.500z"/>'}</svg></button><button aria-pressed="${!paused}">1×</button><button aria-pressed="false">2×</button><button aria-pressed="false" aria-label="Turn sound off"><svg viewBox="0 0 14 12"><path d="M0 4h3l4-4v12L3 8H0z"/><path fill="none" stroke="currentColor" stroke-width="1.8" d="M9 3.5q2.5 2.5 0 5M11 1.500q4.500 4.500 0 9"/></svg></button>${paused?'<button class="word">End run</button>':''}</div></div>`;
+const tools='<div class="tools"><button aria-pressed="true">Comet<b>2</b></button><button aria-pressed="false">Stream<b>1</b></button><button class="none" aria-pressed="false">Pull<b>0</b></button></div>';
+
+// ---- The frames ----
+const frame=(title,w,h,make,star=0)=>{const f=document.createElement('figure');f.innerHTML=`<figcaption>${title}</figcaption><div class="phone${h<=690?' short':''}" style="width:${w}px;height:${h}px;--star:${AGE[star]};--on:${ON[star]}"></div>`;const only=new URLSearchParams(location.search).get('only');if(only&&only!==title)return;if(only){document.body.style.cssText='padding:0;background:#060304';f.firstChild.remove()}document.body.append(f);make(f.lastChild,w,h)};
+document.fonts.ready.then(()=>{
+frame('Menu, a star that is alight',390,844,(e,w,h)=>menu(e,{w,h,selected:1,live:true,best:'12,480'}));
+frame('Menu, a star you can light',390,844,(e,w,h)=>menu(e,{w,h,selected:2}));
+frame('Menu, a locked star',390,844,(e,w,h)=>menu(e,{w,h,selected:5}));
+frame('Upgrades',390,844,(e,w,h)=>{board(e,w,h,{age:0,cy:230});e.insertAdjacentHTML('beforeend',`<section class="sheet"><header><h2>Pick an upgrade</h2><button class="reroll">Reroll<b>2</b></button></header><div class="bands"><button><span><b>Mixed cargo</b><span>Extra fuel from laps through 2 or more clouds</span></span></button><button><span><b>Cluster</b><span>Each pull drops in a second cloud too</span><span class="pair">Half of a fusion with Aftershock</span></span>${half('cluster',true)}</button><button class="done"><span><b>Meteor shower</b><span>Split completes it. Faster comets split at every cloud and use less fuel</span></span><svg viewBox="0 0 48 48"><g fill="var(--on)"><path d="M23.200 2v44A22 22 0 0 1 23.200 2M24.800 2v44A22 22 0 0 0 24.800 2"/></g>${marks(['convoy','split'],'var(--star)')}</svg></button></div></section>`)});
+frame('In a run',390,844,(e,w,h)=>{board(e,w,h,{age:1,cy:410});e.insertAdjacentHTML('beforeend',hud('Helium')+`<div class="foot"><p class="say">Stellar wind is coming<small>It will blow all the fuel outward</small></p>${tools}</div>`)},1);
+frame('Paused',390,844,(e,w,h)=>{board(e,w,h,{age:1,cy:410});e.insertAdjacentHTML('beforeend',hud('Helium',true)+`<div class="foot"><p class="say">Paused. You can still set routes<small>Convoy, Split</small><small>Ending the run keeps 1,204 points, but counts as a loss</small></p>${tools}</div>`)},1);
+frame('A star goes dark',390,844,(e,w,h)=>{board(e,w,h,{age:1,cy:270,dead:true});e.insertAdjacentHTML('beforeend',`<section class="sheet"><header><h2>The star went dark</h2></header><p class="why">It ran out of <span class="el" style="color:#ff6a3a"><svg viewBox="0 0 24 24">${fuel(0)}</svg>hydrogen</span> after 0:55. You scored 80.</p>${gauge(346,.2)}<p class="way-flat">2,770 points to <b>Stormy star and Flare harvest</b></p><div class="bands"><div class="two"><button class="act"><b>Same start</b></button><button class="act"><b>New run</b></button></div><button class="act main"><b>See the galaxy</b></button></div></section>`)},1);
+frame('Fusions',390,844,(e)=>{const F=[['Meteor shower',['convoy','split'],'Convoy and Split','Faster comets split at every cloud and use less fuel',1],['Accretion disk',['siphon','whirl'],'Siphon and Whirlpool','Pour one cloud and its neighbors follow it into a ring that feeds the star',1],['',['cluster','after'],'Cluster and Aftershock'],['',['often','harvest'],'Stormy star and Flare harvest'],['',['sail','boom'],'Solar sail and Boomerang']];
+  e.insertAdjacentHTML('beforeend',`<section class="sheet list"><header><h2>Fusions</h2><button class="close" aria-label="Close fusions"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M4 20 20 4"/></svg></button></header><p class="why">Two upgrades that belong together become one.</p>${F.map(([n,q,of,t,f])=>f?`<article>${split(true,marks(q,'#060304'))}<div><h3>${n}</h3><p class="of">${of}</p><p>${t}</p></div></article>`:`<article class="off">${split(false)}<div><p class="of">${of}</p><p>Not fused yet</p></div></article>`).join('')}</section>`)},2);
+frame('Menu on a short phone',375,667,(e,w,h)=>menu(e,{w,h,selected:0,best:'12,480'}));
+frame('Menu on its side',667,331,(e,w,h)=>menu(e,{w,h,selected:1,best:'12,480'}));
+frame('Menu on its side, a star you can light',844,390,(e,w,h)=>menu(e,{w,h,selected:2}));
+frame('Menu on a short phone, the longest words',375,667,(e,w,h)=>menu(e,{w,h,selected:9,lit:[0,1,9],open:[0,1,2,3,4,5,6,7,8,9]}));
+frame('A new stage, on its side',667,331,(e,w,h)=>{e.classList.add('wide');const b=document.createElement('div');b.style.cssText='position:absolute;inset:0 360px 0 0';e.append(b);board(b,307,331,{age:1,cy:165,E:40});e.insertAdjacentHTML('beforeend',`<section class="sheet"><header><h2>Helium</h2><button class="reroll">Reroll<b>2</b></button></header><p class="why">It starts burning helium slowly. You gain 2 comets and a stream.</p><div class="bands"><button><span><b>Convoy</b><span>Comets sharing a loop each carry more</span><span class="pair">Half of a fusion with Split</span></span>${half('convoy',true)}</button><button><span><b>Last gasp</b><span>Everything doubles in speed while a fuel is empty</span></span></button><button><span><b>Another stream</b><span>Pours in a nearby cloud</span></span></button></div></section>`)},1);
+frame('Supernova',390,844,(e,w,h)=>{e.insertAdjacentHTML('beforeend',`<div style="position:absolute;inset:0;background:#0b0506"></div><section class="sheet"><header><h2 style="font-size:52px">Supernova</h2></header><p class="why" style="padding-top:16px">Cold reach is alight. You kept it burning for 7:30 and scored 6,214.</p><p class="why">New star: <b style="color:var(--ink)">Windswept</b></p>${gauge(346,.62)}<p class="way-flat">1,212 points to <b>Restless</b></p><div class="bands"><button class="act"><span><b>Keep burning</b><span>Endless mode. Best 12,480</span></span></button><button class="act main"><b>See the galaxy</b></button></div></section>`)},4);
+document.body.dataset.ready=1});
+}
+</script>
+</body>
+</html>

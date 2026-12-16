@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Last Light: three menus</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700&family=Sirin+Stencil&display=block">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:30px;background:#2b2422;color:#fff0d8;font:500 17px/1.3 "Alegreya Sans",sans-serif;display:flex;flex-wrap:wrap;gap:34px}
+figure{margin:0;width:390px}figcaption{margin-bottom:14px;min-height:150px;color:#e0cdbb}figcaption b{display:block;font:400 28px/1.1 "Sirin Stencil";color:#fff0d8;margin-bottom:6px}
+.p{display:block;width:390px;height:844px;background:#060304;border:0;overflow:hidden}
+.s{font-family:"Sirin Stencil"}
+</style>
+</head>
+<body>
+<figure><figcaption><b>The star is the button</b>The star you choose on the map is thrown large into the corner, and you touch it to begin, as you do in a run. Best at being this game and no other. The risk is that people look for a button. Chosen.</figcaption><iframe class="p" title="The star is the button" src="menu-final.html?only=Menu%2C%20a%20star%20that%20is%20alight"></iframe></figure>
+<figure><figcaption><b>Named along the arms</b>The galaxy is larger than the screen and every star's name is written on its arm. Best at showing the whole journey at once. The risk is reading: names tilt, turn over near the middle and crowd a small phone.</figcaption><svg class="p" id="b" viewBox="0 0 390 844"></svg></figure>
+<figure><figcaption><b>One printed sun</b>The whole galaxy is cut out of one flat orange disc, like a woodblock print. Best as a poster. The risk is meaning: it's bright before you have lit anything, and it isn't what the run looks like.</figcaption><svg class="p" id="c" viewBox="0 0 390 844"></svg></figure>
+<script>
+{
+const N=['First light','Cold reach','Windswept','Restless','Blue giant','Twin stars','Empty sea','Frozen gale','Wild giant','Far twins','Drifting sea','The heart'],$=id=>document.getElementById(id),lit=[0,1],open=[2];
+const at=(arm,t,o=0)=>{const a=arm*Math.PI+t*.6+.5,d=158-t*19.5+o;return[d*Math.cos(a),d*Math.sin(a)*1.15]},line=(arm,flip,o)=>{const P=[];for(let j=-10;j<=130;j++)P.push(at(arm,j/20,o).map(v=>v.toFixed(1)));if(flip)P.reverse();return'M'+P.join('L')};
+let n=723;const r=()=>(n=n*16807%2147483647)/2147483647;
+const dust=(col,w,count,o)=>{let s='';for(let arm=0;arm<2;arm++)for(let j=0;j<count;j++){const t=r()*7.5-.3,q=r()+r()+r()-1.5,[x,y]=at(arm,t,q*(8+r()*38)),z=w*(.6+r()*1.1);s+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${z.toFixed(1)}" height="${z.toFixed(1)}" opacity="${(o+r()*.4).toFixed(2)}"/>`}return`<g fill="${col}">${s}</g>`};
+const star=(i,a,b,c)=>{const t=i>>1,[x,y]=i===11?[0,0]:at(i%2,t);return lit.includes(i)?`<circle cx="${x}" cy="${y}" r="11" fill="${a}"/><circle cx="${x}" cy="${y}" r="6" fill="#fff"/>`:open.includes(i)?`<circle cx="${x}" cy="${y}" r="7" fill="${c}" stroke="${b}" stroke-width="3"/>`:`<circle cx="${x}" cy="${y}" r="4" fill="${b}"/>`};
+// Named along the arms
+let s=`<g transform="translate(200 400) scale(1.5 1.75)">${dust('#e65825',.8,1500,.12)}`;
+for(const arm of[0,1])s+=`<path id="l${arm}" d="${line(arm,arm===0,arm?9:-18)}" fill="none"/>`;
+s+=N.map((_,i)=>star(i,i?'#cfe4ff':'#ffbe4c','#94684f','#060304')).join('');
+N.forEach((name,i)=>{if(i===11)return;const arm=i%2,t=i>>1,p=arm?(t+.62)/7*100:100-(t+1.02)/7*100;s+=`<text class="s" font-size="${i===1?21:13-t*.6}" fill="${lit.includes(i)?'#fff0d8':open.includes(i)?'#ffcc86':'#94684f'}"><textPath href="#l${arm}" startOffset="${p}%">${name}</textPath></text>`});
+$('b').innerHTML=s+`</g><text class="s" x="22" y="44" font-size="27" fill="#fff0d8">Last Light</text><text x="22" y="806" font-size="17" fill="#cdb097">Comets are slow, but carry more.</text><text class="s" x="368" y="806" text-anchor="end" font-size="25" fill="#ffbe4c">Play again</text>`;
+// One printed sun
+n=99;$('c').innerHTML=`<circle cx="195" cy="300" r="212" fill="#f0562a"/><g transform="translate(195 300) scale(1.02)">${dust('#060304',1.9,3400,.6)}${N.map((_,i)=>star(i,'#060304','#ffd9a0','#060304')).join('')}<circle cx="${at(1,0)[0]}" cy="${at(1,0)[1]}" r="19" fill="none" stroke="#fff0d8" stroke-width="3.2" stroke-dasharray="88 31"/></g><text class="s" x="22" y="44" font-size="27" fill="#fff0d8">Last Light</text><text class="s" x="20" y="612" font-size="62" fill="#fff0d8">Cold reach</text><text x="22" y="644" font-size="17" fill="#cdb097">Comets are slow, but carry more.</text><text class="s" x="22" y="800" font-size="32" fill="#f0562a">Play again</text>`;
+}
+</script>
+</body>
+</html>

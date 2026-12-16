@@ -8,116 +8,87 @@
 <!-- "Crown": a lit, layered star that wears one crown of fire for each fuel. The fire is the gauge.
      Edit template.html or rules.mjs, then run: node prototype/crown/build.mjs -->
 <style>
-:root{color-scheme:dark;--bg:#060304;--ink:#fff0d8;--dim:#cdb097;--star:#cfe4ff;--on:#1c0a08}
+/*FONTS*/
+/*TOKENS*/
+:root{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.35 "Avenir Next",Avenir,"Nunito Sans","Segoe UI",system-ui,sans-serif;overscroll-behavior:none}
+body{margin:0;background:var(--night);color:var(--ink);font:500 var(--size-body)/var(--lead-body) var(--text);font-variant-numeric:var(--figures);overscroll-behavior:none}
 main{position:relative;max-width:430px;height:100svh;max-height:900px;margin:auto;overflow:hidden}
+h1,h2,h3,p{margin:0}h1,h2,h3{font:400 var(--size-title)/var(--lead-display) var(--display)}
+button{font:inherit;font-variant-numeric:inherit;color:inherit;border:0;border-radius:0;padding:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}.aging button{transition:background-color 1.6s,color 1.6s}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 canvas:focus-visible{outline:none}
-#hud{position:absolute;top:14px;left:20px}#stage{margin:0;font-size:14px;color:var(--dim)}
-#time{display:flex;gap:6px;margin-top:8px}
-#score{position:absolute;top:12px;right:20px;margin:0;text-align:right;font-size:28px;line-height:1.1;font-weight:500;font-variant-numeric:tabular-nums}#score small{display:block;font-size:14px;font-weight:500;color:var(--dim)}
-button{font:inherit;color:var(--ink);cursor:pointer;touch-action:manipulation;background:color-mix(in srgb,var(--star) 9%,#0b0506);border:1px solid color-mix(in srgb,var(--star) 46%,#0b0506);border-radius:3px}.aging button{transition:background-color 1.6s,border-color 1.6s}
-button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-button[aria-pressed=true],button.main{background:var(--star);border-color:var(--star);color:var(--on)}
-button span{display:block;font-size:14px;color:var(--dim)}button[aria-pressed=true] span,button.main span{color:inherit}
-#time button{position:relative;min-width:36px;height:28px;padding:0 8px;font-size:14px;line-height:1;display:grid;place-items:center}
-#time button::after{content:"";position:absolute;inset:-8px -3px}
-#time svg{width:12px;height:12px;fill:currentColor}
-#foot{position:absolute;inset:auto 20px max(20px,env(safe-area-inset-bottom));text-align:center;pointer-events:none}
-#msg{min-height:46px;margin:0 0 12px;font-size:17px;font-weight:600;display:grid;place-items:end center;text-wrap:balance;text-shadow:0 0 8px #060304,0 0 3px #060304}
-#tools{display:flex;gap:8px;pointer-events:auto}#tools button{position:relative;flex:1;height:26px;padding:0 6px;font-size:14px;line-height:1}#tools button::after{content:"";position:absolute;inset:-9px -4px}
-#tools button b{font-weight:600;margin-left:6px}#tools button.none{color:color-mix(in srgb,var(--dim) 72%,#0b0506)}#tools button.none[aria-pressed=true]{background:color-mix(in srgb,var(--star) 20%,#0b0506);color:var(--dim)}#tools i{position:absolute;left:0;bottom:0;height:3px;background:currentColor;opacity:.75}
-#msg small{display:block;font-size:14px;font-weight:500;color:var(--dim)}
-.el{white-space:nowrap}.el img{width:20px;height:20px;vertical-align:-4px;margin-right:4px}
-#card{position:absolute;inset:auto 12px 12px;padding:18px 16px 16px;background:rgb(11 5 6/.94);border:1px solid color-mix(in srgb,var(--star) 40%,#0b0506);border-radius:5px;transition:border-color 1.6s}
-#card .next{margin:8px 0 0}.wide #card .next{margin:6px 0 0}.wide #card .bar+.next{margin:0}#card .bar+.next{margin:0}#card .bar{margin:12px 0 6px}#card h2{font-size:28px;line-height:1.15;font-weight:500;margin:0 0 14px}#card p{margin:-8px 0 14px;text-wrap:pretty;color:var(--dim)}#text:empty{display:none}
-#picks{display:flex;flex-wrap:wrap;gap:8px}#picks button{flex:1 1 100%;min-height:48px;padding:8px 12px;text-align:left}#picks button.half{flex:1 1 40%;text-align:center}#picks .mid{text-align:center}
-#picks b{font-size:17px;font-weight:600}#picks em{display:block;font-style:normal;font-size:14px;color:#ffc64f}
-#picks button{position:relative}#picks .glyph{padding-right:58px}.glyph svg{position:absolute;right:12px;top:50%;width:36px;height:36px;margin-top:-18px;fill:none;stroke:var(--star);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#picks .fuse{border:2px solid var(--star);padding:7px 57px 7px 11px}#picks .fuse em{color:var(--star);font-weight:600}#picks em.soft{color:var(--dim)}.fuse .new{animation:half 1.6s ease-in-out infinite alternate}@keyframes half{from{opacity:.25}}
-#reroll{position:relative;flex:none;height:30px;padding:0 12px;font-size:14px;line-height:1}#reroll::after{content:"";position:absolute;inset:-8px}#reroll b{font-weight:600;margin-left:6px}#reroll:disabled{opacity:.4;cursor:default}
-#msg .big{font-size:26px;font-weight:500;line-height:1.2}
-#card,#card *{touch-action:pan-y}#card{overflow-y:auto;overscroll-behavior:contain;max-height:calc(100% - 24px)}#cardtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-#leave{width:auto}
-/* On its side: the board fills the middle, words and speed on the left, tools on the right. */
-main.wide{max-width:1280px;max-height:760px;top:50%;translate:0 -50%;--side:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
-.wide #hud{left:var(--side);width:84px}.wide #time{flex-wrap:wrap}.wide #score{right:var(--side)}
-.wide #foot{inset:0;text-align:left}.wide #msg{position:absolute;left:var(--side);bottom:22px;max-width:190px;margin:0;min-height:0;font-size:16px;place-items:end start;text-align:left}.wide #msg .big{font-size:22px}
-.wide #tools{position:absolute;right:var(--side);bottom:26px;width:92px;flex-direction:column;gap:18px}.wide #tools button{flex:none;width:100%}
-.wide #card{inset:12px var(--side) 12px auto;width:min(46%,380px);max-height:calc(100% - 24px);padding:14px;height:fit-content;margin:auto 0}.wide #card h2{font-size:22px;margin-bottom:10px}.wide #card p{margin:-4px 0 10px;font-size:14px}.wide #picks{gap:7px}.wide #picks button{min-height:44px;padding-top:5px;padding-bottom:5px;line-height:1.25}.wide #picks b{font-size:16px}
-@media (max-height:370px){.wide #card{inset:8px var(--side) 8px auto;max-height:calc(100% - 16px);padding:10px 12px;width:min(50%,380px)}.wide #card h2{font-size:19px;margin-bottom:0}.wide #card p{font-size:13px;margin:-2px 0 6px;line-height:1.25}.wide #picks{gap:5px}.wide #cardtop{margin-bottom:6px;align-items:center}.wide #picks button{padding-top:3px;padding-bottom:3px;line-height:1.2;font-size:13px}.wide #picks b{font-size:15px}.wide #picks .glyph{padding-right:48px}.wide #card{width:min(54%,380px)}}
-/* The galaxy */
-#map{position:absolute;inset:0;display:flex;flex-direction:column;overflow:auto;padding:max(18px,env(safe-area-inset-top)) 22px max(16px,env(safe-area-inset-bottom));background:var(--bg);--line:#edceaa36;--gold:#ffcd84}
-#maphead,#unlock,#found,#browse,#key{display:flex;align-items:center;justify-content:space-between}
-#map h1,#map p,#map h2,#library h2{margin:0}
-#map h1{display:flex;align-items:center;gap:8px;font:italic 30px/1.05 Baskerville,Georgia,serif;letter-spacing:-1px}
-#maphead svg{width:29px;height:29px}
-#map #status{font:11px/1.35 Menlo,monospace;letter-spacing:1px;color:var(--dim)}
-#status span{color:#ff885c;margin-right:8px}
-#map #browse h2,#library h2{font:normal 34px/1.15 Baskerville,Georgia,serif;letter-spacing:-.9px}
-#map #browse button svg{width:29px;height:29px;stroke-width:1.2}
-#map #browse button:hover{color:#ff885c}
-#map #key .lit{background:radial-gradient(#fff3c1 25%,#ffbd53 36%,#ff6220 75%);border-color:#ff8b48;box-shadow:none}
-#map #launch:not(.return):hover{background:#ff875f}
-#map #unlock span:last-child{font:12px Menlo,monospace}
-#map #unlock b{display:block;font-size:15px}
-#map #found{border-radius:0}
-#library article small{color:#ff9565}
-@media(max-height:690px){#map #browse h2{font-size:27px}#map #unlock b{font-size:13px}#map #unlock span:last-child{font-size:11px}#map #maphead h1{font-size:23px}}
+.el{white-space:nowrap;font-weight:700}.el img{width:19px;height:19px;vertical-align:-4px;margin:0 4px 0 2px}
 
-#tally,#key,#unlock,#found{font-size:14px;color:var(--dim)}
-#sky{width:100%;min-height:246px;flex:1 1 260px;overflow:visible;touch-action:manipulation}
-#sky g[role=button]{cursor:pointer;outline:none}
-#sky [aria-pressed=false] .pick{display:none}
-#sky .pick{pointer-events:none}#sky .satellite{transform-origin:0 0;animation:spin 9s linear infinite}
-#sky [data-i]>*:not(.hit){pointer-events:none}
-#sky g:focus-visible .hit,#sky g:hover .hit{stroke:var(--ink);stroke-width:1}
+/* In a run */
+#hud{position:absolute;top:14px;left:20px}#stage{font-size:var(--size-small);color:var(--dim)}
+#time{display:flex;gap:6px;margin-top:7px}
+#time button{position:relative;width:34px;height:34px;border-radius:50%;background:var(--band);font-size:16px;font-weight:700;line-height:1;display:grid;place-items:center}
+#time button::after{content:"";position:absolute;inset:-5px -3px}
+#time button[aria-pressed=true]{background:var(--star);color:var(--on)}
+#time svg{width:13px;height:12px;fill:currentColor}
+#time #leave{width:auto;border-radius:0;padding:0 12px;white-space:nowrap}
+#score{position:absolute;top:14px;right:20px;text-align:right;font-size:28px;line-height:1.1;font-weight:700}#score small{display:block;font-size:var(--size-small);font-weight:500;color:var(--dim)}
+#foot{position:absolute;inset:auto 20px max(20px,env(safe-area-inset-bottom));text-align:center;pointer-events:none}
+#msg{min-height:46px;margin:0 0 12px;font-size:19px;font-weight:700;line-height:1.2;display:grid;place-items:end center;text-wrap:balance;text-shadow:0 0 8px #060304,0 0 3px #060304}
+#msg small{display:block;margin-top:2px;font-size:16px;font-weight:500;color:var(--dim)}#msg .big{font:400 var(--size-face)/1.1 var(--display)}
+#tools{display:flex;gap:var(--seam);pointer-events:auto}
+#tools button{position:relative;flex:1;height:26px;background:var(--band);font-size:16px;line-height:1}#tools button::after{content:"";position:absolute;inset:-9px 0}
+#tools button b{margin-left:7px}#tools button[aria-pressed=true]{background:var(--star);color:var(--on)}
+#tools button.none{color:#a98d78}#tools button.none[aria-pressed=true]{background:var(--band-held);color:var(--dim)}
+#tools i{position:absolute;left:0;bottom:0;height:3px;background:currentColor;opacity:.75}
+
+/* Sheets: upgrades and endings. Edge to edge, no border, no corners */
+#card{position:absolute;inset:auto 0 0;padding:22px 0 0;background:var(--night);max-height:100%;overflow-y:auto;overscroll-behavior:contain}#card,#card *{touch-action:pan-y}
+#cardtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 var(--edge)}#title.huge{font-size:var(--size-nova)}
+#text{padding:9px var(--edge) 0;color:var(--dim);text-wrap:pretty}#text:empty{display:none}#text b{color:var(--ink)}.next{margin-top:8px}
+.gauge{position:relative;height:18px;margin:16px 0 3px;background:linear-gradient(var(--locked),var(--locked)) 0/2px 10px no-repeat,linear-gradient(var(--locked),var(--locked)) 100%/2px 10px no-repeat,linear-gradient(var(--track),var(--track)) 0/100% 2px no-repeat}
+.gauge i{position:absolute;left:0;top:5.5px;height:7px;background:var(--ink);clip-path:polygon(0 36%,100% 0,100% 100%,0 64%)}.gauge b{position:absolute;top:3px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#fff}
+.gauge+.next{margin:0;font-size:var(--size-small)}
+#picks{display:grid;grid-template-columns:1fr 1fr;gap:var(--seam);margin-top:18px}
+#picks button{grid-column:span 2;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:72px;padding:11px var(--edge);text-align:left;background:var(--band)}
+#picks button:focus-visible{outline-offset:-5px}@media(hover:hover){#picks button:not(.main,.fuse):hover{background:var(--band-held)}}
+#picks button b{display:block;font-size:var(--size-choice);font-weight:700;line-height:1.15}#picks span span{display:block;margin-top:2px;color:var(--dim)}#picks em{display:block;margin-top:2px;font-style:normal;font-size:var(--size-small)}
+#picks svg{flex:none;width:46px;height:46px}
+#picks .fuse,#picks .main{background:var(--star);color:var(--on)}#picks .fuse span span{color:inherit}#picks .fuse:focus-visible,#picks .main:focus-visible{outline-color:var(--on)}
+#picks .half,#picks .mid{min-height:54px;justify-content:center;text-align:center}#picks .half{grid-column:span 1}
+#picks .main{min-height:64px}#picks .main b{font:400 var(--size-face)/1 var(--display)}
+#picks>:last-child{padding-bottom:max(11px,env(safe-area-inset-bottom))}
+#reroll{position:relative;flex:none;height:30px;padding:0 12px;background:var(--band);font-size:16px;line-height:1}#reroll::after{content:"";position:absolute;inset:-7px}#reroll b{margin-left:7px}#reroll:disabled{color:#a98d78;cursor:default}
+
+/* The galaxy. The canvas behind it draws the big star and its light. This layer holds the map, the words and the buttons */
+#map{position:absolute;inset:0;overflow:hidden;overflow:clip}
+#sky{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#sky g[role=button]{outline:none}#sky .pick{fill:none;stroke:var(--ink);stroke-width:3.2}#sky [aria-pressed=false] .pick{display:none}
+#sky .hit{fill:none}#sky g:focus-visible .hit{stroke:var(--ink);stroke-width:1.5}
 #sky.done #arms{animation:spin 240s linear infinite;transform-origin:0 0}
-#sky .ripple{fill:none;stroke:#ffeeb4;animation:ripple 2.2s .5s ease-out both}
-#sky .dawn{animation:dawn 1.1s .4s ease-out both;transform-box:fill-box;transform-origin:center}
-#sky .draw{stroke-dasharray:44;animation:draw 1.2s 1.5s ease-out both}
-@keyframes spin{to{rotate:360deg}}@keyframes ripple{from{r:4px;stroke-width:5;opacity:1}to{r:60px;stroke-width:.5;opacity:0}}@keyframes dawn{from{scale:6;opacity:0}}@keyframes draw{from{stroke-dashoffset:44}}
-#key{justify-content:center;gap:20px;font-size:12px;margin:4px 0 18px}
-#key span{display:flex;align-items:center;gap:7px}
-#key i{display:block;width:10px;height:10px;border-radius:100%;border:1.5px solid var(--ink)}
-#key .lock{border:1px dashed #d4b397}
-#details{flex:none}
-#browse{gap:8px;border-top:1px solid var(--line);padding:18px 0 8px}
-#browse button,#closeLibrary{height:44px;width:44px;flex:none;border-radius:0;background:transparent;border:0;display:grid;place-items:center}
-#map button:hover:not(:disabled),#closeLibrary:hover{border-color:var(--ink)}
-#map button:active{transform:scale(.98)}
-#map button svg,#closeLibrary svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#selection,#description{text-align:center}
-#status{text-transform:uppercase}
-#description{color:var(--dim);min-height:48px;font-size:15px;text-wrap:balance}
-#launch{width:100%;min-height:50px;background:#ff6a3a;color:#180800;border:none;border-radius:2px;font-weight:650;margin-top:10px}
-#launch.return{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.bar{height:4px;margin:14px 0 6px;background:#49372e;border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink);transition:width 1.2s ease-out}.next{margin:0;font-size:14px;color:var(--dim)}.next b{color:var(--ink);font-weight:600}
-#progress{margin:19px 0 12px}#progress:empty{margin:14px 0 0}
-#unlock{gap:10px;font-size:13px}
-#unlock b,#found b{color:var(--ink);font-weight:550}
-#unlock span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
-#progress .bar{margin:7px 0 0;height:5px;border-radius:0}#progress .bar i{background:#ff8457}
-#progress .next{margin-bottom:6px}
-#found{border:0;border-top:1px solid var(--line);background:none;width:100%;padding:0;height:48px;gap:10px}
-#found b{margin-right:auto;font-size:15px}
-#found span{color:inherit}
-#library{background:#100907;color:var(--ink);border:1px solid #574337;width:min(92%,430px);max-height:90svh;border-radius:3px;padding:18px}
-#library::backdrop{background:#060304db}
-#library header{display:flex;align-items:center;justify-content:space-between}
-#library p{color:var(--dim);font-size:14px;margin:5px 0 0}
-#library article{display:flex;align-items:center;gap:16px;border-top:1px solid #513b2e;padding:14px 0;margin-top:6px}
-#library article svg{width:32px;flex:none;stroke:#ffce85;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-#library small{color:#ffce85;display:block;margin-top:3px}
-.wide #map{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(290px,1fr);grid-template-rows:1fr auto 1fr;column-gap:5%;padding:16px max(4%,var(--side))}
-.wide #sky{grid-area:1/1/4/2;height:100%;min-height:260px;padding-bottom:36px}
-.wide #key{grid-area:3/1;align-self:end;margin-bottom:8px}
-.wide #maphead{grid-area:1/2;align-self:end;margin-bottom:22px}
-.wide #details{grid-area:2/2}
-@media(max-height:690px){#map{padding-block:10px}#browse{padding:10px 0 4px}#key{margin-bottom:10px}#description{min-height:38px;font-size:14px}#progress{margin:12px 0 8px}#launch{min-height:44px;margin-top:6px}#found{height:44px}}
-@media(max-width:360px) and (max-height:610px){#map{padding:8px 14px}#sky{min-height:208px}#map h2{font-size:22px}#key{margin-block:0 6px}#unlock{font-size:12px}}
-@media(max-height:500px){.wide #maphead{margin-bottom:8px}#map h1{font-size:20px}#map h2{font-size:23px}.wide #map{padding-block:8px}.wide #key{margin:0}}
+#sky .ripple{fill:none;stroke:#ffeeb4;animation:ripple 2.2s .5s ease-out both}#sky .dawn{animation:dawn 1.1s .4s ease-out both;transform-box:fill-box;transform-origin:center}#sky .draw{stroke-dasharray:46;animation:draw 1.2s .5s ease-out both}
+@keyframes spin{to{rotate:360deg}}@keyframes ripple{from{r:4px;stroke-width:5;opacity:1}to{r:60px;stroke-width:.5;opacity:0}}@keyframes dawn{from{scale:6;opacity:0}}@keyframes draw{from{stroke-dashoffset:46}}
+#way{font:500 var(--size-small) var(--text);font-variant-numeric:var(--figures);fill:var(--dim)}#way .what{fill:var(--ink);font-weight:700}
+#mark{position:absolute;left:max(var(--edge),env(safe-area-inset-left));top:max(20px,env(safe-area-inset-top));pointer-events:none}#mark h1{font-size:var(--size-mark)}#mark p{margin-top:5px;font-size:var(--size-small);color:var(--dim)}
+#found{position:absolute;right:max(var(--edge),env(safe-area-inset-right));top:max(10px,calc(env(safe-area-inset-top) - 10px));height:44px;display:flex;align-items:center;gap:8px}#found svg{width:20px;height:20px}#found span{color:var(--dim)}
+#about{position:absolute;left:max(var(--edge),env(safe-area-inset-left));width:290px;pointer-events:none}#about h2{font-size:var(--size-name);margin-left:-2px;white-space:nowrap}#about p{margin-top:7px;max-width:250px;color:var(--dim);text-wrap:pretty}#about #news{color:var(--ink);margin-top:4px}#about p:empty{display:none}
+#launch{position:absolute;translate:-50% -50%;border-radius:50%;display:grid;place-content:center;text-align:center;font:400 var(--size-face)/1.05 var(--display);transition:scale var(--press)}#launch:active{scale:.97}#launch:focus-visible{outline-offset:-12px;outline-width:3px;outline-color:currentColor}
+#launch small{display:block;margin-top:4px;font:500 var(--size-small)/1.1 var(--text);font-variant-numeric:var(--figures)}
+
+/* Fusions */
+#library{position:fixed;inset:0;margin:auto;width:100%;max-width:430px;height:100%;max-height:900px;padding:22px 0 max(20px,env(safe-area-inset-bottom));border:0;background:var(--night);color:var(--ink);overflow-y:auto}#library::backdrop{background:var(--night)}
+#library header{display:flex;align-items:center;justify-content:space-between;padding:0 var(--edge)}#library>p{padding:6px var(--edge) 0;color:var(--dim)}
+#recipes article{display:flex;gap:18px;padding:0 var(--edge);margin-top:25px}#recipes svg{flex:none;width:54px;height:54px}#recipes h3{font-size:24px}#recipes p{margin-top:3px;color:var(--dim)}#recipes .of{margin-top:5px;color:var(--ink)}
+#recipes .off{align-items:center}#recipes .off p{margin:0}
+#closeLibrary{width:44px;height:44px;margin-right:-12px;display:grid;place-items:center}#closeLibrary svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.6;fill:none}
+
+/* On its side: the board fills the middle, words and speed on the left, tools on the right */
+main.wide{max-width:1280px;max-height:760px;top:50%;translate:0 -50%;--side:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
+.wide #hud{left:var(--side);width:80px}.wide #time{flex-wrap:wrap}.wide #score{right:var(--side)}
+.wide #foot{inset:0;text-align:left}.wide #msg{position:absolute;left:var(--side);bottom:22px;max-width:190px;margin:0;min-height:0;font-size:17px;place-items:end start;text-align:left}.wide #msg small{font-size:var(--size-small)}
+.wide #tools{position:absolute;right:var(--side);bottom:26px;width:92px;flex-direction:column;gap:18px}.wide #tools button{flex:none;width:100%}
+.wide #card{inset:0 0 0 auto;width:min(54%,380px);padding-top:12px;display:flex;flex-direction:column}.wide #cardtop{margin-top:auto}.wide #text{padding-top:6px}.wide #picks{margin-top:12px}.wide #picks button{min-height:60px;padding-block:7px}.wide #picks .half,.wide #picks .mid{min-height:48px}.wide .gauge{margin-top:10px}.wide #title.huge{font-size:40px}
+.wide #about{width:190px;bottom:20px}.wide #about p{max-width:176px}
+.wide #library{max-width:860px;max-height:760px}.wide #recipes{display:grid;grid-template-columns:1fr 1fr}.wide #recipes article{margin-top:20px}
+@media(max-height:370px){.wide #picks button{min-height:54px;padding-block:5px;line-height:1.15}.wide #picks .half,.wide #picks .mid{min-height:44px}.wide .next{margin-top:4px}}
+
 [hidden]{display:none!important}
 @media (min-width:431px){main:not(.wide) canvas{mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -131,22 +102,13 @@ main.wide{max-width:1280px;max-height:760px;top:50%;translate:0 -50%;--side:max(
 <div id="foot"><p id="msg" aria-live="polite"></p><div id="tools"><button type="button"></button><button type="button"></button><button type="button"></button></div></div>
 <div id="card" hidden><div id="cardtop"><h2 id="title"></h2><button type="button" id="reroll"></button></div><p id="text"></p><div id="picks"></div></div>
 <div id="map" hidden>
-  <div id="maphead"><h1><svg viewBox="-20 -20 40 40" aria-hidden="true"><circle r="10" fill="#ff6a3a"/><circle r="15" fill="none" stroke="#ff6a3a" stroke-width="3.6" stroke-dasharray="75 20" transform="rotate(-54)"/></svg>Last Light</h1><p id="tally"></p></div>
-  <svg id="sky" role="group" aria-label="Galaxy. Select a star to see its details."></svg>
-  <div id="key"><span><i class="lit"></i>Alight</span><span><i></i>Available</span><span><i class="lock"></i>Locked</span></div>
-  <div id="details">
-    <div id="browse">
-      <button id="prevStar" aria-label="Previous star"><svg viewBox="0 0 24 24"><path d="M22 12H2m7-6-7 6 7 6"/></svg></button>
-      <div id="selection" aria-live="polite"><div id="status"></div><h2 id="starName"></h2></div>
-      <button id="nextStar" aria-label="Next star"><svg viewBox="0 0 24 24"><path d="M2 12H22m-7-6 7 6-7 6"/></svg></button>
-    </div>
-    <p id="description" aria-live="polite"></p>
-    <button id="launch"></button>
-    <div id="progress"></div>
-    <button id="found" aria-haspopup="dialog"><b>Fusions</b><span id="fusionCount"></span><svg viewBox="0 0 24 24"><path d="M2 12H22m-7-6 7 6-7 6"/></svg></button>
-  </div>
+  <svg id="sky" role="group" aria-label="The galaxy. Choose a star."></svg>
+  <div id="mark"><h1>Last Light</h1><p id="tally"></p></div>
+  <button type="button" id="found" aria-haspopup="dialog"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M23.200 2v44A22 22 0 0 1 23.200 2M24.800 2v44A22 22 0 0 0 24.800 2"/></svg>Fusions <span id="fusionCount"></span></button>
+  <div id="about" aria-live="polite"><h2 id="starName"></h2><p id="description"></p><p id="news"></p></div>
+  <button type="button" id="launch"></button>
 </div>
-<dialog id="library" aria-labelledby="libraryTitle"><header><h2 id="libraryTitle">Fusions</h2><button id="closeLibrary" aria-label="Close fusions"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></header><p>Collect both upgrades in one run to fuse them.</p><div id="recipes"></div></dialog>
+<dialog id="library" aria-labelledby="libraryTitle"><header><h2 id="libraryTitle">Fusions</h2><button type="button" id="closeLibrary" aria-label="Close fusions"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M4 20 20 4"/></svg></button></header><p>Two upgrades that belong together become one.</p><div id="recipes"></div></dialog>
 </main>
 <script>
 {
@@ -198,9 +160,10 @@ function bake(w,h,fn,after){const c=document.createElement('canvas');c.width=w;c
 const work=ms=>{const until=performance.now()+ms;while(jobs.length&&performance.now()<until)if(jobs[0].work(until))jobs.shift()};
 const wave=(a,i,m)=>1+m*(.034*sin(3*a+i*1.7+.6)+.022*sin(5*a+i*2.3)+.008*sin(9*a+i)),grain=(v,z,p)=>v*1.2-.14+z*.62>.5?p[1]:p[0];
 const bodies=[],shells=[],AT=[42,53,61,70,79]; // the star's size on a phone, stage by stage
-const makeBody=i=>bodies[i]=bake(AT[i]*4+8,AT[i]*4+8,(L=>(x,y,o)=>{const r=AT[i]*2,d=hypot(x,y)/r;if(d>=1.01){o[3]=0;return}
+const starAt=(i,r)=>(L=>(x,y,o)=>{const d=hypot(x,y)/r;if(d>=1.01){o[3]=0;return}
   const a=atan2(y,x),z=rnd()-.5;let n=0;while(n<L.length-1&&d<L[n+1].r*wave(a,n+1,1))n++;const b=L[n].r*(n?wave(a,n,1):1),e=n<L.length-1?L[n+1].r*wave(a,n+1,1):0,C=grain((b-d)/max(.06,b-e),z,L[n].p);
-  o[0]=C[0];o[1]=C[1];o[2]=C[2];o[3]=255*clamp((1-d)*r+.5)})(BODY[i].map(([p,q,r])=>({r,p:[p,q].map(rgb)}))));
+  o[0]=C[0];o[1]=C[1];o[2]=C[2];o[3]=255*clamp((1-d)*r+.5)})(BODY[i].map(([p,q,r])=>({r,p:[p,q].map(rgb)})));
+const makeBody=i=>bodies[i]=bake(AT[i]*4+8,AT[i]*4+8,starAt(i,AT[i]*2));
 const makeShell=i=>shells[i]=bake(560,1000,(L=>(x,y,o)=>{x/=1.2;y/=1.2;const d=hypot(x,y),a=atan2(y,x),z=rnd()-.5;let n=-1;while(n<L.length-1&&d<L[n+1].r*wave(a,n+1,.35))n++;if(n<0){o[3]=0;return}
   const b=L[n].r*wave(a,n,.35),e=n<L.length-1?L[n+1].r*wave(a,n+1,.35):AT[i]+10,C=grain((b-d)/max(6,b-e),z,L[n].p),rim=b-d<.9;for(let j=0;j<3;j++)o[j]=rim?C[j]*.68+[255,154,82][j]*.32:C[j]})(SHELL[i].map(([r,...p])=>({r,p:p.map(rgb)}))));
 // The shadow that bites into the star from a starving fuel's side.
@@ -224,7 +187,7 @@ const FB=224,FR=50,fireC=document.createElement('canvas');fireC.width=fireC.heig
 for(let y=0;y<FB;y++)for(let x=0;x<FB;x++){const u=x-FB/2+.5,v=y-FB/2+.5,d=hypot(u,v);fireI.data[(y*FB+x)*4+3]=255;if(d>FR*.95&&d<FB/2-1)PX.push([(y*FB+x)*4,floor((atan2(v,u)/TAU+1)%1*BINS),d/FR-1,1-ease(FB/2-26,FB/2-2,d)])}
 const pI=Int32Array.from(PX,p=>p[0]),pA=Int32Array.from(PX,p=>p[1]),pQ=Float32Array.from(PX,p=>p[2]),pE=Float32Array.from(PX,p=>p[3]);
 const n0=new Float32Array(BINS),n1=new Float32Array(BINS),m0=new Float32Array(BINS),m1=new Float32Array(BINS),own=new Int8Array(BINS),off=new Float32Array(BINS),tall=new Float32Array(BINS),str=new Float32Array(BINS),blend=new Uint8ClampedArray(768);
-function burn(age,N,fail){const t=calm.matches?0:T,A=fireI.data,at=floor(age),part=age-at,RS=lerp(AT[at],AT[min(4,at+1)],part),HOT=RS*.45,RAG=lerp(.45,1.75,age/4);
+function burn(age,N,fail,heat=.45){const t=calm.matches?0:T,A=fireI.data,at=floor(age),part=age-at,RS=lerp(AT[at],AT[min(4,at+1)],part),HOT=RS*heat,RAG=lerp(.45,1.75,age/4);
   const a0=FIRE[0][at],a1=FIRE[0][min(4,at+1)];for(let i=0;i<768;i++)blend[i]=lerp(a0[i],a1[i],part);const cols=[blend,FIRE[1],FIRE[2]],dim=1-.3*fail;
   for(let i=0;i<BINS;i++){const a=i/BINS*TAU,c=cos(a),d=sin(a);n0[i]=fbm(c*3.6+4+t*.10,d*3.6+9-t*.28,3)-.44;n1[i]=fbm(c*3.6+4+t*.10,d*3.6+10.2-t*.28,3)-.44;m0[i]=fbm(c*11+9,d*11+20-t*1.1,2)-.37;m1[i]=fbm(c*11+9,d*11+22-t*1.1,2)-.37;
     let f=-1,da=9;for(let j=0;j<N;j++){const q=turn(a-mid[j]);if(q<da){da=q;f=j}}const hs=half[f]*lv[f],wild=s.flare?.fuel===f&&s.flare.wait<=0?1.35:1;own[i]=lv[f]>.004?f:-1;off[i]=da-hs;
@@ -247,7 +210,9 @@ let lift=0,fit=0,baseU=1,baseY=0;
 function layout(){if(!sizeBoard())return false;const open=!$('card').hidden,ease=calm.matches?1:.14;if(open){cardTop=$('card').offsetTop;cardLeft=$('card').offsetLeft}
   lift+=((open?1:0)-lift)*ease;fit+=((s.offer?1:0)-fit)*ease;const top=wide?10:66,need=2*(s.star+30)*baseU/s.view;
   if(wide){CX=lerp(W/2,cardLeft/2,lift);CY=baseY;U=baseU*lerp(1,clamp(min(cardLeft,H)/max(1,need*1.25),.55,1),fit)}
-  else{CX=W/2;CY=lerp(baseY,min(baseY,(top+cardTop-12)/2),lift);U=baseU*lerp(1,clamp((cardTop-12-top)/max(1,need*1.25),.55,1),fit)}return true}
+  else{CX=W/2;CY=lerp(baseY,min(baseY,(top+cardTop-12)/2),lift);U=baseU*lerp(1,clamp((cardTop-12-top)/max(1,need*1.25),.55,1),fit)}
+  // A run that has just begun is still pulling back from the menu's big star.
+  const t=rising();if(rose&&t<1){const p=1-(1-t*t*(3-2*t))**1.6,r=s.star*U/s.view;CX=lerp(rose.x,CX,p);CY=lerp(rose.y,CY,p);U*=(rose.r/r)**(1-p)}return true}
 let cardLeft=400,wide=false,shape='auto',turnedAt=-9;try{shape=localStorage.getItem('last-light-shape')||'auto'}catch{}
 // The board stays where it is on the glass when a phone turns. Only words and buttons come upright.
 const roomy=()=>min(innerWidth,innerHeight)>=600;
@@ -266,7 +231,9 @@ const fuelOf=(l,hit)=>hit.reduce((a,b)=>!a||hypot(b.x-l.x,b.y-l.y)<hypot(a.x-l.x
 
 // ---- Upgrades that fuse. Each half is half of a mark, drawn in a 24 by 24 box ----
 const HALF_MARK={convoy:'M3 21C7 20.500 10 17 12 12',split:'M12 12C13.500 8 16.500 5 21 3M12 12C15 11.500 18 12.500 20.500 15',siphon:'M12 8.500C16.500 8.500 19 12 17.500 16C16.300 19 13 21 9 21',whirl:'M12 15.500C7.500 15.500 5 12 6.500 8C7.700 5 11 3 15 3',cluster:'M12.800 8.100A5.500 5.500 0 1 0 12.800 15.900',after:'M11.200 8.100A5.500 5.500 0 1 1 11.200 15.900',often:'M17.400 12.400A6.500 6.500 0 1 1 12.100 7.100',harvest:'M12.100 7.100C13 1 21.500 2 21 8C20.700 11 18.500 12.200 17.400 12.400',sail:'M7 4C12.500 8 12.500 16 7 20',boom:'M7 4L20 12L7 20'};
-const glyph=q=>{const f=fusionOf(q);if(!f)return'';const own=has(s,f.other);return`<svg viewBox="0 0 24 24" aria-hidden="true">${own?`<path d="${HALF_MARK[f.other]}"/>`:''}<path ${own?'class="new" ':''}d="${HALF_MARK[q]}"/></svg>`};
+const coin=(of,fill,cut)=>`<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="${fill}"/><g fill="none" stroke="${cut}" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" transform="translate(8.400 8.400) scale(1.300)">${of.map(h=>`<path d="${HALF_MARK[h]}"/>`).join('')}</g></svg>`;
+// Half a disc for an upgrade that can fuse, and the whole one for the upgrade that completes it.
+const glyph=q=>{const f=fusionOf(q);if(!f)return'';if(has(s,f.other))return coin(f.of,'var(--on)','var(--star)');const left=f.of[0]===q;return`<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="var(--star)" d="${left?'M23 2v44A22 22 0 0 1 23 2':'M25 2v44A22 22 0 0 0 25 2'}"/><path fill="none" stroke="var(--star)" stroke-width="2" opacity=".45" d="${left?'M27 3.200A21 21 0 0 1 27 44.800':'M21 3.200A21 21 0 0 0 21 44.800'}"/></svg>`};
 const FUSE=2.7,PATHS={};let fusing=null,reserve=[0,0,0],bursts=[];
 function startFusion(id){fusing={id,at:T};audio?.fuse();if(!save.found.includes(id)){save.found.push(id);keep()}}
 function drawFusion(){if(!fusing)return;const t=T-fusing.at,still=calm.matches,dim=.72*ease(0,.3,t)*(1-ease(1.3,2,t)),[a,b]=FUSIONS[fusing.id].of,col=AGE[s.stage];
@@ -303,7 +270,7 @@ function drawMate(q,on){const m=s.mate,x=m.x*u,y=m.y*u,L=clamp(m.level/R.mate.la
   if(!out)for(const[r,o,h]of[[z+6*q+12*q*L,.35,.9],[z+5*q+6*q*L,.75,.5]]){g.globalAlpha=o;g.fillStyle=L<.25?'#c3202a':'#ffbe4c';g.beginPath();for(let i=0;i<60;i++){const a=i/60*TAU,d=r*(1+h*.5*(noise(cos(a)*4+3,sin(a)*4+t*1.3)-.5));g.lineTo(d*cos(a),d*sin(a))}g.fill()}
   g.globalAlpha=1;disc(0,0,z+4.500*q,TAG);disc(0,0,z,out?'#3a0608':'#d98a2b');if(!out){disc(0,0,z*.72,'#ffbe4c');disc(0,0,z*.42,'#fff6e4')}
   arc(0,0,z+3*q,0,TAU,3.4*q,'#3a1512');if(L>.01)arc(0,0,z+3*q,-PI/2-PI*L,-PI/2+PI*L,3.4*q,L<.25?'#ff6a3a':'#fff0d8');
-  if(out){g.fillStyle='#fff0d8';g.font=`600 ${18*q}px "Avenir Next",Avenir,system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(max(1,Math.ceil(R.grace-m.empty)),0,1.5*q)}
+  if(out){g.fillStyle='#fff0d8';g.font=`400 ${20*q}px "Last Light Stencil",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(max(1,Math.ceil(R.grace-m.empty)),0,1.5*q)}
   if(on||L<.25&&!calm.matches&&sin(T*6)>0)arc(0,0,z+11*q,0,TAU,2,'#ffffff');g.restore()}
 
 // ---- The rival star ----
@@ -408,7 +375,7 @@ function draw(){
     for(const p of puffs){const z=(T-p.at)/.8;if(z<0||z>1||p.fuel>=N||p.fuel<0)continue;const f=p.fuel;arc(0,0,BAND+z*16*q,mid[f]-half[f]*lv[f],mid[f]+half[f]*lv[f],4*q*(1-z)+.5,'#ffffff',.9*(1-z))}puffs=puffs.filter(p=>T-p.at<.8);
     const low=lv.slice(0,N).indexOf(min(...lv.slice(0,N)));
     for(let f=0;f<N;f++){const x=BAND*cos(mid[f]),y=BAND*sin(mid[f]),r=(10+s.stage*.5)*q;disc(x,y,r+4*q,TAG);if(f===low&&N>1&&lv[f]<.7)arc(x,y,r+3*q,0,TAU,1.8*q,HUE[f]);mark(f,x,y,r-.5)}
-    if(s.empty[worst]>0){const r=min(33*q,E*.62);disc(0,0,r,'#ffe9c4');arc(0,0,r+4,-PI/2,-PI/2+TAU*(1-fail),2,'#ffb45c');g.fillStyle='#240a08';g.font=`600 ${r*1.5}px "Avenir Next",Avenir,system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(max(1,Math.ceil(R.grace-s.empty[worst])),0,r*.09)}
+    if(s.empty[worst]>0){const r=min(33*q,E*.62);disc(0,0,r,'#ffe9c4');arc(0,0,r+4,-PI/2,-PI/2+TAU*(1-fail),2,'#ffb45c');g.fillStyle='#240a08';g.font=`400 ${r*1.6}px "Last Light Stencil",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(max(1,Math.ceil(R.grace-s.empty[worst])),0,r*.09)}
     // Comets with nothing to do circle the star, ready to go. They wear the planets' rings while they'd leave in tune.
     const tune=inTune(s),wait=s.comets.filter((c,i)=>!c.loop&&!(drag?.comet===i&&aim)).length;for(let i=0;i<wait;i++){const a=(calm.matches?-.6:T*.22)+i/wait*TAU,r=E+25*q,x=r*cos(a),y=r*sin(a);for(let j=1;j<7;j++)disc(r*cos(a-j*.03),r*sin(a-j*.03),(2.6-j*.32)*q,'#ffffff',.35*(1-j/7));disc(x,y,5*q,TAG,.9);disc(x,y,3.4*q,'#ffffff');rings(x,y,6.4*q,min(1,tune))}}
   // The supernova opens from the star's edge. Keeping it burning closes it again.
@@ -439,7 +406,7 @@ function advise(){
     if(drag.tool==='stream')return away(c)>reachOf(s)?'Too far for a stream':s.streams.some(v=>v.cloud===c.id)?'Already pouring':`Pour in this ${tag(c.fuel)}`;
     const room=s.layer-s.layers[c.fuel]+burnOf(s,c.fuel)*away(c)/(R.pull.speed*sizeAt(s.view));return c.gas>room+1?`Only part of this ${tag(c.fuel)} will fit`:`Drop in this ${tag(c.fuel)}`}
   if(s.ending||s.offer)return'';
-  if(paused)return`Tactical pause — Plan your routes${build().length?`<small>${build().join(', ')}</small>`:''}${begun?`<small>End run keeps ${points(s.endless===null?s.total:s.score)} ${floor(s.endless===null?s.total:s.score)===1?"point":"points"}${s.endless===null?' but counts as a loss':''}</small>`:''}`;
+  if(paused)return`Paused${build().length?`<small>${build().join(', ')}</small>`:''}${begun?`<small>Ending the run keeps ${points(s.endless===null?s.total:s.score)} ${floor(s.endless===null?s.total:s.score)===1?"point":"points"}${s.endless===null?', but counts as a loss':''}</small>`:''}`;
   const n=stageOf(s).fuels,f=s.layers.findIndex((v,i)=>i<n&&v<=0);
   const left=ironOf(s)>0?`<small>${secs(Math.ceil(stageOf(s).seconds-s.stageTime))} to go</small>`:'';
   if(f>=0)return`Out of ${tag(f)}!${left}`;
@@ -474,12 +441,12 @@ KINDS.forEach((q,i)=>$('tools').children[i].onclick=()=>{document.body.classList
 function controls(){audio?.pause(paused);$('sound').innerHTML=`<svg viewBox="0 0 14 12" style="width:14px"><path d="M0 4h3l4-4v12L3 8H0z"/><path fill="none" stroke="currentColor" stroke-width="1.5" d="${silent?'M9 4l4 4M13 4l-4 4':'M9 3.5q2.5 2.5 0 5M11 1.5q4.5 4.5 0 9'}"/></svg>`;$('sound').setAttribute('aria-label',silent?'Turn sound on':'Turn sound off');$('pause').innerHTML=paused?'<svg viewBox="0 0 12 12"><path d="M2 0l10 6-10 6z"/></svg>':'<svg viewBox="0 0 12 12"><path d="M1 0h3.5v12H1zM7.5 0H11v12H7.5z"/></svg>';$('pause').setAttribute('aria-label',paused?'Play':'Pause');$('pause').setAttribute('aria-pressed',paused);$('x1').setAttribute('aria-pressed',speed===1);$('x2').setAttribute('aria-pressed',speed===2)}
 const build=()=>[...s.fused.map(f=>FUSIONS[f].name),...s.gifts.filter(q=>GIFTS[q].once&&!s.fused.includes(fusionOf(q)?.id)).map(q=>GIFTS[q].name+(strength(s,q)?` +${strength(s,q)}%`:''))];
 const mates=q=>s.gifts.filter(o=>GIFTS[o].once&&(GIFTS[o].pairs.includes(q)||GIFTS[q].pairs?.includes(o))).map(o=>GIFTS[o].name);
-const offers=()=>s.offer.map(q=>{const m=GIFTS[q].once?mates(q):[],f=fusionOf(q),done=f&&has(s,f.other);return{name:GIFTS[q].name,sub:done?f.text:GIFTS[q].text,art:glyph(q),cls:done?'fuse':'',run:()=>{const id=take(s,q);if(id)startFusion(id)},soft:!done,pair:done?`Completes ${f.name}`:f?`Pairs with ${GIFTS[f.other].name}`:m.length&&`Works with ${m.join(' and ')}`}});
+const offers=()=>s.offer.map(q=>{const m=GIFTS[q].once?mates(q):[],f=fusionOf(q),done=f&&has(s,f.other);return{name:done?f.name:GIFTS[q].name,sub:done?`${GIFTS[q].name} completes it. ${f.text}`:GIFTS[q].text,art:glyph(q),cls:done?'fuse':'',run:()=>{const id=take(s,q);if(id)startFusion(id)},pair:done?'':f?`Half of a fusion with ${GIFTS[f.other].name}`:m.length&&`Works with ${m.join(' and ')}`}});
 // Panels can open mid-tap, so they ignore the first half second.
 let cardAt=-9;const early=()=>performance.now()/1000-cardAt<(window.testing?0:.5);
-function card(title,text,picks){if($('card').hidden)cardAt=performance.now()/1000;$('foot').hidden=true;$('card').hidden=false;$('title').textContent=title;$('text').innerHTML=text;
+function card(title,text,picks,huge=false){if($('card').hidden)cardAt=performance.now()/1000;$('foot').hidden=true;$('card').hidden=false;$('title').textContent=title;$('title').className=huge?'huge':'';$('text').innerHTML=text;
   const r=$('reroll');r.hidden=!s.offer;r.disabled=!s.rerolls;r.innerHTML=`Reroll<b>${s.rerolls}</b>`;r.setAttribute('aria-label',`Swap these cards for new ones. ${s.rerolls} left`);r.onclick=()=>{if(!early()&&reroll(s)){wake();audio?.pick();card(title,text,offers())}};
-  $('picks').replaceChildren(...picks.map(({name,sub,run,pair,cls,art,soft})=>{const b=document.createElement('button');b.type='button';b.className=(cls||'')+(art?' glyph':'');b.innerHTML=cls==='fuse'?`<b>${name}</b><em>${pair}</em><span>${sub}</span>${art}`:`<b>${name}</b>${sub?`<span>${sub}</span>`:''}${pair?`<em${soft?' class="soft"':''}>${pair}</em>`:''}${art||''}`;b.onclick=()=>{if(early())return;$('card').hidden=true;$('foot').hidden=false;wake();audio?.pick();tipAt=T;run()};return b}))}
+  $('picks').replaceChildren(...picks.map(({name,sub,run,pair,cls,art})=>{const b=document.createElement('button');b.type='button';b.className=cls||'';b.innerHTML=`<span><b>${name}</b>${sub?`<span>${sub}</span>`:''}${pair?`<em>${pair}</em>`:''}</span>${art||''}`;b.onclick=()=>{if(early())return;$('card').hidden=true;$('foot').hidden=false;wake();audio?.pick();tipAt=T;run()};return b}))}
 
 const count=(n,q)=>n===1?`a ${q}`:`${n} ${q}s`,gains=b=>KINDS.filter(q=>b[q]).map(q=>count(b[q],q)).join(' and ');
 const SILENCE=.95,SHOW={supernova:5.1,collapse:2.2}; // seconds an ending plays before its panel
@@ -532,155 +499,122 @@ function settle(won){if(settled)return[];settled=true;let gain=won?max(s.total*G
   return pour2(gain,out)}
 function pour2(gain,out=[]){save.bar+=gain;while(save.opened<OPENS.length&&save.bar>=barSize()){save.bar-=barSize();out.push(OPENS[save.opened++])}if(save.opened>=OPENS.length)save.bar=0;save.played=true;keep();return out}
 const sorted=o=>[['New star','New stars',o.filter(x=>typeof x==='number').map(nameOf)],['New upgrades','New upgrades',o.filter(x=>typeof x!=='number').flat().map(q=>GIFTS[q].name)]].filter(g=>g[2].length).map(([one,many,l])=>`<p class="next">${l.length>1?many:one.replace('upgrades','upgrade')}: <b>${l.join(', ')}</b></p>`).join('');
-const progress=opened=>`${opened?.length?sorted(opened):''}${save.opened<OPENS.length?`<div class="bar"><i style="width:${round(100*save.bar/barSize())}%"></i></div><p class="next">Your score opens ${typeof OPENS[save.opened]==='number'?`a new star: ${nameOf(OPENS[save.opened])}`:`${OPENS[save.opened].length>1?'new upgrades':'a new upgrade'}: ${nameOf(OPENS[save.opened])}`}</p>`:''}`;
+// The same comet as on the menu, on a straight track.
+const progress=opened=>{const at=100*clamp(save.bar/barSize()),left=Math.ceil(barSize()-save.bar);return`${opened?.length?sorted(opened):''}${save.opened<OPENS.length?`<div class="gauge"><i style="width:${at}%"></i><b style="left:${at}%"></b></div><p class="next">${points(left)} point${left===1?'':'s'} to <b>${nameOf(OPENS[save.opened])}</b></p>`:''}`};
 /** Adds an endless score to the galaxy and the best scores. Returns what opened and whether it's a new best. */
 function settleEndless(){const p=floor(s.score),top=p>best,o=pour2(s.score);opening=[...(opening??[]),...o];if(top){best=p;try{localStorage.setItem(bestKey,best)}catch{}}if(p>(save.best[save.chosen]??0)){save.best[save.chosen]=p;keep()}return{o,top}}
 function finish(){const again=[{name:'Same start',cls:'half',run:()=>start(first)},{name:'New run',cls:'half',run:()=>start()},{name:'See the galaxy',cls:'main mid',run:showMap}];
-  if(s.ending==='supernova'){const o=settle(true);opening=o;card('Supernova',`${STARS[save.chosen].name} is alight. You kept it burning for ${clock(s.time)} and scored ${points(s.total)}.${progress(o)}`,[again[2],{name:'Keep burning',cls:'mid',sub:`Endless mode${best?`. Best ${points(best)}`:''}`,run:()=>{keepBurning(s);ended=null;overAt=null;backAt=T;tool='comet';acc=0;audio?.again()}}])}
+  if(s.ending==='supernova'){const o=settle(true);opening=o;card('Supernova',`${STARS[save.chosen].name} is alight. You kept it burning for ${clock(s.time)} and scored ${points(s.total)}.${progress(o)}`,[{name:'Keep burning',cls:'mid',sub:`Endless mode${best?`. Best ${points(best)}`:''}`,run:()=>{keepBurning(s);ended=null;overAt=null;backAt=T;tool='comet';acc=0;audio?.again()}},again[2]],true)}
   else if(s.endless!==null){const{o,top}=settleEndless();
-    card(points(s.score),`${top?'Your best yet.':`Your best is ${points(best)}.`} ${ranOut()}.${progress(o)}`,again)}
-  else{const o=settle(false);opening=o;card(s.lost==='mate'?'The second star went dark':'The star went dark',`${ranOut()}${s.iron?`, ${secs(Math.ceil(stageOf(s).seconds-s.stageTime))} from a supernova`:` after ${clock(s.time)}`}. You scored ${points(s.total)}.${progress(o)}`,again)}}
+    card(points(s.score),`${top?'Your best yet.':`Your best is ${points(best)}.`} ${ranOut()}.${progress(o)}`,again,true)}
+  else{const o=settle(false);opening=o;card(s.lost==='mate'?'Its twin went dark':'The star went dark',`${ranOut()}${s.iron?`, ${secs(Math.ceil(stageOf(s).seconds-s.stageTime))} from a supernova`:` after ${clock(s.time)}`}. You scored ${points(s.total)}.${progress(o)}`,again)}}
 const ranOut=()=>s.lost==='mate'?'The second star ran out of fuel':`It ran out of ${tag(s.lost)}`;
 
-// ---- The map ----
-const TWIST_MARK={cold:'<path d="M-11 9A14 14 0 0 1 -11 -9" stroke-width="1.2"/>',windy:'<g fill="currentColor" stroke="none"><circle cx="11" cy="-4" r="1.3"/><circle cx="15" cy="-1" r="1.1"/><circle cx="19" cy="-5" r=".9"/></g>',wild:'<path d="M-4 -8C-6 -15 5 -16 4 -8" stroke-width="1.5"/>',giant:'',sparse:'<circle cx="13" cy="9" r="1.5" fill="currentColor" stroke="none"/>',twin:'<circle cx="-8" cy="6" r="3" fill="currentColor" stroke="#060304" stroke-width="1"/>'};
-const LIT=['#ffbe4c','#cfe4ff','#ffeeb4','#f5702a','#cfe4ff','#ffbe4c','#ffeeb4','#cfe4ff','#f5702a','#ffbe4c','#ffeeb4','#f5702a'];
-let mapWide=null,selected=0;
-// Render the two arms as a stippled plate. Keep this seed separate from play
-// and from the star textures, which can still be baking during a resize.
+// ---- The map. The star you choose is thrown large into the corner, and touching it starts the run ----
+const LOOKS=[2,0,1,3,0,2,1,0,3,2,1,4]; // which of the star's five ages each one wears once it's alight
+const LINE={cold:'Comets are slow, but carry more.',windy:'The wind never rests.',wild:'Flares never stop coming.',giant:'Big and hungry. Every stage is short.',sparse:'Few clouds, all of them rich.',twin:'Two stars to feed.'};
+let selected=0,before=0,swungAt=-9,mapSize='',P=null,roseAt=-9,rose=null;
+const SWING=.42,RISE=.9;
+/** Where everything goes on a screen w by h. r: the big star's size. R: the comet's track round it. k: the map's scale. */
+function place(w,h){
+  if(w>h){const r=min(h*.31,w*.155),R=r*1.36;return{r,R,x:w-r*.8,y:h-r*.78,tall:.86,k:min(1.6,h*.44/181),mx:w*.42,my:h*.5,from:-184,to:-62,words:null}}
+  const r=min(w*.385,h*.178),R=r*1.34,x=w-r*.72,y=h-r*.74,under=y-R-30,name=h>690?92:80,top=62,half=(under-name-top)/2;
+  return{r,R,x,y,tall:1.15,k:min(1.08,(half-9)/141,w/372),mx:w/2,my:top+half,from:-166,to:-63,words:h-under}}
+const onMap=i=>[P.mx+STARS[i].x*P.k,P.my+STARS[i].y*P.tall*P.k];
+const spot=(r,deg)=>[P.x+r*cos(deg*PI/180),P.y+r*sin(deg*PI/180)].map(v=>v.toFixed(1)),track=(r,a,b)=>`M${spot(r,a)}A${r} ${r} 0 ${b-a>180?1:0} 1 ${spot(r,b)}`;
+// The two arms, in dust alone. Its own seed keeps it the same every time.
 const plates=new Map();
 function plate(tall){
   if(plates.has(tall))return plates.get(tall);
-  const c=document.createElement('canvas'),scale=3;
-  c.width=372*scale;c.height=round(358*tall*scale);
-  const z=c.getContext('2d');
-  z.translate(c.width/2,c.height/2);z.scale(scale,scale*tall);
-  let n=723;
-  const random=()=>(n=n*16807%2147483647)/2147483647;
-  function spiral(arm,t,offset=0){
-    const a=arm*PI+t*.6+.5,d=158-t*19.5+offset;
-    return [d*cos(a),d*sin(a)];
-  }
-  for(let arm=0;arm<2;arm++){
-    for(let j=0;j<23000;j++){
-      const t=random()*7.9-.15,spread=(random()+random()+random()-1.5);
-      const [sx,sy]=spiral(arm,t,spread*(10+random()*43));
-      const scatter=max(0,t-5.2)**2*5;
-      const x=sx+scatter*(random()-.5),y=sy+scatter*(random()-.5);
-      const r=.24+random()**6*.78;
-      z.fillStyle=random()<.2?'#ffcc86':'#e65825';
-      z.globalAlpha=(.13+.58*random())*min(1,(t+.15)*2)*(1-abs(spread)*.54);
-      z.fillRect(x,y,r,r);
-    }
-    for(const offset of [-8,0,8]){
-      z.beginPath();
-      for(let j=0;j<340;j++)z.lineTo(...spiral(arm,j/50,offset));
-      z.strokeStyle='#ffba77';z.lineWidth=offset?.36:.62;z.globalAlpha=offset?.28:.56;z.stroke();
-    }
-    for(let j=0;j<125;j++){
-      const t=j/20;
-      z.beginPath();z.moveTo(...spiral(arm,t,8));z.lineTo(...spiral(arm,t,j%5?10:14));
-      z.lineWidth=.6;z.globalAlpha=j%5?.43:.86;z.stroke();
-    }
-  }
-  const data=c.toDataURL();plates.set(tall,data);return data;
-}
-// Miniatures use the same baked layers as the live star.
-const portraits=new Map();
-function portrait(age){
-  const body=bodies[age];
-  if(!body.ready)return '';
-  if(!portraits.has(age))portraits.set(age,body.toDataURL());
-  return portraits.get(age);
-}
+  const c=document.createElement('canvas'),S=3,z=c.getContext('2d');c.width=372*S;c.height=round(358*tall*S);z.translate(c.width/2,c.height/2);z.scale(S,S*tall);
+  let n=723;const r=()=>(n=n*16807%2147483647)/2147483647;
+  for(let arm=0;arm<2;arm++)for(let j=0;j<26000;j++){const t=r()*7.9-.15,e=r()+r()+r()-1.5,a=arm*PI+t*.6+.5,d=158-t*19.5+e*(10+r()*43),q=max(0,t-5.2)**2*5,x=d*cos(a)+q*(r()-.5),y=d*sin(a)+q*(r()-.5),w=.24+r()**6*.9;
+    z.fillStyle=r()<.2?'#ffcc86':'#e65825';z.globalAlpha=(.16+.6*r())*min(1,(t+.15)*2)*(1-abs(e)*.54);z.fillRect(x,y,w,w)}
+  const data=c.toDataURL();plates.set(tall,data);return data}
+const portraits=new Map(),portrait=age=>{if(!bodies[age].ready)return'';if(!portraits.has(age))portraits.set(age,bodies[age].toDataURL());return portraits.get(age)};
+// The big star is worked out sharp at its own size, a few rows at a time. Until then it borrows the small one.
+const bigs=[];
+function big(age){const w=round(P.r*2*D)+8,had=bigs[age];if(had&&abs(had.width-w)<w*.06)return had.ready?had:bodies[age];
+  const r=w/2-4;bigs[age]=bake(w,w,starAt(age,r));jobs.unshift(jobs.pop());return bodies[age]}
+let ball=null;
+function dustBall(){if(ball?.size===P.r)return ball;ball=document.createElement('canvas');ball.size=P.r;ball.width=ball.height=2*P.r*D;onto(ball,()=>{g.scale(D,D);g.translate(P.r,P.r);let n=41;const r=()=>(n=n*16807%2147483647)/2147483647;
+  for(let i=0;i<5200;i++){const q=P.r*sqrt(r()),e=r()*TAU,o=(q/P.r)**3;disc(q*cos(e),q*sin(e),.4+r()**5*.9,r()<.2?'#ffcc86':'#b5502c',.08+.62*o*r())}});return ball}
+/** Draws star i large at x, y. from: the way its light comes in. Fire is drawn only on the menu. */
+function bigStar(i,x,y,r,o,from,fire){
+  const age=LOOKS[i];
+  if(save.lit.includes(i)){
+    if(fire){if(!(flick++%2)||calm.matches){lv=[1,0,0];half=[PI,0,0];mid=[-PI*.72,PI/2,PI*5/6];burn(age,1,0,.27)}const z=FB*r/FR;g.globalAlpha=o;g.globalCompositeOperation='screen';g.imageSmoothingQuality='high';g.drawImage(fireC,x-z/2,y-z/2,z,z);g.globalCompositeOperation='source-over'}
+    const b=big(age),z=b===bodies[age]?r*b.width/(AT[age]*2):r*b.width/(b.width/2-4);disc(x,y,r+2,'#060304',o);g.globalAlpha=o;if(b.ready)g.drawImage(b,x-z/2,y-z/2,z,z);else disc(x,y,r,AGE[age],o);g.globalAlpha=1}
+  else if(isOpen(i)){disc(x,y,r,'#ff6a3a',o);g.save();g.beginPath();g.arc(x,y,r,0,TAU);g.clip();disc(x-.055*r*cos(from),y-.055*r*sin(from),r,'#7d2412',o);disc(x-.13*r*cos(from),y-.13*r*sin(from),r*1.01,'#140907',o);g.restore()}
+  else{disc(x,y,r,'#060304',o);g.globalAlpha=o;g.drawImage(dustBall(),x-r,y-r,2*r,2*r);g.globalAlpha=1}}
+function drawMenu(){
+  if(!sizeBoard())return;if(mapSize!==W+'x'+H)drawMap();
+  const t=calm.matches?1:clamp((T-swungAt)/SWING),p=ease(0,1,t),[ax,ay]=onMap(before),[bx,by]=onMap(selected),x=lerp(ax,bx,p),y=lerp(ay,by,p),r=11*P.k;
+  g=G;g.setTransform(D,0,0,D,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#060304';g.fillRect(0,0,W,H);
+  // The light between them: both circles joined along their outer edges, in one flat tone.
+  const a=atan2(P.y-y,P.x-x),b=acos((r-P.r)/hypot(P.x-x,P.y-y));g.fillStyle='#1a0c08';g.beginPath();for(const[cx,cy,q,e]of[[x,y,r,1],[P.x,P.y,P.r,1],[P.x,P.y,P.r,-1],[x,y,r,-1]])g.lineTo(cx+q*cos(a+e*b),cy+q*sin(a+e*b));g.fill();disc(x,y,r,'#1a0c08');
+  if(t<1&&before!==selected)bigStar(p<.5?before:selected,P.x,P.y,P.r,abs(2*p-1),a+PI,true);else bigStar(selected,P.x,P.y,P.r,1,a+PI,true)}
+/** Starting a run pulls back from the big star until it sits in the middle of its own sky. */
+const rising=()=>calm.matches?1:clamp((T-roseAt)/RISE);
+function drawRise(){const t=rising();if(t>=1||!rose)return;g=G;g.setTransform(D,0,0,D,0,0);bigStar(rose.i,CX,CY,s.star*u,1-ease(.25,.95,t),rose.from,false)}
 function drawMap(){
-  mapWide=wide;
-  const tallness=wide?.86:1.15,done=save.lit.length===STARS.length,f=n=>n.toFixed(1);
-  $('sky').setAttribute('viewBox',`-186 ${f(-179*tallness)} 372 ${f(358*tallness)}`);
-  let o=`<g id="arms" pointer-events="none"><image href="${plate(tallness)}" x="-186" y="${-179*tallness}" width="372" height="${358*tallness}"/></g>`;
-  STARS.forEach((p,i)=>{
-    const open=isOpen(i),lit=save.lit.includes(i),big=p.twists.includes('giant')?1.4:1,now=justLit===i;
-    let m='<circle class="hit" r="23" fill="transparent"/>';
-    if(open||lit)for(let j=0,n=min(12,save.lost[i]??0);j<n;j++){
-      const a=hash(i,j)*TAU,d=13+hash(j,i+9)*6;
-      m+=`<circle cx="${f(d*cos(a))}" cy="${f(d*sin(a))}" r="1" fill="#e47d51"/>`;
-    }
-    const age=[2,0,1,3,0,2,1,0,3,2,1,4][i],r=11*big;
-    if(lit)m+=`<g ${now?'class="dawn"':''}><circle r="${r}" fill="${LIT[i]}"/><image data-age="${age}" href="${portrait(age)}" x="${-r}" y="${-r}" width="${2*r}" height="${2*r}"/></g>${now?'<circle class="ripple" r="4"/>':''}`;
-    else if(open)m+=`<circle ${fresh?.includes(i)?'class="draw"':''} r="${8*big}" fill="#0c0506" stroke="#fff0d8" stroke-width="1.8"/>`;
-    else m+='<circle r="7.6" fill="#0c0506" stroke="#ebc5a4" stroke-width="1.35" stroke-dasharray="4 2"/>';
-    if(open||lit)m+=`<g fill="none" stroke="currentColor" color="${lit?LIT[i]:'#ffbc84'}" stroke-linecap="round">${p.twists.map(t=>TWIST_MARK[t]).join('')}</g>`;
-    const ring=`<g class="pick"><circle r="21" fill="none" stroke="${open?'#ff6a3a':'#cdb097'}" stroke-width="2.8" stroke-dasharray="107 25" transform="rotate(-55)"/><g class="satellite"><path d="M-16-19 Q-9-25 0-25" fill="none" stroke="#ffe8c2" stroke-width="1.1"/><circle cy="-25" r="2.7" fill="white"/></g></g>`;
-    o+=`<g role="button" tabindex="0" data-i="${i}" transform="translate(${f(p.x)} ${f(p.y*tallness)})" aria-label="${p.name}, ${lit?'alight':open?'available':'locked'}">${m}${ring}</g>`;
-  });
-  $('sky').classList.toggle('done',done);
-  $('sky').innerHTML=o;
-  // Finish late portraits without redrawing the whole chart.
-  for(const img of $('sky').querySelectorAll('image[data-age]')){
-    const age=+img.dataset.age;
-    if(!bodies[age].ready){
-      const update=()=>{
-        if(!img.isConnected)return;
-        if(!bodies[age].ready)return requestAnimationFrame(update);
-        img.setAttribute('href',portrait(age));
-      };
-      requestAnimationFrame(update);
-    }
-  }
-  $('tally').textContent=done?'All stars alight':`${save.lit.length} of ${STARS.length} stars alight`;
-  $('fusionCount').textContent=`${save.found.length} of ${Object.keys(FUSIONS).length} discovered`;
-  const next=OPENS[save.opened];
-  $('progress').innerHTML=(fresh?sorted(fresh):'')+(next===undefined||openAll?'':`<div id="unlock"><span>Next unlock <b>${nameOf(next)}</b></span><span>${points(save.bar)} / ${points(barSize())} pts</span></div><div class="bar"><i style="width:${100*save.bar/barSize()}%"></i></div>`);
-  drawSelection();
-}
+  if(!sizeBoard())return;mapSize=W+'x'+H;P=place(W,H);ball=null;
+  const done=save.lit.length===STARS.length,f=n=>n.toFixed(1),next=openAll?undefined:OPENS[save.opened];
+  let o=`<g transform="translate(${f(P.mx)} ${f(P.my)}) scale(${P.k.toFixed(3)})"><g id="arms"><image href="${plate(P.tall)}" x="-186" y="${-179*P.tall}" width="372" height="${358*P.tall}"/></g>`;
+  STARS.forEach((p,i)=>{const open=isOpen(i),lit=save.lit.includes(i),now=justLit===i;let m='';
+    if(lit)m=`<circle r="13" fill="#060304"/><g ${now?'class="dawn"':''}><circle r="10.500" fill="${AGE[LOOKS[i]]}"/><image data-age="${LOOKS[i]}" href="${portrait(LOOKS[i])}" x="-11" y="-11" width="22" height="22"/></g>${now?'<circle class="ripple" r="4"/>':''}`;
+    else if(open)m=`<circle r="10" fill="#060304"/><circle ${fresh?.includes(i)?'class="draw"':''} r="7.200" fill="#140907" stroke="#fff0d8" stroke-width="2.600"/>`;
+    else m='<circle r="7" fill="#060304"/><circle r="4" fill="#94684f"/>';
+    if(open||lit)for(let j=0,n=min(12,save.lost[i]??0);j<n;j++){const a=hash(i,j)*TAU,d=15+hash(j,i+9)*5;m+=`<circle cx="${f(d*cos(a))}" cy="${f(d*sin(a))}" r="1.500" fill="#e47d51"/>`}
+    o+=`<g role="button" tabindex="0" data-i="${i}" transform="translate(${f(p.x)} ${f(p.y*P.tall)})" aria-label="${p.name}, ${lit?'alight':open?'ready to light':'not open yet'}"><circle class="hit" r="25"/>${m}<circle class="pick" r="19" pathLength="360" stroke-dasharray="265 95" transform="rotate(-32)"/></g>`});
+  o+='</g>';
+  // What opens next: a comet on its way round the star.
+  if(next!==undefined){const at=P.from+(P.to-P.from)*clamp(save.bar/barSize()),[hx,hy]=spot(P.R,at),tick=d=>`M${spot(P.R-5,d)}L${spot(P.R+5,d)}`,tail=[...Array(61).keys()].map(j=>[at-(at-P.from)*j/60,3.4*(1-j/60)+1]),left=Math.ceil(barSize()-save.bar);
+    o+=`<path d="${track(P.R,P.from,P.to)}" fill="none" stroke="#5b3d30" stroke-width="2"/><path d="${tick(P.from)}${tick(P.to)}" stroke="#94684f" stroke-width="2"/><path fill="#fff0d8" d="M${tail.map(([d,e])=>spot(P.R+e,d)).join('L')}L${tail.reverse().map(([d,e])=>spot(P.R-e,d)).join('L')}Z"/><circle cx="${hx}" cy="${hy}" r="6" fill="#fff"/><path id="wayPath" d="${track(P.R+12,P.from-8,P.to+8)}" fill="none"/><text id="way" text-anchor="middle"><textPath href="#wayPath" startOffset="50%">${points(left)} point${left===1?'':'s'} to <tspan class="what">${nameOf(next)}</tspan></textPath></text>`}
+  $('sky').setAttribute('viewBox',`0 0 ${W} ${H}`);$('sky').classList.toggle('done',done);$('sky').innerHTML=o;
+  // Long names are drawn a touch smaller, so they stay on the track.
+  const way=$('way');if(way){const room=$('wayPath').getTotalLength()-4,long=way.getComputedTextLength();if(long>room)way.style.fontSize=`${15*room/long}px`}
+  for(const img of $('sky').querySelectorAll('image[data-age]')){const age=+img.dataset.age,update=()=>{if(!img.isConnected)return;if(!bodies[age].ready)return requestAnimationFrame(update);img.setAttribute('href',portrait(age))};if(!bodies[age].ready)requestAnimationFrame(update)}
+  $('tally').textContent=done?'Every star is alight':`${save.lit.length} of ${STARS.length} alight`;
+  $('news').textContent=untold&&fresh?.length?`New: ${fresh.map(nameOf).join(', ')}`:'';
+  $('fusionCount').textContent=`${save.found.length} of ${Object.keys(FUSIONS).length}`;
+  $('about').style.bottom=P.words===null?'':P.words+'px';
+  Object.assign($('launch').style,{left:P.x+'px',top:P.y+'px',width:2*P.r+'px',height:2*P.r+'px'});drawSelection()}
 function drawSelection(){
-  const i=selected,p=STARS[i],open=isOpen(i),lit=save.lit.includes(i);
+  const i=selected,p=STARS[i],open=isOpen(i),lit=save.lit.includes(i),wait=OPENS.indexOf(i)-save.opened,age=LOOKS[i],root=document.documentElement.style;
   for(const el of $('sky').querySelectorAll('[data-i]'))el.setAttribute('aria-pressed',+el.dataset.i===i);
-  $('status').innerHTML=`<span>Star ${String(i+1).padStart(2,'0')}</span> ${lit?'Alight':open?'Available':'Locked'}`;
   $('starName').textContent=p.name;
-  const description=p.twists.map(t=>TWISTS[t].text).join('. ')||'A quiet star with no special conditions';
-  const steps=OPENS.indexOf(i)-save.opened+1;
-  $('description').textContent=open?description+(save.best[i]?` — Endless best ${points(save.best[i])}`:''):
-    steps===1?`Earn ${points(Math.ceil(barSize()-save.bar))} more points across runs to unlock this star.`:`Unlocks after ${steps} more rewards. Earn points by playing any available star.`;
-  if(save.lit.length===STARS.length&&justLit>=0)$('description').textContent='You lit all twelve stars. The embers mark past attempts.';
-  $('launch').className=open?'':'return';
-  $('launch').textContent=open?lit?'Play again':'Light this star':`Back to ${STARS[save.chosen].name}`;
-}
+  $('description').textContent=save.lit.length===STARS.length&&justLit>=0?'You lit all twelve. The embers are the ones you lost on the way.':open?p.twists.map(t=>LINE[t]).join(' ')||'A quiet star. Nothing unusual.':wait?`Opens after ${wait} other reward${wait===1?'':'s'}. Every run brings it closer.`:'The next to open. Every run brings it closer.';
+  root.setProperty('--star',lit?AGE[age]:'#fff0d8');root.setProperty('--on',lit?ON[age]:'#140907');
+  const b=$('launch'),back=STARS[save.chosen].name;b.style.color=lit?'#12161f':'';b.innerHTML=lit?`Play again${save.best[i]?`<small>Best ${points(save.best[i])}</small>`:''}`:open?'Light it':`Back to<br>${back}`;b.setAttribute('aria-label',open?`${lit?'Play':'Light'} ${p.name}${lit?' again':''}`:`Back to ${back}`)}
 function choose(i){
-  selected=(i+STARS.length)%STARS.length;
-  if(isOpen(selected)){save.chosen=selected;keep()}
-  wake();audio?.pick();drawSelection();
-}
-$('launch').onclick=()=>{if(!isOpen(selected))return choose(save.chosen);wake();audio?.pick();start();board.focus()};
-$('prevStar').onclick=()=>choose(selected-1);
-$('nextStar').onclick=()=>choose(selected+1);
-$('sky').onclick=e=>{const el=e.target.closest('[data-i]');if(el)choose(+el.dataset.i)};
+  if(i!==selected){before=selected;swungAt=performance.now()/1000;justLit=-1}
+  selected=i;if(isOpen(i)){save.chosen=i;keep()}
+  wake();audio?.pick();drawSelection()}
+$('launch').onclick=()=>{if(!isOpen(selected))return choose(save.chosen);const[x,y]=onMap(selected);rose={i:selected,x:P.x,y:P.y,r:P.r,from:atan2(y-P.y,x-P.x)};wake();audio?.pick();start();roseAt=performance.now()/1000;for(const id of['hud','foot'])$(id).animate?.([{opacity:0},{opacity:0,offset:.6},{opacity:1}],calm.matches?0:1100);board.focus()};
+// The arrow keys follow one path: in along the first arm, through the center, and out along the other.
+const PATH=[0,2,4,6,8,10,11,9,7,5,3,1],beside=by=>PATH[(PATH.indexOf(selected)+by+PATH.length)%PATH.length];
+// The whole map is one target. A touch chooses the star nearest to it.
+$('sky').onclick=e=>{const b=$('sky').getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,far=i=>{const[a,c]=onMap(i);return hypot(a-x,c-y)},i=STARS.map((_,j)=>j).sort((a,c)=>far(a)-far(c))[0];if(far(i)<70)choose(i)};
 $('map').onkeydown=e=>{
-  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
-    e.preventDefault();choose(selected+(e.key==='ArrowLeft'?-1:1));
-    $('sky').querySelector(`[data-i="${selected}"]`).focus();
-  }else if(e.target.hasAttribute('data-i')&&(e.key==='Enter'||e.key===' ')){
-    e.preventDefault();choose(+e.target.dataset.i);
-  }
-};
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();choose(beside(e.key==='ArrowLeft'?-1:1));$('sky').querySelector(`[data-i="${selected}"]`).focus()}
+  else if(e.target.hasAttribute('data-i')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();choose(+e.target.dataset.i)}};
+// Found: a whole disc with its mark cut out. Not found: two halves apart.
 $('found').onclick=()=>{
-  $('recipes').innerHTML=Object.entries(FUSIONS).map(([id,q])=>{
-    const known=save.found.includes(id);
-    return `<article><svg viewBox="0 0 24 24" aria-hidden="true">${q.of.map(h=>`<path d="${HALF_MARK[h]}"/>`).join('')}</svg><div><b>${known?q.name:'Undiscovered'}</b><small>${q.of.map(k=>GIFTS[k].name).join(' + ')}</small>${known?`<p>${q.text}</p>`:''}</div></article>`;
-  }).join('');
-  $('library').showModal();$('library').scrollTop=0;
-};
+  $('recipes').innerHTML=Object.entries(FUSIONS).map(([id,q])=>{const known=save.found.includes(id),of=`<p class="of">${q.of.map(k=>GIFTS[k].name).join(' and ')}</p>`;
+    return known?`<article>${coin(q.of,'#ffbe4c','#060304')}<div><h3>${q.name}</h3>${of}<p>${q.text}</p></div></article>`:`<article class="off"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#6d4a3a" d="M21 2v44A22 22 0 0 1 21 2M27 2v44A22 22 0 0 0 27 2"/></svg><div>${of}<p>Not fused yet</p></div></article>`}).join('');
+  $('library').showModal();$('library').scrollTop=0};
 $('closeLibrary').onclick=()=>$('library').close();
-let opening=null;
+// The end card says what opened. Ending a run from pause has no card, so the map says it instead.
+let opening=null,untold=false;$('map').onscroll=()=>$('map').scrollTo(0,0);
 function showMap(){
   fresh=opening;opening=null;$('map').hidden=false;$('card').hidden=true;$('foot').hidden=true;$('hud').hidden=true;$('score').hidden=true;
-  board.inert=true;paused=false;begun=false;
+  board.inert=true;paused=false;begun=false;roseAt=-9;
   if(!isOpen(save.chosen))save.chosen=0;
   const unlocked=fresh?.find(o=>typeof o==='number');
   if(unlocked!==undefined)save.chosen=unlocked;
-  selected=save.chosen;drawMap();$('map').scrollTop=0;justLit=-1;if(s.ending)audio?.again()
-}
-$('leave').onclick=()=>{if(begun&&!s.ending)s.endless===null?opening=settle(false):settleEndless();showMap()};
+  selected=before=save.chosen;drawMap();justLit=-1;untold=false;if(s.ending)audio?.again()}
+$('leave').onclick=()=>{if(begun&&!s.ending){s.endless===null?opening=settle(false):settleEndless();untold=true}showMap()};
 $('turn').onclick=()=>{shape=wide?'tall':'wide';try{localStorage.setItem('last-light-shape',shape)}catch{}};
 
 function frame(now){const dt=min(.1,(now-last)/1000);last=now;T=now/1000;work(begun&&!s.offer?3:9);$('leave').hidden=!paused;$('leave').textContent=begun?'End run':'Galaxy';if(!s.ending&&!s.offer)holdOn();
@@ -689,7 +623,7 @@ function frame(now){const dt=min(.1,(now-last)/1000);last=now;T=now/1000;work(be
   if(ended&&!ended.shown&&T>ended.at){ended.shown=true;finish()}
   const n=stageOf(s).fuels,least=min(...s.layers.slice(0,n),s.mate?s.mate.level:99);
   if(audio&&!s.ending)audio.live({stage:s.stage,iron:ironOf(s),low:least<s.layer*.25,empty:least<=0,pouring:s.streams.filter(v=>v.pouring).length,orbits:s.comets.filter(c=>c.loop).length,quiet:paused||!!s.offer||!begun||!!fusing,hush:s.wind?.wait>0||!!fusing,rival:s.rival&&{x:s.rival.x/(R.halfWidth*s.view),near:s.rival.wait>0?0:1-abs(s.rival.at*2-1)}});
-  if($('map').hidden){draw();drawFusion()}else{facing();if(mapWide!==wide)drawMap()}requestAnimationFrame(frame)}
+  if($('map').hidden){draw();drawRise();drawFusion()}else drawMenu();requestAnimationFrame(frame)}
 
 // ---- Sound starts with the first touch, as phones require ----
 let audio=null,silent=false;try{silent=localStorage.getItem('last-light-sound')==='off'}catch{}
@@ -736,7 +670,7 @@ document.addEventListener('visibilitychange',()=>{if(audio)document.hidden?audio
 
 function start(n){board.inert=false;first=n??floor(Math.random()*1e6);useTwists(STARS[save.chosen].twists);settled=false;opening=null;$('map').hidden=true;s=newRun(first,{locked:lockedGifts(),turned:s?.turned??0});begun=false;paused=false;drag=null;choice=null;tool='comet';tip='';acc=0;puffs=[];overAt=null;backAt=-9;shown='';lv=[0,0,0];half=[PI,0,0];mid=[-PI/2,PI/2,PI*5/6];born.clear();ended=null;hinting='';came.length=0;fusing=null;reserve=[0,0,0];bursts=[];audio?.again();$('card').hidden=true;$('foot').hidden=false;controls()}
 // The first star is ready at once. The rest are drawn while you play.
-makeBody(0);work(400);for(let i=1;i<5;i++){makeBody(i);if(SHELL[i].length)makeShell(i)}makeRest();jobs.unshift(...jobs.splice(jobs.indexOf(bite),1));
+document.fonts?.load('400 20px "Last Light Stencil"');makeBody(0);work(400);for(let i=1;i<5;i++){makeBody(i);if(SHELL[i].length)makeShell(i)}makeRest();jobs.unshift(...jobs.splice(jobs.indexOf(bite),1));
 const asked=ask.get('seed');const requested=Number(ask.get('star'));if(ask.has('star')&&validStar(requested))save.chosen=requested;start(asked===null?undefined:Number(asked)||0);if(asked===null&&(save.played||openAll||ask.has("map")))showMap();
 requestAnimationFrame(t=>{last=t;frame(t)});
 }

@@ -1,8 +1,10 @@
-// Puts the rules and the sound into the page, so it opens by double-clicking.
+// Puts the rules, the sound, the fonts and the design values into the page, so it opens by double-clicking.
 // Run:  node prototype/crown/build.mjs
 import { readFileSync, writeFileSync } from "node:fs";
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+const font = (file, family, weight) => `@font-face{font-family:"${family}";font-weight:${weight};font-display:block;src:url(data:font/woff;base64,${readFileSync(new URL(`fonts/${file}.woff`, import.meta.url)).toString("base64")}) format("woff")}`;
+const fonts = () => [font("last-light-stencil", "Last Light Stencil", 400), font("alegreya-sans-500", "Alegreya Sans", 500), font("alegreya-sans-700", "Alegreya Sans", 700)].join("\n");
 const inline = (p) => read(p).replace(/^export /gm, "");
 writeFileSync(new URL("index.html", import.meta.url),
-  read("template.html").replace("/*RULES*/", () => inline("rules.mjs")).replace("/*SOUND*/", () => `const {makeSound}=(()=>{\n${inline("sound.mjs")}\nreturn {makeSound}})();`));
+  read("template.html").replace("/*FONTS*/", fonts).replace("/*TOKENS*/", () => read("../../src/ui/tokens.css")).replace("/*RULES*/", () => inline("rules.mjs")).replace("/*SOUND*/", () => `const {makeSound}=(()=>{\n${inline("sound.mjs")}\nreturn {makeSound}})();`));
 console.log("Built prototype/crown/index.html");
