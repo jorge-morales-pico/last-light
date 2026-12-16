@@ -61,6 +61,7 @@ test('bonus clouds deliver fuel without extending Aftershock', () => {
   s.pulls.push({ cloud: {x: 1, y: 0, fuel: 0, gas: 0.1}, rest: 0 });
   step(s);
   assert.equal(s.shock, RULES.shock);
+  assert.equal(s.pulls[0].rest, RULES.chain.rest);
   const bonus = s.falling[0];
   assert.ok(bonus);
   Object.assign(bonus, {x: 1, y: 0});
@@ -82,4 +83,12 @@ test('a final partial scoop clears a cloud even with Meteor efficiency', () => {
   assert.ok(s.comets[0].cargo.length);
   assert.ok(!s.clouds.includes(cloud));
   assert.ok(s.shards.length);
+});
+
+test('an ordinary pull retains the ten-second cooldown', () => {
+  useTwists();
+  const s = newRun(1);
+  s.pulls.push({cloud: {x: 1, y: 0, fuel: 0, gas: 1}, rest: 0});
+  step(s);
+  assert.equal(s.pulls[0].rest, 10);
 });

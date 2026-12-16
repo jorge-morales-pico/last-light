@@ -395,7 +395,7 @@ function advise(){
   return''}
 
 let tooled='';
-function tools(){const now=KINDS.map(q=>{const n=total(q),free=ready(q);return[n,tool===q,free,q==='pull'&&!free&&n&&!s.pulls.some(p=>p.cloud)?round(20*(1-min(...s.pulls.map(p=>p.rest))/R.pull.rest))*5:0]});
+function tools(){const now=KINDS.map(q=>{const n=total(q),free=ready(q);return[n,tool===q,free,q==='pull'&&!free&&n&&!s.pulls.some(p=>p.cloud)?round(20*(1-min(...s.pulls.map(p=>p.rest/(p.duration||R.pull.rest)))))*5:0]});
   const key=JSON.stringify(now);if(key===tooled)return;tooled=key;KINDS.forEach((q,i)=>{const b=$('tools').children[i],[n,on,free,bar]=now[i];b.hidden=!n;b.innerHTML=`${NAME[q]}<b>${free}</b>${bar?`<i style="width:${bar}%"></i>`:''}`;b.className=free?'':'none';b.setAttribute('aria-label',`${NAME[q]}, ${free} of ${n} ready`);b.setAttribute('aria-pressed',on)})}
 KINDS.forEach((q,i)=>$('tools').children[i].onclick=()=>{document.body.classList.remove('aging');tool=tool===q?'comet':q;drag=null;tip=''});
 function controls(){audio?.pause(paused);$('sound').innerHTML=`<svg viewBox="0 0 14 12" style="width:14px"><path d="M0 4h3l4-4v12L3 8H0z"/><path fill="none" stroke="currentColor" stroke-width="1.5" d="${silent?'M9 4l4 4M13 4l-4 4':'M9 3.5q2.5 2.5 0 5M11 1.5q4.5 4.5 0 9'}"/></svg>`;$('sound').setAttribute('aria-label',silent?'Turn sound on':'Turn sound off');$('pause').innerHTML=paused?'<svg viewBox="0 0 12 12"><path d="M2 0l10 6-10 6z"/></svg>':'<svg viewBox="0 0 12 12"><path d="M1 0h3.5v12H1zM7.5 0H11v12H7.5z"/></svg>';$('pause').setAttribute('aria-label',paused?'Play':'Pause');$('pause').setAttribute('aria-pressed',paused);$('x1').setAttribute('aria-pressed',speed===1);$('x2').setAttribute('aria-pressed',speed===2)}

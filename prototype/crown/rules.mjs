@@ -31,7 +31,7 @@ export const RULES = {
   widen: 3.6, // seconds until the view has pulled back to match
   swell: 0.6, // how much of the widening the star and clouds keep up with
   stream: { reach: 112, flow: 0.95, speed: 130 }, // reach from the star's edge, gas a second, how fast it extends
-  pull: { speed: 45, rest: 14 }, // how fast a cloud falls, seconds of rest after it lands
+  pull: { speed: 45, rest: 10 }, // how fast a cloud falls, seconds of rest after it lands
   // What each stage adds, and what choosing one more of something gives.
   brings: [{}, { comet: 2, stream: 1 }, { comet: 2, pull: 1 }, { comet: 2 }, { comet: 2 }],
   gives: { comet: 1, stream: 1, pull: 1 },
@@ -70,7 +70,7 @@ export const RULES = {
   shock: 4, // seconds the rush lasts after a pull lands
   after: { comets: 1.6, streams: 2 }, // how many times as fast things go in that rush
   cluster: { reach: 130, share: 0.6 }, // how far from the pulled cloud a second one can be, and how much of it arrives
-  chain: { links: 1, share: 0.35 }, // clouds that follow each pull in, one after another
+  chain: { links: 1, share: 0.35, rest: 14 }, // clouds that follow each pull in, one after another
   sail: { speed: 1.6, every: 24, lasts: 6, warn: 2 }, // comets in the wind, and how often it blows once you have a sail
   slip: 4, // most comets the wind sends out at once
   catalyst: 0.35, // extra from fuel that goes to the lowest layer
@@ -125,7 +125,7 @@ export const GIFTS = {
 export const FUSIONS = {
   meteor: { name: "Meteor shower", text: "Faster comets split at every cloud and use less fuel", of: ["convoy", "split"] },
   disk: { name: "Accretion disk", text: "Pour one cloud and its neighbors follow it into a ring that feeds the star", of: ["siphon", "whirl"] },
-  chain: { name: "Chain reaction", text: "Every cloud that lands brings in another", of: ["cluster", "after"] },
+  chain: { name: "Chain reaction", text: "Pulls bring an extra cloud and rest for 14 seconds", of: ["cluster", "after"] },
   flare: { name: "Flare star", text: "Flares fill their fuel instead of burning it", of: ["often", "harvest"] },
   slip: { name: "Slipstream", text: "Wind sends waiting comets out by itself", of: ["sail", "boom"] },
 };
@@ -710,7 +710,9 @@ export function step(s, R = RULES) {
     const lost = feed(s, v.cloud.fuel, v.cloud.gas, R);
     landed(v.cloud.fuel, lost, R.chain.links);
     v.cloud = null;
-    v.rest = R.pull.rest;
+    // Store the duration at landing so a mid-cooldown fusion cannot move the meter.
+    v.duration = has(s, "chain") ? R.chain.rest : R.pull.rest;
+    v.rest = v.duration;
   }
   for (const c of [...s.falling]) {
     const d = away(c), next = Math.max(0, d - R.pull.speed * 1.4 * size * gasping(s) * dt);
