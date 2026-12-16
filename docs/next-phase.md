@@ -9,11 +9,14 @@
 | | Now |
 |---|---|
 | Split | Breaks after 2 clouds, not 3. Fragments use up less of each cloud |
-| Aftershock | After a landing, comets rush for 5 seconds |
+| Aftershock | After your own pull lands, comets rush for 4 seconds. Bonus clouds don't restart it |
+| Meteor shower | Comets fly faster and use up less of each cloud |
 | Solar sail | Wind no longer blows fuel away, comes more often and speeds comets up |
-| Chain reaction | Every cloud that lands brings in another, once |
-| Slipstream | Wind sends out up to 3 waiting comets |
+| Chain reaction | Every pull brings in one more cloud, but pulls then rest for 12 seconds instead of 10 |
+| Slipstream | Wind sends out up to 4 waiting comets, on short loops through several clouds |
 | Shock wave | Cut. Aftershock does its job |
+
+**Pace:** First light lasts 7 minutes 30 seconds. From Helium on, fuel use climbs over the first 40% of each stage instead of jumping. Early flares are milder. A comet that is carrying fuel delivers it before it takes a new route.
 
 **Landscape:** the board stays where it is on the glass and everything else turns upright. Play waits about a second after a turn.
 
@@ -25,18 +28,20 @@
 
 | Star | Acts every 5 s | Every 3 s | Every 1.2 s |
 |---|---|---|---|
-| First light, everything open | 30% | 45% | 63% |
-| First light, new player | 0% | 38% | 63% |
-| Cold reach | 20% | 25% | 40% |
-| Windswept | 25% | 23% | 35% |
-| Restless | 20% | 43% | 55% |
-| Blue giant | 8% | 38% | 65% |
-| Twin stars | 17% | 40% | 43% |
-| Empty sea | 20% | 58% | 70% |
+| First light, everything open | 60% | 75% | 90% |
+| First light, new player | 33% | 78% | 95% |
+| Cold reach | 38% | 48% | 83% |
+| Windswept | 40% | 48% | 70% |
+| Restless | 60% | 70% | 93% |
+| Blue giant | 40% | 65% | 85% |
+| Twin stars | 30% | 58% | 73% |
+| Empty sea | 50% | 55% | 90% |
 
-On First light, picking upgrades at random wins 10%, 18% and 30%. The five stars with two twists are harder: 8 to 13%, 20 to 33% and 23 to 43%. With 40 runs each (30 for Twin stars), treat any gap under about 15 points as noise.
+On First light, picking upgrades at random wins 28%, 43% and 48%, and sending comets to any cloud at all wins 13%. The five stars with two twists win 23 to 50%, 25 to 65% and 53 to 78%. With 40 runs each, treat any gap under about 15 points as noise.
 
-**Known weak spot:** taking only comets and Meteor shower almost never wins. It needs streams or pulls beside it.
+**This is much easier than the first version** (30%, 45% and 63% on First light, and 10%, 18% and 30% at random). `difficulty` in `RULES` is the one dial for it. On First light, 1.2 brought wins for builds to 33%, 53% and 60%, and random picks to 5%, 18% and 38%. Jorge plays first, then decides.
+
+**Builds around one idea,** 120 runs each at one move every 3 seconds: pull 36%, Meteor shower 33%, wind 29%, flare 28%, disk 21%.
 
 **Not built:** Red dwarf, the rival's own star, and a "stay upright" setting for phones.
 
