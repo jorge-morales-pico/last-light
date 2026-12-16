@@ -1,7 +1,7 @@
 // Plays many real-time runs with bots that differ in how often they act and how well they aim.
 // Run:  node prototype/crown/simulate.mjs [runs]
 import {
-  RULES as R, GIFTS, newRun, step, setLoop, take, loopTo, crosses, lapTime, stageOf, pour, pull, away, reachOf, haulOf, keepBurning, ironOf, reroll, fits, fusionOf, has, useTwists, TWISTS, sendToMate,
+  RULES as R, GIFTS, newRun, step, setLoop, take, loopTo, crosses, lapTime, stageOf, stageBurn, flareFactor, pour, pull, away, reachOf, haulOf, keepBurning, ironOf, reroll, fits, fusionOf, has, useTwists, TWISTS, sendToMate,
 } from "./rules.mjs";
 
 const args = process.argv.slice(2);
@@ -40,8 +40,8 @@ const tipsAt = (s) => [...Array(24).keys()].flatMap((a) =>
 const lack = (s, supply) => {
   let sum = 0;
   for (let f = 0; f < stageOf(s).fuels; f++) {
-    const soon = s.flare?.fuel === f ? R.flare.times : 1;
-    const short = Math.max(0, R.difficulty * stageOf(s).burn * (1 + R.iron.burn * ironOf(s)) * Math.max(1, soon * 0.8) * 1.15 - supply[f]);
+    const soon = s.flare?.fuel === f ? flareFactor(s) : 1;
+    const short = Math.max(0, R.difficulty * stageBurn(s, f) * (1 + R.iron.burn * ironOf(s)) * Math.max(1, soon * 0.8) * 1.15 - supply[f]);
     sum += (short * 30) / (s.layers[f] + 1);
   }
   return sum;

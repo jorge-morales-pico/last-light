@@ -28,4 +28,4 @@ To test the balance with simulated players: `node prototype/crown/simulate.mjs 2
 - For the next 20 expert build seeds, run `node prototype/crown/simulate.mjs 20 offset=20 'only=expert,'`. The comma selects the five specialized strategies.
 - Test mode (`?all=1`) has separate galaxy and best score storage. Sound and orientation preferences are shared.
 
-First Light now takes six minutes at normal speed, excluding pauses and card choices. During tactical pause you can plan routes. A dashed line shows a loaded comet's next route until it delivers its cargo.
+First Light takes 7 minutes 30 seconds at normal speed, excluding pauses and card choices. After Hydrogen, fuel use rises gradually over the first 40% of each stage. New layers start at zero demand. The final iron rush still lasts 35 seconds. During tactical pause you can plan routes. A dashed line shows a loaded comet's next route until it delivers its cargo.

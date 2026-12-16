@@ -420,7 +420,7 @@ function after(events){
     if(e.type==='iron')audio?.swell();
     if(e.type==='land'){audio?.land(e.lost>1);for(let i=0;i<3;i++)puffs.push({at:T+i*.12,fuel:e.fuel});if(e.lost>1)note(`No room for all that ${tag(e.fuel)}`,2)}
     if(e.type==='stage'){drag=null;audio?.swell();const n=stageOf(s).fuels,fresh=n>R.stages[s.stage-1].fuels,b=R.brings[s.stage];
-      card(stageOf(s).name,`${fresh?`It burns ${tag(n-1)} now too. `:'It burns faster now. '}You gain ${gains(b)}.${e.earned?' Nothing ran out, so take a reroll as well.':''}`,offers());
+      card(stageOf(s).name,`${fresh?`It starts burning ${tag(n-1)} slowly. `:'The burn will gradually speed up. '}You gain ${gains(b)}.${e.earned?' Nothing ran out, so take a reroll as well.':''}`,offers());
       }
     if(e.type==='halfway'){drag=null;card('Pick an upgrade',e.planet?s.planets===1?'A planet has joined you. Comets sent while it crosses its bright arc carry more.':'Another planet has joined. When their arcs line up, comets carry even more.':'',offers())}
     if(e.type==='scoop')audio?.sip(e.fuel,e.loop.far/(R.halfHeight*s.view),s.stage,e.loop.x/(R.halfWidth*s.view));

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RULES, take, newRun, useTwists, loopTo, setLoop, step, turnBoard, sendToMate } from './rules.mjs';
+import { RULES, stageBurn, burnOf, take, newRun, useTwists, loopTo, setLoop, step, turnBoard, sendToMate } from './rules.mjs';
 
 function loaded() {
   useTwists();
@@ -47,9 +47,9 @@ test('transfer comets cannot leave persistent fragments after recall', () => {
   assert.equal(s.shards.length, 0);
 });
 
-test('First Light lasts six minutes, including the full Silicon stage', () => {
+test('First Light lasts seven and a half minutes, including the full Silicon stage', () => {
   useTwists();
-  assert.equal(RULES.stages.reduce((sum, stage) => sum + stage.seconds, 0), 360);
+  assert.equal(RULES.stages.reduce((sum, stage) => sum + stage.seconds, 0), 450);
   assert.equal(RULES.stages.at(-1).seconds, 110);
 });
 
@@ -91,4 +91,38 @@ test('an ordinary pull retains the ten-second cooldown', () => {
   s.pulls.push({cloud: {x: 1, y: 0, fuel: 0, gas: 1}, rest: 0});
   step(s);
   assert.equal(s.pulls[0].rest, 10);
+});
+
+test('fuel demand is continuous across every transition, including short and twin runs', () => {
+  for (const twists of [[], ['giant'], ['twin'], ['sparse', 'windy']]) {
+    useTwists(twists);
+    const s = newRun(1);
+    for (let i = 1; i < RULES.stages.length; i++) {
+      const stage = RULES.stages[i], previous = RULES.stages[i-1];
+      s.stage = i;
+      for (let f = 0; f < stage.fuels; f++) {
+        s.stageTime = 0;
+        const start = f < previous.fuels ? previous.burn : 0;
+        assert.equal(stageBurn(s, f), start);
+        s.stageTime = stage.seconds * 0.2;
+        assert.ok(Math.abs(stageBurn(s, f) - (start + stage.burn) / 2) < 1e-9);
+        s.stageTime = stage.seconds * 0.4;
+        assert.equal(stageBurn(s, f), stage.burn);
+      }
+    }
+    s.stageTime = RULES.stages.at(-1).seconds - RULES.iron.lasts;
+    assert.equal(stageBurn(s, 0), RULES.stages.at(-1).burn);
+  }
+  useTwists();
+});
+
+test('early flares build toward full strength in Oxygen', () => {
+  useTwists();
+  const s = newRun(1);
+  s.flare = {fuel: 0, wait: 0};
+  for (const [stage, factor] of [[1, 1.42], [2, 1.78], [3, 2.2], [4, 2.2]]) {
+    s.stage = stage;
+    s.stageTime = 50;
+    assert.ok(Math.abs(burnOf(s, 0) - RULES.stages[stage].burn * factor) < 1e-9);
+  }
 });

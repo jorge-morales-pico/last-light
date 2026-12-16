@@ -40,10 +40,10 @@ export const RULES = {
   // view: how wide the sky is. star: its radius. clouds: how many of each fuel the sky aims for.
   // every: seconds between new clouds.
   stages: [
-    { name: "Hydrogen", seconds: 35, fuels: 1, burn: 0.17, view: 1, star: 39, clouds: 3, every: 3 },
-    { name: "Helium", seconds: 55, fuels: 2, burn: 0.19, view: 1.45, star: 71, clouds: 3, every: 2.4 },
-    { name: "Carbon", seconds: 75, fuels: 3, burn: 0.3, view: 2.1, star: 118, clouds: 3, every: 2 },
-    { name: "Oxygen", seconds: 85, fuels: 3, burn: 0.49, view: 2.9, star: 188, clouds: 3, every: 1.8 },
+    { name: "Hydrogen", seconds: 55, fuels: 1, burn: 0.17, view: 1, star: 39, clouds: 3, every: 3 },
+    { name: "Helium", seconds: 80, fuels: 2, burn: 0.19, view: 1.45, star: 71, clouds: 3, every: 2.4 },
+    { name: "Carbon", seconds: 95, fuels: 3, burn: 0.3, view: 2.1, star: 118, clouds: 3, every: 2 },
+    { name: "Oxygen", seconds: 110, fuels: 3, burn: 0.49, view: 2.9, star: 188, clouds: 3, every: 1.8 },
     { name: "Silicon", seconds: 110, fuels: 3, burn: 0.75, view: 4, star: 292, clouds: 4, every: 1.6 },
   ],
   // The end of the last stage: the core turns to iron, and everything speeds up until it blows.
@@ -252,10 +252,28 @@ export const streamFlow = (s, R = RULES) => R.stream.flow * gasping(s) * (has(s,
 export const lapTime = (s, loop, R = RULES) =>
   (R.pace * loop.size ** 1.5) / s.view ** R.tug / cometSpeed(s, R);
 
+/** Let players extend their routes before demand reaches the new stage's peak.
+ * Existing layers start at the previous rate. A new layer starts at zero.
+ * Use the same curve on short giant stages and finish before the iron rush. */
+export function stageBurn(s, fuel, R = RULES) {
+  const stage = stageOf(s, R);
+  if (fuel >= stage.fuels) return 0;
+  if (!s.stage) return stage.burn;
+  const previous = R.stages[s.stage - 1];
+  const start = fuel < previous.fuels ? previous.burn : 0;
+  const t = s.stageTime / (stage.seconds * 0.4);
+  if (t >= 1) return stage.burn;
+  return start + (stage.burn - start) * t * t * (3 - 2 * t);
+}
+
+// Introduce the first few flares as smaller surges while players learn new fuels.
+export const flareFactor = (s, R = RULES) =>
+  1 + (R.flare.times - 1) * (s.stage === 1 ? 0.35 : s.stage === 2 ? 0.65 : 1);
+
 /** How fast one fuel burns right now, in gas per second. */
 export const burnOf = (s, fuel, R = RULES) =>
   fuel >= stageOf(s, R).fuels ? 0
-    : R.difficulty * stageOf(s, R).burn * (1 + R.endless.climb * (s.endless ?? 0)) * (1 + R.iron.burn * ironOf(s, R)) * (s.flare?.fuel === fuel && s.flare.wait <= 0 ? (has(s, "flare") ? 1 : R.flare.times) : 1);
+    : R.difficulty * stageBurn(s, fuel, R) * (1 + R.endless.climb * (s.endless ?? 0)) * (1 + R.iron.burn * ironOf(s, R)) * (s.flare?.fuel === fuel && s.flare.wait <= 0 ? (has(s, "flare") ? 1 : flareFactor(s, R)) : 1);
 
 function addCloud(s, fuel, R) {
   for (let i = 0; i < 60; i++) {
@@ -481,7 +499,7 @@ export function step(s, R = RULES) {
   if (s.mate) {
     placeMate(s, R);
     for (const c of s.comets) if (c.mate) c.loop = loopTo(s, s.mate.x, s.mate.y, R);
-    const burned = Math.min(s.mate.level, R.mate.burn * R.difficulty * stageOf(s, R).burn * (1 + R.endless.climb * (s.endless ?? 0)) * (1 + R.iron.burn * ironOf(s, R)) * dt);
+    const burned = Math.min(s.mate.level, R.mate.burn * R.difficulty * stageBurn(s, 0, R) * (1 + R.endless.climb * (s.endless ?? 0)) * (1 + R.iron.burn * ironOf(s, R)) * dt);
     s.mate.level -= burned;
     s.total += burned * R.endless.points;
     if (s.endless !== null) s.score += burned * R.endless.points;
