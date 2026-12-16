@@ -1,6 +1,48 @@
 # Next phase: upgrades, landscape, galaxy
 
-A plan to react to. Nothing here is built, simulated or played yet. Numbers are starting points.
+**All five steps are built** (2026-12-16), in `prototype/crown/`. Simulated players have checked the balance. Whether it's fun is still for people to say. The plan below is kept as written, so this section wins where they differ.
+
+## What got built
+
+**Upgrades:** 14 upgrades, 3 vehicles and 5 fusions. Differences from the plan:
+
+| | Now |
+|---|---|
+| Split | Breaks after 2 clouds, not 3. Fragments use up less of each cloud |
+| Aftershock | After a landing, comets rush for 5 seconds |
+| Solar sail | Wind no longer blows fuel away, comes more often and speeds comets up |
+| Chain reaction | Every cloud that lands brings in another, once |
+| Slipstream | Wind sends out up to 3 waiting comets |
+| Shock wave | Cut. Aftershock does its job |
+
+**Landscape:** the board stays where it is on the glass and everything else turns upright. Play waits about a second after a turn.
+
+**Galaxy:** 12 stars. The first bar takes 1,800 points and each later one takes 350 more, up to 5,000. A win multiplies the run's score by 1.5 and always fills at least one bar. Upgrades that fuse open together.
+
+**Twin stars:** the second star burns its own fuel, and comets carry that fuel over from the first star.
+
+**Wins by simulated players who build combinations,** 40 runs each:
+
+| Star | Acts every 5 s | Every 3 s | Every 1.2 s |
+|---|---|---|---|
+| First light, everything open | 30% | 45% | 63% |
+| First light, new player | 0% | 38% | 63% |
+| Cold reach | 20% | 25% | 40% |
+| Windswept | 25% | 23% | 35% |
+| Restless | 20% | 43% | 55% |
+| Blue giant | 8% | 38% | 65% |
+| Twin stars | 10% | 30% | 35% |
+| Empty sea | 20% | 58% | 70% |
+
+On First light, picking upgrades at random wins 10%, 18% and 30%. The five stars with two twists were only checked roughly, with 20 runs, and won 0 to 45%. With 40 runs, treat any gap under about 15 points as noise.
+
+**Known weak spot:** taking only comets and Meteor shower almost never wins. It needs streams or pulls beside it.
+
+**Not built:** Red dwarf, the rival's own star, and a "stay upright" setting for phones.
+
+---
+
+# The plan
 
 ## The short version
 
