@@ -1,13 +1,18 @@
 // Plays many real-time runs with bots that differ in how often they act and how well they aim.
 // Run:  node prototype/crown/simulate.mjs [runs]
 import {
-  RULES as R, GIFTS, newRun, step, setLoop, take, loopTo, crosses, lapTime, stageOf, pour, pull, away, reachOf, haulOf, keepBurning, ironOf, reroll, fits, fusionOf, has,
+  RULES as R, GIFTS, newRun, step, setLoop, take, loopTo, crosses, lapTime, stageOf, pour, pull, away, reachOf, haulOf, keepBurning, ironOf, reroll, fits, fusionOf, has, useTwists, TWISTS, sendToMate,
 } from "./rules.mjs";
 
 const args = process.argv.slice(2);
 const runs = Number(args.find((a) => /^\d+$/.test(a)) ?? 60);
 // Try other numbers:  node prototype/crown/simulate.mjs 60 difficulty=1.1 grace=12
-for (const a of args.filter((a) => a.includes("="))) {
+// star=cold,windy plays a star with those twists
+const twists = args.find((a) => a.startsWith("star="))?.slice(5).split(",").filter(Boolean) ?? [];
+useTwists(twists);
+// new=1 plays like someone's very first run, before any upgrades are opened
+const locked = args.includes("new=1") ? ["cluster", "after", "often", "harvest", "sail", "boom", "catalyst"] : [];
+for (const a of args.filter((a) => a.includes("=") && !a.startsWith("star=") && a !== "new=1")) {
   const [k, v] = a.split("=");
   if (k === "burn") { v.split(",").forEach((b, i) => (R.stages[i].burn = Number(b))); continue; } // burn=0.2,0.26,...
   if (k === "every") { v.split(",").forEach((b, i) => (R.stages[i].every = Number(b))); continue; }
@@ -92,7 +97,7 @@ function drift(s) {
 }
 
 export function play(seed, { mindless = false, cometsOnly = false, every, oneCloud = false, gift = (o, n) => o[n % o.length], wants, endless = false }) {
-  const s = newRun(seed);
+  const s = newRun(seed, { locked });
   let wait = 1, moves = 0, idle = 0, ticks = 0, rolls = 0;
   const fusions = [];
   const perStage = R.stages.map(() => 0);
@@ -108,7 +113,11 @@ export function play(seed, { mindless = false, cometsOnly = false, every, oneClo
     wait -= R.tick;
     if (wait <= 0) {
       wait = every;
-      if (mindless ? drift(s) : (!cometsOnly && help(s)) || act(s, oneCloud)) {
+      const idleOne = s.comets.findIndex((c) => !c.loop), going = s.comets.filter((c) => c.mate).length;
+      if (s.mate && going < Math.min(6, s.comets.length - 1) && s.mate.level < R.mate.layer * (0.75 - going * 0.1)) {
+        sendToMate(s, idleOne >= 0 ? idleOne : s.comets.findIndex((c) => !c.mate));
+        moves++;
+      } else if (mindless ? drift(s) : (!cometsOnly && help(s)) || act(s, oneCloud)) {
         moves++;
         perStage[s.stage]++;
       }
@@ -131,25 +140,29 @@ const bots = {
   "sharp (3s), builds combinations": { every: 3, ...build },
   "expert (1.2s), random upgrades": { every: 1.2 },
   "expert (1.2s), builds combinations": { every: 1.2, ...build },
-  "sharp, flare build": { every: 3, ...hunt("riders", "often", "harvest") },
+  "sharp, flare build": { every: 3, ...hunt("often", "harvest", "overflow") },
   "sharp, meteor build": { every: 3, ...hunt("convoy", "split", "mixed", "comet") },
-  "sharp, disk build": { every: 3, ...hunt("siphon", "whirl", "shock", "stream") },
+  "sharp, disk build": { every: 3, ...hunt("siphon", "whirl", "after", "stream") },
   "expert, meteor build": { every: 1.2, ...hunt("convoy", "split", "mixed", "comet") },
-  "expert, disk build": { every: 1.2, ...hunt("siphon", "whirl", "shock", "stream") },
-  "expert, pull build": { every: 1.2, ...hunt("rest", "overflow", "shock", "deep", "pull") },
-  "sharp, pull build": { every: 3, ...hunt("rest", "overflow", "shock", "deep", "pull") },
+  "expert, disk build": { every: 1.2, ...hunt("siphon", "whirl", "after", "stream") },
+  "expert, pull build": { every: 1.2, ...hunt("cluster", "after", "overflow", "pull") },
+  "sharp, pull build": { every: 3, ...hunt("cluster", "after", "overflow", "pull") },
+  "sharp, wind build": { every: 3, ...hunt("sail", "boom", "comet") },
+  "expert, flare build": { every: 1.2, ...hunt("often", "harvest", "overflow") },
+  "expert, wind build": { every: 1.2, ...hunt("sail", "boom", "comet") },
   "sharp, only adds vehicles": { every: 3, ...hunt("comet", "stream", "pull") },
 };
-console.log("bot".padEnd(38) + "supernova  seconds  collapses by stage   moves/min by stage");
+console.log("bot".padEnd(38) + "supernova  seconds  score  collapses by stage   moves/min by stage");
 const only = args.find((a) => a.startsWith("only="))?.slice(5) ?? "";
 for (const [name, bot] of Object.entries(bots)) {
   if (!name.includes(only)) continue;
-  let wins = 0, time = 0, rolled = 0; const waits = [], fused = {};
+  let wins = 0, points = 0, time = 0, rolled = 0; const waits = [], fused = {};
   const died = R.stages.map(() => 0), moves = R.stages.map(() => 0), lived = R.stages.map(() => 0);
   for (let i = 0; i < runs; i++) {
     const r = bot.stop ? playStop(i * 7919 + 1, bot.stop) : play(i * 7919 + 1, bot);
     wins += r.s.ending === "supernova";
     time += r.s.time;
+    points += r.s.total;
     rolled += r.rolls ?? 0;
     for (const f of r.fusions ?? []) (fused[f] ??= [0, 0])[0]++, (fused[f][1] += r.s.ending === "supernova");
     if (r.idle !== null) waits.push(r.idle);
@@ -160,12 +173,12 @@ for (const [name, bot] of Object.entries(bots)) {
     });
   }
   console.log(name.padEnd(38) + `${Math.round((100 * wins) / runs)}%`.padStart(9) +
-    String(Math.round(time / runs)).padStart(9) + "  " + died.join(" ").padEnd(20) + " " +
+    String(Math.round(time / runs)).padStart(9) + String(Math.round(points / runs)).padStart(8) + "  " + died.join(" ").padEnd(20) + " " +
     moves.map((n, k) => (lived[k] ? ((60 * n) / lived[k]).toFixed(0) : "-")).join(" ") + (waits.length ? `   ${Math.round((100 * waits.reduce((a, b) => a + b)) / waits.length)}% waiting` : "") +
     Object.entries(fused).map(([f, [n, w]]) => `   ${f} ${Math.round((100 * n) / runs)}% of runs, wins ${Math.round((100 * w) / n)}%`).join("") + (rolled ? `   ${(rolled / runs).toFixed(1)} rerolls` : ""));
 }
 function playStop(seed, limit) {
-  const s = newRun(seed);
+  const s = newRun(seed, { locked });
   let wait = 1, moves = 0;
   while (!s.ending) {
     if (s.offer) take(s, s.offer[0]);
