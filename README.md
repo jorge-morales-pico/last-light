@@ -6,7 +6,9 @@ Send comets, streams and pulls to gather fuel. Keep every layer of your star bur
 
 ## Play it
 
-Open `prototype/crown/index.html` in a browser. It's one file and needs nothing installed.
+**https://jorge-morales-pico.github.io/last-light/**
+
+Or open `prototype/crown/index.html` in a browser. It's one file and needs nothing installed.
 
 ## What's here
 
