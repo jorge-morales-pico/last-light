@@ -1,7 +1,7 @@
 // Plays many real-time runs with bots that differ in how often they act and how well they aim.
 // Run:  node prototype/crown/simulate.mjs [runs]
 import {
-  RULES as R, GIFTS, newRun, step, setLoop, take, loopTo, crosses, lapTime, stageOf, pour, pull, away, reachOf, haulOf, keepBurning, ironOf,
+  RULES as R, GIFTS, newRun, step, setLoop, take, loopTo, crosses, lapTime, stageOf, pour, pull, away, reachOf, haulOf, keepBurning, ironOf, reroll, fits, fusionOf, has,
 } from "./rules.mjs";
 
 const args = process.argv.slice(2);
@@ -16,6 +16,7 @@ for (const a of args.filter((a) => a.includes("="))) {
   if (k === "hazards" && v === "0") { R.hazards.from = 9; continue; } // hazards=0 turns them off
   if (k === "more") { R.planets.more = Number(v); continue; }
   if (k === "gift") { R.gives.comet = Number(v); continue; }
+  if (k.includes(".")) { const [a, b] = k.split("."); if (typeof R[a]?.[b] !== "number") throw new Error(`Unknown rule: ${k}`); R[a][b] = Number(v); continue; } // disk.flow=0.4
   if (typeof R[k] !== "number") throw new Error(`Unknown rule: ${k}`);
   R[k] = Number(v);
 }
@@ -37,10 +38,13 @@ const lack = (s, supply) => {
 };
 const gives = (s, loop, clouds) => {
   const out = [0, 0, 0], lap = lapTime(s, loop);
-  for (const c of clouds) if (c.gas > haulOf(s)) out[c.fuel] += haulOf(s) / lap;
+  for (const c of clouds) if (c.gas > R.haul) out[c.fuel] += (haulOf(s, loop) * (has(s, "meteor") ? 1.8 : has(s, "split") && clouds.length > 1 ? 1.4 : 1)) / lap;
   return out;
 };
 const add = (a, b) => a.map((v, i) => v + b[i]);
+
+/** Gas of one fuel waiting in the disk. */
+const held = (s, f) => s.disk.reduce((sum, c) => sum + (c.fuel === f ? c.gas : 0), 0);
 
 /** Uses a stream or pull on whichever fuel is lowest, when one is free and worth it. */
 function help(s) {
@@ -48,7 +52,8 @@ function help(s) {
   for (const f of order) {
     const mine = s.clouds.filter((c) => c.fuel === f).sort((a, b) => b.gas - a.gas);
     const near = mine.find((c) => away(c) <= reachOf(s));
-    if (near && s.streams.some((v) => !v.cloud) && pour(s, near)) return true;
+    const stored = held(s, f), enough = has(s, "disk") && (stored > s.layer * 0.8 || s.layers[f] + stored > s.layer * 1.2);
+    if (near && !enough && s.streams.some((v) => !v.cloud) && pour(s, near)) return true;
     if (mine[0] && s.layer - s.layers[f] > mine[0].gas * 0.6 && pull(s, mine[0])) return true;
   }
   return false;
@@ -57,7 +62,8 @@ function help(s) {
 /** Makes at most one change: the one that helps most. */
 function act(s, oneCloud) {
   const now = s.comets.map((c) => (c.loop ? gives(s, c.loop, crosses(c.loop, s.clouds, s.view)) : [0, 0, 0]));
-  const base = lack(s, now.reduce(add));
+  const ring = [0, 1, 2].map((f) => Math.min(held(s, f) / 12, s.disk.filter((c) => c.fuel === f).length * R.disk.flow));
+  const base = lack(s, add(ring, now.reduce(add)));
   const tips = [...tipsAt(s), ...s.clouds.map((c) => loopTo(s, c.x, c.y))];
   const options = tips.map((loop) => {
     let hit = crosses(loop, s.clouds, s.view);
@@ -66,7 +72,7 @@ function act(s, oneCloud) {
   }).filter(([, g]) => g.some(Boolean));
   let best = null, top = base * 0.85 - 0.25; // only moves worth the lost lap
   s.comets.forEach((_, i) => {
-    const rest = now.filter((_, j) => j !== i).reduce(add, [0, 0, 0]);
+    const rest = now.filter((_, j) => j !== i).reduce(add, ring);
     for (const [loop, g] of options) {
       const v = lack(s, add(rest, g));
       if (v < top) [top, best] = [v, [i, loop]];
@@ -85,13 +91,18 @@ function drift(s) {
   return true;
 }
 
-export function play(seed, { mindless = false, cometsOnly = false, every, oneCloud = false, gift = (o, n) => o[n % o.length], endless = false }) {
+export function play(seed, { mindless = false, cometsOnly = false, every, oneCloud = false, gift = (o, n) => o[n % o.length], wants, endless = false }) {
   const s = newRun(seed);
-  let wait = 1, moves = 0, idle = 0, ticks = 0;
+  let wait = 1, moves = 0, idle = 0, ticks = 0, rolls = 0;
+  const fusions = [];
   const perStage = R.stages.map(() => 0);
   while (!s.ending || (endless && s.ending === "supernova")) {
     if (s.ending) keepBurning(s);
-    if (s.offer) take(s, gift(s.offer, s.gifts.length * 7 + seed, s));
+    if (s.offer) {
+      while (wants && s.rerolls && !wants(s) && reroll(s)) rolls++;
+      const fused = take(s, gift(s.offer, s.gifts.length * 7 + seed, s));
+      if (fused) fusions.push(fused);
+    }
     step(s);
     if (s.stage === 4 && s.endless === null) { idle += s.comets.filter((c) => !c.loop).length / s.comets.length; ticks++; }
     wait -= R.tick;
@@ -103,42 +114,44 @@ export function play(seed, { mindless = false, cometsOnly = false, every, oneClo
       }
     }
   }
-  return { s, moves, perStage, idle: ticks ? idle / ticks : null };
+  return { s, moves, perStage, fusions, rolls, idle: ticks ? idle / ticks : null };
 }
 
-// Ways of choosing upgrades. "Builder" takes whatever pairs best with what it already has.
-const hunt = (...want) => (o, n) => want.find((g) => o.includes(g)) ?? o[n % o.length];
-const links = (a, b) => GIFTS[a].pairs?.includes(b) || GIFTS[b].pairs?.includes(a);
-const builder = (o, n, s) => {
-  const worth = (g) => (GIFTS[g].once ? 1 + s.gifts.filter((h) => GIFTS[h].once && links(g, h)).length : 0.9);
-  return [...o].sort((a, b) => worth(b) - worth(a))[0];
-};
+// Ways of choosing upgrades. A builder takes whatever works best with what it has, and rerolls when nothing does.
+const hunt = (...want) => ({ gift: (o, n) => want.find((g) => o.includes(g)) ?? o[n % o.length], wants: (s) => want.some((g) => s.offer.includes(g)) });
+const worth = (g, s) => (!GIFTS[g].once ? 0.9 : has(s, fusionOf(g)?.other) ? 9 : 1 + (fusionOf(g) ? 0.5 : 0) + s.gifts.filter((h) => GIFTS[h].once && (GIFTS[h].pairs.includes(g) || GIFTS[g].pairs.includes(h))).length);
+const build = { gift: (o, n, s) => [...o].sort((a, b) => worth(b, s) - worth(a, s))[0], wants: (s) => s.offer.some((g) => (s.gifts.some((h) => fusionOf(h)) ? has(s, fusionOf(g)?.other) || fits(s, g) : fusionOf(g))) };
 const bots = {
   "any cloud at all (3s)": { every: 3, mindless: true },
   "slow (8s), random upgrades": { every: 8 },
-  "slow (8s), builds combinations": { every: 8, gift: builder },
+  "slow (8s), builds combinations": { every: 8, ...build },
   "steady (5s), random upgrades": { every: 5 },
-  "steady (5s), builds combinations": { every: 5, gift: builder },
+  "steady (5s), builds combinations": { every: 5, ...build },
   "sharp (3s), random upgrades": { every: 3 },
-  "sharp (3s), builds combinations": { every: 3, gift: builder },
+  "sharp (3s), builds combinations": { every: 3, ...build },
   "expert (1.2s), random upgrades": { every: 1.2 },
-  "expert (1.2s), builds combinations": { every: 1.2, gift: builder },
-  "sharp, flare build": { every: 3, gift: hunt("riders", "often", "harvest") },
-  "sharp, stream build": { every: 3, gift: hunt("tailwind", "reach", "shock", "stream") },
-  "sharp, pull build": { every: 3, gift: hunt("rest", "overflow", "shock", "deep", "pull") },
-  "sharp, comet build": { every: 3, gift: hunt("haul", "mixed", "swift", "comet") },
-  "sharp, only adds vehicles": { every: 3, gift: (o) => o[0] },
+  "expert (1.2s), builds combinations": { every: 1.2, ...build },
+  "sharp, flare build": { every: 3, ...hunt("riders", "often", "harvest") },
+  "sharp, meteor build": { every: 3, ...hunt("convoy", "split", "mixed", "comet") },
+  "sharp, disk build": { every: 3, ...hunt("siphon", "whirl", "shock", "stream") },
+  "expert, meteor build": { every: 1.2, ...hunt("convoy", "split", "mixed", "comet") },
+  "expert, disk build": { every: 1.2, ...hunt("siphon", "whirl", "shock", "stream") },
+  "expert, pull build": { every: 1.2, ...hunt("rest", "overflow", "shock", "deep", "pull") },
+  "sharp, pull build": { every: 3, ...hunt("rest", "overflow", "shock", "deep", "pull") },
+  "sharp, only adds vehicles": { every: 3, ...hunt("comet", "stream", "pull") },
 };
 console.log("bot".padEnd(38) + "supernova  seconds  collapses by stage   moves/min by stage");
 const only = args.find((a) => a.startsWith("only="))?.slice(5) ?? "";
 for (const [name, bot] of Object.entries(bots)) {
   if (!name.includes(only)) continue;
-  let wins = 0, time = 0; const waits = [];
+  let wins = 0, time = 0, rolled = 0; const waits = [], fused = {};
   const died = R.stages.map(() => 0), moves = R.stages.map(() => 0), lived = R.stages.map(() => 0);
   for (let i = 0; i < runs; i++) {
     const r = bot.stop ? playStop(i * 7919 + 1, bot.stop) : play(i * 7919 + 1, bot);
     wins += r.s.ending === "supernova";
     time += r.s.time;
+    rolled += r.rolls ?? 0;
+    for (const f of r.fusions ?? []) (fused[f] ??= [0, 0])[0]++, (fused[f][1] += r.s.ending === "supernova");
     if (r.idle !== null) waits.push(r.idle);
     if (r.s.ending === "collapse") died[r.s.stage]++;
     r.perStage.forEach((n, k) => {
@@ -148,7 +161,8 @@ for (const [name, bot] of Object.entries(bots)) {
   }
   console.log(name.padEnd(38) + `${Math.round((100 * wins) / runs)}%`.padStart(9) +
     String(Math.round(time / runs)).padStart(9) + "  " + died.join(" ").padEnd(20) + " " +
-    moves.map((n, k) => (lived[k] ? ((60 * n) / lived[k]).toFixed(0) : "-")).join(" ") + (waits.length ? `   ${Math.round((100 * waits.reduce((a, b) => a + b)) / waits.length)}% of comets waiting late` : ""));
+    moves.map((n, k) => (lived[k] ? ((60 * n) / lived[k]).toFixed(0) : "-")).join(" ") + (waits.length ? `   ${Math.round((100 * waits.reduce((a, b) => a + b)) / waits.length)}% waiting` : "") +
+    Object.entries(fused).map(([f, [n, w]]) => `   ${f} ${Math.round((100 * n) / runs)}% of runs, wins ${Math.round((100 * w) / n)}%`).join("") + (rolled ? `   ${(rolled / runs).toFixed(1)} rerolls` : ""));
 }
 function playStop(seed, limit) {
   const s = newRun(seed);

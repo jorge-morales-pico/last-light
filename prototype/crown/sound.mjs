@@ -161,6 +161,18 @@ export function makeSound(ctx) {
       if (together) osc("sine", hz("D5"), env(noteBus, at + 0.12, 0.12, 0.05, 3), at + 0.12, at + 3.4);
     },
     gust() { const at = now(); for (const [x, d] of [[-0.6, 0], [0.6, 0.35]]) { const g = env(place(padBus, x), at + d, 0.5, 1.3, 2.9); hiss(g, at + d, 2, "bandpass", 300, 1200, 0.9); hiss(g, at + d + 2, 2.2, "bandpass", 1200, 300, 0.9); } },
+    /** Two upgrades fuse: two notes slide into the home chord, then the low notes land under them. */
+    fuse() {
+      const at = now();
+      for (const [from, to, d, x] of [["E4", "D4", 0.3, -0.5], ["B4", "A4", 0.6, 0.5]]) {
+        const o = osc("triangle", hz(from), env(place(noteBus, x), at + d, 0.26, 0.03, 2.8), at + d, at + 3.6);
+        o.frequency.setValueAtTime(hz(from), at + 0.9); o.frequency.exponentialRampToValueAtTime(hz(to), at + 1.2);
+      }
+      for (const [n, v] of [["D2", 0.5], ["A2", 0.34], ["D3", 0.26]]) { osc("sine", hz(n), env(lowBus, at + 1.2, v, 0.02, 2.6), at + 1.2, at + 4); osc("triangle", hz(n) * 2, env(noteBus, at + 1.2, v * 0.35, 0.02, 2), at + 1.2, at + 3.4); }
+      osc("sine", hz("D5"), env(noteBus, at + 1.22, 0.24, 0.01, 2.6), at + 1.22, at + 4); hiss(env(padBus, at + 1.15, 0.16, 0.05, 1.4), at + 1.15, 1.5, "bandpass", 2600, 400, 0.7);
+    },
+    /** Clouds swept into the disk: one quick rising note for each. */
+    swept(count) { const at = now(); hiss(env(noteBus, at, 0.13, 0.2, 0.7), at, 0.9, "bandpass", 350, 1700, 1.2); ["D4", "A4", "D5", "F#5"].slice(0, count).forEach((n, i) => osc("triangle", hz(n), env(place(noteBus, i * 0.4 - 0.4), at + i * 0.11, 0.17, 0.01, 0.9), at + i * 0.11, at + 1.3 + i * 0.11)); },
     mute(off) { ease(master.gain, off ? 0 : S.volume, 0.05); },
     pause(on) { ease(muffle.frequency, on ? 420 : 18000, 0.15); },
     launch(far, x, stage) { // every tap answers: a breath of air and a soft pluck at the orbit's own pitch
