@@ -45,7 +45,8 @@ In the 1840s Eta Carinae threw off an estimated 10 to 45 solar masses and is sti
 - **Sources:** [Chandra, 2023](https://chandra.si.edu/press/23_releases/press_092623.html), [Physics Today](https://physicstoday.aip.org/news/supernova-impostor-pegged-as-repeat-offender)
 
 ### Some stars skip the explosion
-M31-2014-DS1, a massive star in Andromeda, brightened, faded and vanished. Astronomers think it collapsed straight into a black hole.
+M31-2014-DS1, a massive star in Andromeda, brightened, then faded from view. One team thinks it collapsed straight into a black hole.
+- **Disputed (checked 2026-12-16):** two papers from January 2026 disagree. One still sees a bright infrared source there and models it as a star wrapped in dust. The other says the collapse idea needs unlikely fine-tuning. Say "may have" if this reaches players. [Beasor et al.](https://arxiv.org/abs/2601.05317), [Soker](https://arxiv.org/abs/2601.14497) (abstracts read)
 - **Game:** the failed supernova ending.
 - **Simplified:** whether a star explodes depends on how strong the shock in its core is, not only on mass.
 - **Sources:** [Simons Foundation, February 2026](https://www.simonsfoundation.org/2026/02/12/caught-in-the-act), [Live Science](https://www.livescience.com/space/black-holes/scientists-may-have-seen-a-star-collapse-directly-into-a-black-hole-without-exploding-first)
@@ -88,6 +89,51 @@ One that pulls in gas from a companion can ignite carbon explosively as it nears
 Elements made in stars return to space and go into new ones.
 - **Game:** what you unlock between runs.
 - **Source:** [NASA Night Sky Network](https://nightsky.jpl.nasa.gov/docs/13lifecycleshandout.pdf)
+
+## Second look, for the real-time game
+
+Added 2026-12-16. These pages were opened and read. The game ideas are suggestions: nothing here is built or simulated.
+
+### A star's layers can break into each other hours before it explodes
+In the star that left Cassiopeia A, part of a silicon-rich layer pushed outward into a neon-rich one, and neon flowed inward. It may have helped trigger the explosion.
+- **Idea:** late in the iron core, the wall between two fuel gauges breaks and they become one.
+- **Source:** [NASA, Chandra](https://www.nasa.gov/missions/chandra/nasas-chandra-reveals-stars-inner-conflict-before-explosion/)
+
+### One stage's ash is the next stage's fuel
+Carbon burns into heavier elements, which burn in turn, until iron, which takes energy instead of giving it. Outer shells keep burning around the core, and their ash falls inward.
+- **Idea:** fuel that doesn't fit in one layer becomes the next layer's fuel.
+- **Source:** [OpenStax Astronomy 2e, 23.2](https://openstax.org/books/astronomy-2e/pages/23-2-evolution-of-massive-stars-an-explosive-finish)
+
+### Some small stars erupt when fed, and survive
+In a nova, a white dwarf pulls hydrogen from a companion star. It builds up on the surface until it ignites and is blasted off. Neither star is destroyed, and some do it again and again.
+- **Idea:** fill the second star to the brim and it erupts, to your benefit.
+- **Simplified:** a white dwarf is a leftover core. It doesn't need feeding to stay alive.
+- **Source:** [NASA, What's a nova?](https://science.nasa.gov/universe/whats-a-nova-inside-the-chaos-of-erupting-and-exploding-stars)
+
+### Some comets visit once and never return
+3I/ATLAS, found in July 2025, is only the third known object from outside our solar system. It moved too fast for the Sun to hold, peaking near 153,000 mph.
+- **Idea:** a rare visitor crosses the sky once. Catch it for a reward.
+- **Source:** [NASA, 3I/ATLAS facts](https://science.nasa.gov/?p=1168964)
+
+### Two stars can make fuel on a schedule
+In Wolf-Rayet 140, two massive stars swing close every eight years. Their winds collide and make carbon-rich dust. Webb saw 17 expanding shells of it.
+- **Idea:** a star type where a ring of carbon clouds rolls out at each close pass.
+- **Source:** [NASA, Webb](https://science.nasa.gov/missions/webb/webb-watches-carbon-rich-dust-shells-form-expand-in-star-system/)
+
+### Wind can make stars as well as scatter gas
+Winds from massive stars break up nearby clouds, but can also squeeze dense gas until new stars form.
+- **Idea:** wind leaves new, richer clouds at the edge.
+- **Source:** [NASA, Webb's star formation discoveries](https://science.nasa.gov/mission/webb/science-overview/science-explainers/webbs-star-formation-discoveries/)
+
+### Some stars breathe
+Cepheids swell and shrink on a regular beat, usually over 3 to 50 days, during a brief unstable time late in life.
+- **Idea:** a star type with a pulse to time deliveries to. It's close to the planet beat that didn't work.
+- **Source:** [OpenStax Astronomy 2e, 19.3](https://openstax.org/books/astronomy-2e/pages/19-3-variable-stars-one-key-to-cosmic-distances)
+
+### Dead stars can crack
+A magnetar suddenly sped up, then slowed sharply. One explanation is a starquake that cracked its surface. That part is a hypothesis.
+- **Idea:** the crisis of a pulsar endless mode.
+- **Source:** [NASA, NICER](https://heasarc.gsfc.nasa.gov/docs/nicer/science_nuggets/20240215.html)
 
 ## Still to look into
 
