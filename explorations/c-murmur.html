@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last Light: C, Murmur</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- There are no objects. The night is one field of short strokes, and everything is a way they stand. ?scene=early|late|danger|win|dark|card -->
+<style>
+:root{color-scheme:dark;--bg:#0a0e0c;--ink:#eef2e6;--dim:#a0aba0}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg)}
+main{position:relative;max-width:430px;height:100svh;max-height:900px;margin:auto;overflow:hidden;color:var(--ink);font:400 17px/1.35 "Gill Sans","Gill Sans Nova","Avenir Next",system-ui,sans-serif}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#stage{position:absolute;top:28px;left:20px;margin:0;font-size:14px;color:var(--dim)}
+#ui{position:absolute;inset:auto 20px 22px;text-align:center}
+#ui p{margin:0 0 6px}h1{font-size:27px;line-height:1.2;font-weight:400;margin:0 0 4px}
+.row{display:flex;gap:14px;margin-top:6px}.col{flex-direction:column;gap:4px}
+button{flex:1;font:inherit;color:var(--dim);background:none;border:0;min-height:54px;padding:4px 4px 16px;cursor:pointer}
+button.on,.col button{color:var(--ink)}button small{display:block;font-size:13px;color:var(--dim)}
+button:focus-visible{outline:2px solid var(--ink)}
+i[data-f]{display:inline-block;width:28px;height:22px;vertical-align:-5px;margin-right:4px}
+</style>
+</head>
+<body>
+<main id="m"><canvas id="c" role="img" aria-label="Study of the Murmur direction"></canvas><p id="stage"></p><div id="ui"></div></main>
+<script type="module">
+// ---- Shared by all three studies: scene, loops, controls ----
+const $=id=>document.getElementById(id),TAU=Math.PI*2,{sin,cos,hypot,exp,min,max,abs,sqrt,floor,round,atan2,PI}=Math;
+const scene=new URLSearchParams(location.search).get('scene')||'late',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const early=scene==='early',danger=scene==='danger',win=scene==='win',dark=scene==='dark',card=scene==='card';
+const N=early?1:3,K=early?1:.74,level=early?[.78]:danger?[.55,0,.3]:dark?[.3,0,.2]:[.82,.5,.66],health=min(...level),flare=early||dark?-1:2;
+const clouds=(early?[[-78,-178,0,.9],[58,170,0,.6],[122,-66,0,.75]]:[[84,-196,0,.85],[140,-84,1,.6],[-138,-52,2,.9],[-66,-190,2,.45],[22,122,1,.6],[-118,148,0,.7]]).map(([x,y,f,left])=>({x,y,f,left,d:hypot(x,y)}));
+const loops=(early?[[-78,-178,0,6,.3],[58,170,0,5.4,.72]]:[[140,-84,1,5,.66],[-66,-190,2,6,.74],[-118,148,0,5.6,.3],[112,176,-1,6.2,.62]]).map(([X,Y,f,secs,off])=>{
+  const d=hypot(X,Y),ux=X/d,uy=Y/d,n=early?22:17,a=(d+n)/2,c=(d-n)/2,b=sqrt(d*n)*1.1,M=360,P=[];let len=0;
+  for(let i=0;i<=M;i++){const e=i/M*TAU,p=c-a*cos(e),q=b*sin(e),x=p*ux-q*uy,y=p*uy+q*ux;if(i)len+=hypot(x-P[i-1].x,y-P[i-1].y);P.push({x,y,s:len})}
+  P.forEach((p,i)=>{const A=P[(i+M-1)%M],B=P[(i+1)%M],h=hypot(B.x-A.x,B.y-A.y);p.tx=(B.x-A.x)/h;p.ty=(B.y-A.y)/h});
+  return{f,P,len,at(t){const m=((t/secs+off)%1)*TAU;let e=m;for(let i=0;i<5;i++)e-=(e-.55*sin(e)-m)/(1-.55*cos(e));
+      const v=e/TAU*M,i=min(M-1,floor(v)),k=v-i,A=P[i],B=P[i+1];return{x:A.x+(B.x-A.x)*k,y:A.y+(B.y-A.y)*k,s:A.s+(B.s-A.s)*k,tx:A.tx,ty:A.ty,f:e>PI?f:-1}},
+    gap(p,q){return((p.s-q.s)%len+len*1.5)%len-len/2}}}); // distance along the loop, ahead (+) or behind (-) the comet
+const fall=t=>{const p=(t/3.4+.45)%1,d=178-100*p*p,a=.17;return{x:d*cos(a),y:d*sin(a),a,d}}; // the pulled cloud
+const tools=[['Comet',early?'2 flying':'4 flying'],['Stream',early?'later':'1 pouring'],['Pull',early?'later':'falling']];
+const row=(a,on)=>`<div class="row">${a.map((b,i)=>`<button class="${i===on?'on':''}">${b.map?b[0]+`<small>${b[1]}</small>`:b}</button>`).join('')}</div>`;
+$('stage').textContent=early?'Hydrogen stage':win?'Silicon stage':'Oxygen stage';
+$('ui').innerHTML=win?'<h1>You made a supernova</h1><p>It burned for 5:31. Its light goes on without it.</p>'+row(['Same start','New run'],1)
+  :dark?'<h1>The star went dark</h1><p>It went without helium for too long.</p>'+row(['Same start','New run'],1)
+  :card?'<h1>Oxygen stage</h1><p>The star burns faster. Choose one:</p>'+row([['Tailwind','Comets fly 25% faster'],['Bigger comets','Each trip carries 40% more'],['Longer streams','Streams reach 25% farther']],-1).replace('row','row col')
+  :`<p>${early?'<i data-f="0"></i>The star only needs hydrogen, for now.':danger?'<i data-f="1"></i>Out of helium. The star collapses in 3.':'<i data-f="2"></i>Carbon is flaring for 9 more seconds.'}</p>`+row(tools,0)+row(['Pause','1×','2×'],1);
+const c=$('c'),g=c.getContext('2d');let W,H,S,CX,CY,D,rects,glyphs,field;
+function size(){D=min(devicePixelRatio||1,2.5);W=c.clientWidth;H=c.clientHeight;c.width=W*D;c.height=H*D;S=W/390;CX=W/2;CY=H*.375;
+  const o=$('m').getBoundingClientRect(),box=e=>{const r=e.getBoundingClientRect();return{x:r.left-o.left,y:r.top-o.top,w:r.width,h:r.height,on:e.className==='on',f:+e.dataset.f}};
+  rects=[...document.querySelectorAll('button')].map(box);glyphs=[...document.querySelectorAll('i[data-f]')].map(box);field=sow(box($('ui')).y)}
+const sprites={};
+function glow(col,x,y,r,o=1){const s=sprites[col]??=(()=>{const s=document.createElement('canvas');s.width=s.height=128;const q=s.getContext('2d'),G=q.createRadialGradient(64,64,0,64,64,64);
+    [[0,'ff'],[.2,'a0'],[.45,'40'],[.7,'12'],[1,'00']].forEach(([a,h])=>G.addColorStop(a,col+h));q.fillStyle=G;q.fillRect(0,0,128,128);return s})();
+  g.globalAlpha=min(1,max(0,o));g.drawImage(s,x-r,y-r,2*r,2*r)}
+const ease=v=>1-(1-min(1,max(0,v)))**3;
+
+// ---- Murmur ----
+const HUE=['#ff9fb8','#f2e27a','#7fe3bd','#a9b8a8','#fff6e0'],GRASS=3,LIGHT=4,DOWN=PI/2,GOLD=2.39996;
+const ROWS=early?[[12,20,28,36,44]]:[[8,14,20],[29,35,41],[50,56,62]],STAR=early?50:67;
+// Strokes are collected by color and brightness, then drawn in a few dozen batches.
+const bins=Array.from({length:40},()=>[]);
+function put(x,y,a,len,o,h){if(o<.03)return;const dx=cos(a)*len/2,dy=sin(a)*len/2;bins[h*8+min(7,floor(o*8))].push(x-dx,y-dy,x+dx,y+dy)}
+function flush(){g.lineCap='round';bins.forEach((b,i)=>{if(!b.length)return;const o=(i%8+1)/8;g.strokeStyle=HUE[floor(i/8)];g.beginPath();for(let j=0;j<b.length;j+=4){g.moveTo(b[j],b[j+1]);g.lineTo(b[j+2],b[j+3])}
+    g.globalAlpha=o;g.lineWidth=.8+.9*o;g.stroke();if(i%8>4&&floor(i/8)!==GRASS){g.globalAlpha=.1*o;g.lineWidth=6;g.stroke()}b.length=0})}
+// The field: one seed-head spiral, so there is no grid to notice. Each stroke knows the nearest loop.
+function sow(floorY){const F=[];for(let i=0;i<7000;i++){const d=6*sqrt(i),a=i*GOLD,x=d*cos(a),y=d*sin(a),Y=CY+y*S;if(abs(x)>200||Y<46||Y>floorY-8)continue;
+    const p={x,y,d,a,edge:min(1,(floorY-8-Y)/60,(Y-40)/50),near:null,w:15};
+    if(!win){if(d<STAR+7||clouds.some(o=>hypot(o.x-x,o.y-y)<26*K+6))continue;
+      for(const l of loops)for(let j=0;j<360;j+=3){const q=l.P[j],h=hypot(q.x-x,q.y-y);if(h<p.w){p.w=h;p.near={l,q}}}
+      if(p.w<5)continue}
+    F.push(p)}return F}
+// Three stances. Hydrogen stands outward, helium swirls, carbon weaves.
+const stance=(f,a,i)=>f===0?a:f===1?a+PI/2+.45:a+(i%2?PI/4:-PI/4);
+function knot(f,x,y,r,left,w,o=1){
+  if(f===2){const s=r/2.35;for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const h=hypot(i,j)/2.5;if(h>1)continue;const on=h<=.25+.75*left;on?put(x+i*s,y+j*s,(i+j)&1?PI/4:-PI/4,s*1.25,o*(.75+.25*sin(w*2+i-j)),f):put(x+i*s,y+j*s,DOWN,s*.6,.3*o,GRASS)}return}
+  const n=f?26:30;for(let i=0;i<n;i++){const q=(i+.7)/n,a=i*GOLD+(f?w*.8:0),rr=r*sqrt(q)*(f?1:.94+.09*sin(w*1.7+i));
+    q<=.15+.85*left?put(x+rr*cos(a),y+rr*sin(a),stance(f,a,i),r*(f?.5:.22+.3*q),o*(.72+.28*sin(w*2.2-q*5)),f):put(x+rr*cos(a),y+rr*sin(a),DOWN,r*.2,.3*o,GRASS)}}
+
+function board(t,w,out){const hum=sqrt(health)*out,sag=danger?.75:dark?1-out*.6:0,m=early||dark?null:fall(t),reach=70+90*hum;
+  glow('#e9f3d0',0,0,early?240:220,.08+.3*hum);if(flare>=0)glow(HUE[flare],0,0,140,.26);
+  for(const l of loops)l.q=l.at(t);
+  for(const p of field){let a=1.1*sin(p.x*.013+w*.3)+1.1*cos(p.y*.011-w*.23)+.5*sin((p.x+p.y)*.02-w*.5),o=.12+.06*sin(p.x*.02-w*.6+p.y*.013)+.42*hum*exp(-p.d/reach),len=5.5,h=GRASS;
+    if(sag)a=a*(1-sag)+DOWN*sag;
+    if(p.near&&p.near.l.f>=0&&!dark){const{l,q}=p.near,d=l.gap(q,l.q),e=d>8?0:exp(-((d/75)**2))*(1-p.w/18);if(e>.05){a=a*(1-min(1,e*2))+atan2(q.ty,q.tx)*min(1,e*2);o+=.6*e;len+=4*e;if(l.q.f>=0&&e>.25)h=l.q.f}} // grass bends as the comet goes by
+    if(m){const u=(p.x-m.x)*cos(m.a)+(p.y-m.y)*sin(m.a),v=abs((p.y-m.y)*cos(m.a)-(p.x-m.x)*sin(m.a));if(u>0&&u<95&&v<20){const e=(1-u/95)*(1-v/24);a=m.a;o+=.8*e;len+=8*e;h=0}}
+    put(p.x,p.y,a,len,o*p.edge,h)}
+  // A loop is combed along its path. With nothing left to collect, it stands against the grain.
+  for(const l of loops){const dry=l.f<0,q=l.q;let n=0;
+    for(const p of l.P){if(p.s<n||hypot(p.x,p.y)<STAR+6)continue;n=p.s+(dry?7:9);const a=atan2(p.ty,p.tx),d=l.gap(p,q),e=d>3||dark?0:exp(-((d/(dry?16:60))**2));
+      dark?put(p.x,p.y,a*out+DOWN*(1-out),5,.3,GRASS):put(p.x,p.y,dry?a+PI/2:a,dry?5:6+4*e,(dry?.5:.46)+.5*e,e>.15&&!dry?(q.f<0?LIGHT:q.f):GRASS)}
+    if(dark)continue;
+    const a=atan2(q.ty,q.tx),f=q.f,col=f<0?LIGHT:f;if(!dry)glow(HUE[col],q.x,q.y,30*K+8,.65); // the comet: a few strokes flocking
+    for(let i=0;i<(dry?4:11);i++){const back=i*2.5-3,side=((i%3)-1)*(1.6+i*.42),lean=f===0?side*.16:f===1?.95*sin(i*1.3-w*7):f===2?(i%2?.75:-.75):0;
+      put(q.x-q.tx*back-q.ty*side,q.y-q.ty*back+q.tx*side,a+lean,early?9:7.5,dry?.5:1-i*.04,dry?GRASS:col)}}
+  for(const o of clouds){glow(HUE[o.f],o.x,o.y,52*K,.5*sqrt(o.left)*out);knot(o.f,o.x,o.y,26*K,o.left*out,w+o.x,.25+.75*out)}
+  if(m){const o=clouds[4],d=o.d,ux=o.x/d,uy=o.y/d,r0=STAR+3,r1=d-17; // the stream: strokes head to tail, running in
+    for(let k=-1;k<=1;k++)for(let i=0;i<6;i++){const u=1-((w*.8+i/6+(k&1)*.08)%1),r=r0+(r1-r0)*u,s=k*4+2.4*sin(r*.22+w*4);put(ux*r-uy*s,uy*r+ux*s,atan2(uy,ux)+.35*cos(r*.22+w*4),9,k?.7:1,1)}
+    glow(HUE[0],m.x,m.y,52,.75);knot(0,m.x,m.y,21,1,w*2);
+    for(let i=0;i<12;i++){const b=18+(i*23%56),s=((i*7)%11-5)*3.2*(1-b/100);put(m.x+cos(m.a)*b-sin(m.a)*s,m.y+sin(m.a)*b+cos(m.a)*s,m.a,15-b*.1,.95-b/95,0)}}
+  // The star: three rings of strokes. Each stands as far round as it is full, and the rest hang limp.
+  glow(HUE[LIGHT],0,0,STAR*(.55+.75*hum)*(danger?1+.1*sin(w*13)*sin(w*5):1),(.2+.75*hum)*out);
+  for(let f=0;f<N;f++){const hot=flare===f,L=level[f]*out;
+    for(const r of ROWS[f]){const n=2*round(TAU*r/(early?12.5:11.5));for(let i=0;i<n;i++){const b=(i+(r%4)/4)/n*TAU,a=b-PI/2,x=r*cos(a),y=r*sin(a);
+      if(b/TAU<L){const j=hot?.35*sin(w*17+i*2.1):0;put(x*(hot?1.04:1),y*(hot?1.04:1),stance(f,a,i)+j+.1*sin(w*1.4+b*2),(early?9.5:f===2?7.6:8.2)*(hot?1.35:1),.8+.2*sin(w*2.4-r*.2+b*3),f)}
+      else put(x,y+1,DOWN+.08*sin(i*3+w),4.5,danger&&!L?.35+.45*abs(sin(w*4)):.3,danger&&!L?LIGHT:GRASS)}}
+    if(hot)for(let i=0;i<34;i++){const p=(w*.5+i*.618)%1,a=i*GOLD,r=STAR+46*p;put(r*cos(a),r*sin(a),stance(f,a,i),8*(1-p)+2,.95*(1-p),f)}}
+  if(dark){glow(HUE[LIGHT],0,0,26,.5);put(0,0,-DOWN,11,.95,LIGHT)}} // one stroke left standing
+
+// Every stroke in the night turns to face away from the star.
+function nova(age,w){const e=ease(age/3.4),R=470*e;glow('#ff9fb8',0,0,420*e,.5);glow('#f2e27a',0,0,230*e,.6);
+  for(const p of field){const on=min(1,max(0,(R-p.d)/70)),v=p.d*.034-w*1.7,u=max(0,sin(v))**2,a0=1.1*sin(p.x*.013)+1.1*cos(p.y*.011);let a=p.a%TAU;
+    const dx=cos(a)*on+cos(a0)*(1-on)*.6,dy=sin(a)*on+sin(a0)*(1-on)*.6,band=((floor((v+PI*.5)/TAU)%3)+3)%3;
+    put(p.x,p.y,atan2(dy,dx),5.5+on*(5+13*u*min(1,p.d/90)),(.14+on*(.24+.62*u))*p.edge,on>.3?(p.d<46?LIGHT:band):GRASS)}
+  glow('#ffffff',0,0,120*e+24,1)}
+
+function controls(w){
+  for(const r of rects)for(let x=6;x<r.w-4;x+=7)r.on?put(r.x+x,r.y+r.h-9,-DOWN+.28*sin(w*1.8-x*.07),9,.9,LIGHT):put(r.x+x,r.y+r.h-7,.12+.1*sin(x),4,.36,GRASS);
+  for(const r of glyphs)knot(r.f,r.x+r.w/2,r.y+r.h/2,11,1,w);
+  const on=early?.2:win?5:3.4,n=12,u=(W-40)/(5*n+4);for(let i=0;i<5;i++)for(let j=0;j<n;j++){const lit=i+j/n<on;put(20+(i*(n+1)+j+.5)*u,17,lit?-DOWN:.1,lit?8:4,lit?.85:.36,lit?LIGHT:GRASS)}}
+
+let t0;
+function frame(ms){t0??=ms;const age=(ms-t0)/1000,t=age+5,w=calm?3.1:t,fade=calm?9:age;
+  g.setTransform(D,0,0,D,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle='#0a0e0c';g.fillRect(0,0,W,H);g.globalCompositeOperation='lighter';
+  g.save();g.translate(CX,CY);g.scale(S,S);win?nova(fade,w):board(t,w,dark?1-ease(fade/3):1);flush();g.restore();
+  controls(w);flush();requestAnimationFrame(frame)}
+size();addEventListener('resize',size);requestAnimationFrame(frame);
+</script>
+</body>
+</html>

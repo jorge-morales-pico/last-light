@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last Light: L, Crown</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Still study, from Giant and Corona. A lit, layered star wears one crown of fire for each fuel.
+     ?scene=hydrogen|helium|carbon|oxygen|silicon|danger|win|dark -->
+<style>
+:root{color-scheme:dark;--bg:#060304;--ink:#fff0d8;--dim:#cdb097}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg)}
+main{position:relative;max-width:430px;height:100svh;max-height:900px;margin:auto;overflow:hidden;color:var(--ink);font:500 16px/1.35 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#stage{position:absolute;top:22px;left:20px;margin:0;font-size:14px;color:var(--dim)}
+#ui{position:absolute;inset:auto 20px 22px;text-align:center}
+#ui p{margin:0 0 10px}h1{font-size:25px;line-height:1.25;font-weight:500;margin:0 0 4px}
+.row{display:flex;gap:8px;margin-top:8px}
+button{flex:1;font:inherit;color:var(--ink);background:#14080a;border:1px solid #6b3a24;border-radius:3px;min-height:50px;padding:5px 6px}
+button small{display:block;font-size:13px;color:var(--dim)}button.on{background:#f5ab45;border-color:#f5ab45;color:#240a08}button.on small{color:#55260c}
+i[data-f]{display:inline-block;width:26px;height:22px;vertical-align:-5px;margin-right:4px}
+</style>
+</head>
+<body>
+<main id="m"><canvas id="c" role="img" aria-label="Still study of the Crown direction"></canvas><p id="stage"></p><div id="ui"></div></main>
+<script type="module">
+const $=id=>document.getElementById(id),TAU=Math.PI*2,{sin,cos,hypot,exp,min,max,abs,sqrt,floor,round,log,atan2,PI}=Math;
+const NAMES=['hydrogen','helium','carbon','oxygen','silicon'],asked=new URLSearchParams(location.search).get('scene');
+const scene=[...NAMES,'danger','win','dark'].includes(asked)?asked:'oxygen',danger=scene==='danger',win=scene==='win',dark=scene==='dark',over=win||dark;
+const stage=win?4:danger||dark?3:NAMES.indexOf(scene),flaring=scene==='oxygen';
+
+// ---- The five boards. Clouds: x, y, fuel, how much is left. Loops: x, y, fuel (-1 idle), where its comet is. ----
+const OXY={level:[.8,.25,.55],clouds:[[88,-226,0,.85],[152,-118,1,.6],[-156,-56,2,.9],[-82,-216,2,.45],[116,132,1,.7],[-126,196,0,.7]],
+  loops:[[152,-118,1,222],[-82,-216,2,74],[-126,196,0,244],[28,236,-1,146]],stream:4,pull:[160,-16]};
+const BOARD=[
+  {level:[.78],clouds:[[-78,-178,0,.9],[58,170,0,.6],[122,-66,0,.75]],loops:[[-78,-178,0,78],[58,170,0,262]]},
+  {level:[.85,.5],clouds:[[-92,-190,0,.9],[70,206,0,.6],[142,-78,1,.8],[-144,92,1,.65]],loops:[[-92,-190,0,236],[142,-78,1,88],[70,206,0,104]]},
+  {level:[.6,.4,.9],clouds:[[-58,-212,0,.7],[148,-104,1,.5],[-152,-40,2,.9],[-104,206,0,.85],[112,192,1,.75]],loops:[[-58,-212,0,96],[148,-104,1,240],[-152,-40,2,150],[-104,206,0,232]]},
+  OXY,
+  {level:[.6,.35,.7],clouds:[[-100,-232,0,.6],[44,-246,2,.8],[160,-172,1,.5],[-164,-134,2,.35],[-154,200,1,.8],[-38,262,0,.9],[84,236,2,.6],[158,146,1,.6]],
+    loops:[[-100,-232,0,108],[160,-172,1,226],[-164,-134,2,236],[-38,262,0,132],[84,236,2,222]],stream:7}][stage];
+const level=danger?[.5,0,.35]:BOARD.level,N=level.length,R=[42,56,74,94,116][stage],k=[1,.94,.86,.8,.75][stage];
+const clouds=BOARD.clouds.map(([x,y,f,left])=>({x,y,f,left,d:hypot(x,y)}));
+const loops=BOARD.loops.map(([X,Y,f,at])=>{const d=hypot(X,Y),ux=X/d,uy=Y/d,n=18+stage*2,a=(d+n)/2,c=(d-n)/2,b=sqrt(d*n)*1.1,P=[];
+  for(let i=0;i<=360;i++){const e=i/360*TAU,p=c-a*cos(e),q=b*sin(e);P.push([p*ux-q*uy,p*uy+q*ux])}return{f,P,X,Y,at}});
+
+// ---- Words and buttons ----
+const row=(a,on)=>`<div class="row">${a.map((b,i)=>`<button class="${i===on?'on':''}">${b.map?b[0]+`<small>${b[1]}</small>`:b}</button>`).join('')}</div>`;
+const tools=[['Comet',`${loops.length} flying`],['Stream',stage<1?'later':BOARD.stream?'1 pouring':'ready'],['Pull',stage<2?'later':BOARD.pull?'falling':'ready']];
+const say=danger?[1,'Out of helium. Feed it now.']:[[0,'The star only needs hydrogen, for now.'],[1,'The star now needs helium too.'],[2,'The star now needs carbon too.'],[2,'Carbon is flaring for 9 more seconds.'],[1,'Last stage. Helium is the lowest.']][stage];
+$('stage').textContent=over?'':NAMES[stage][0].toUpperCase()+NAMES[stage].slice(1)+' stage';
+$('ui').innerHTML=win?'<h1>You made a supernova</h1><p>It burned for 5:31. Its light goes on without it.</p>'+row(['Same start','New run'],1)
+  :dark?'<h1>The star went dark</h1><p>It ran out of helium after 3:48.</p>'+row(['Same start','New run'],1)
+  :`<p><i data-f="${say[0]}"></i>${say[1]}</p>`+row(tools,0)+row(['Pause','1×','2×'],1);
+
+// ---- Drawing tools ----
+const c=$('c'),g=c.getContext('2d');let W,H,S,CX,CY,D;
+const clamp=(v,a=0,b=1)=>min(b,max(a,v)),step=(a,b,v)=>{v=clamp((v-a)/(b-a));return v*v*(3-2*v)},rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>{a=rgb(a);b=rgb(b);return'#'+a.map((v,i)=>round(v+(b[i]-v)*clamp(t)).toString(16).padStart(2,'0')).join('')};
+let seed=9;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const hash=(i,j)=>{let n=Math.imul(i,374761393)+Math.imul(j,668265263)|0;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296};
+const noise=(x,y)=>{const i=floor(x),j=floor(y),u=step(0,1,x-i),v=step(0,1,y-j),a=hash(i,j),b=hash(i+1,j),p=hash(i,j+1),q=hash(i+1,j+1);return a+(b-a)*u+(p-a)*v+(a-b-p+q)*u*v};
+const fbm=(x,y,o=4)=>{let s=0,a=.5;for(;o--;a/=2,x=x*2.03+7,y=y*2.03+3)s+=a*noise(x,y);return s};
+const ramp=hs=>{const C=hs.map(rgb);return(v,o)=>{v=clamp(v)*(C.length-1);const i=min(C.length-2,floor(v)),t=v-i;for(let j=0;j<3;j++)o[j]=C[i][j]+(C[i+1][j]-C[i][j])*t}};
+function pixels(fn,q=2){const s=document.createElement('canvas');s.width=W*q;s.height=H*q;const z=s.getContext('2d'),I=z.createImageData(s.width,s.height),A=I.data,o=[0,0,0,255];
+  for(let y=0,i=0;y<s.height;y++)for(let x=0;x<s.width;x++,i+=4){o[3]=255;fn((x/q-CX)/S,(y/q-CY)/S,o);A[i]=o[0];A[i+1]=o[1];A[i+2]=o[2];A[i+3]=o[3]}z.putImageData(I,0,0);g.save();g.setTransform(D,0,0,D,0,0);g.drawImage(s,0,0,W,H);g.restore()}
+const disc=(x,y,r,col,o=1)=>{g.globalAlpha=o;g.beginPath();g.arc(x,y,max(0,r),0,TAU);g.fillStyle=col;g.fill();g.globalAlpha=1};
+const arc=(x,y,r,a,b,w,col,o=1,cap='butt')=>{g.globalAlpha=o;g.lineCap=cap;g.lineWidth=w;g.strokeStyle=col;g.beginPath();g.arc(x,y,r,a,b);g.stroke();g.globalAlpha=1};
+const line=(P,w,col,o=1,dash=[])=>{g.globalAlpha=o;g.lineCap='butt';g.setLineDash(dash);g.lineWidth=w;g.strokeStyle=col;g.beginPath();for(const p of P)g.lineTo(p[0],p[1]);g.stroke();g.setLineDash([]);g.globalAlpha=1};
+
+// ---- Colors ----
+const HUE=['#fff0d6','#ffc03a','#74dbe6'],TAG='#0c0506',IDLE='#b08f7c',GOLD='#e0a040',SKY=rgb('#060304');
+// Each stage adds a layer and moves the whole star along: blue-white, pale gold, gold, orange, crimson. [crest, trough, share of the radius]
+const BODY=[
+  [['#9cc8f2','#2f5c9c',1],['#ffffff','#b9dafa',.74]],
+  [['#f6c564','#b8691f',1],['#ffe9a6','#f0b84c',.78],['#ffffff','#ffeeb6',.48]],
+  [['#ee862a','#a03813',1],['#f9b044','#d66c1d',.79],['#ffdc84','#f2a236',.56],['#fffbe6','#ffe9a8',.33]],
+  [['#dc4319','#751616',1],['#f0701f','#b5311a',.83],['#f9a63c','#d8561e',.64],['#ffd473','#f08e2c',.46],['#fff6d2','#ffe196',.29]],
+  [['#a31c20','#3d0710',1],['#d63a18','#7d1716',.86],['#f0701f','#b5311a',.7],['#fbb246','#dd6420',.53],['#fff0b4','#f9bb4c',.37],['#ffffff','#b5dcff',.21]]][stage];
+// Beyond the fire lie the layers it has already let go: huge, dark, and quiet enough to play on.
+const SHELL=[[],[],[[150,'#3a130b','#0c0405']],[[246,'#330d0c','#0a0405'],[180,'#4e170e','#120506']],[[330,'#24080c','#080304'],[264,'#360b0e','#0c0405'],[200,'#4a110f','#120406']]][stage];
+const FIRE=[[['#000000','#081630','#1c4a8c','#5c9fe6','#bfe0ff','#ffffff'],['#000000','#3a1c04','#94540e','#f0a838','#ffe7a6','#ffffff'],['#000000','#3c1203','#a03e08','#f28a24','#ffd58a','#fffaf0'],['#000000','#3c0c03','#a52c07','#f0681a','#ffc27a','#fff8ea'],['#000000','#40060a','#a81a12','#f04a1c','#ffb070','#fff4e6']][stage],
+  ['#000000','#3a1d02','#915806','#eda019','#ffdc72','#fffbe2'],['#000000','#04222e','#0c5a72','#2fa9c6','#9aeaf4','#f2ffff']].map(ramp);
+const wave=(a,i,m=1)=>1+m*(.034*sin(3*a+i*1.7+.6)+.022*sin(5*a+i*2.3)+.008*sin(9*a+i)),CALM=.35; // the shells are nearly round, the dunes inside the star are not
+
+// ---- The gauge. Each fuel owns an equal share of the rim, and its crown grows both ways from its mark until it meets the next. ----
+const HALF=PI/N-(N>1?.05:.03),MID=[[-PI/2],[-PI/2,PI/2],[-PI/2,PI/6,PI*5/6]][N-1],BAND=R+6.5;
+const turn=v=>abs(((v%TAU)+TAU+PI)%TAU-PI);
+const HOT=[20,24,30,40,46][stage],RAG=[.35,.7,1.1,1.6,1.9][stage];
+function fire(a,d,o){const q=d-R-9;if(q<-3||q>HOT*5)return;const n=fbm(cos(a)*3.6+4,sin(a)*3.6+q*.012,4)-.47,m=fbm(cos(a)*11+9,sin(a)*11+q*.02,3)-.44,t=[0,0,0];
+  for(let f=0;f<N;f++){const L=level[f];if(!L)continue;const hs=HALF*L,da=turn(a-MID[f]),side=1-step(-.05,.05+max(0,q)*.0035,da-hs);if(side<=0)continue;
+    const crest=sqrt(max(0,1-(da/(hs+.06))**2)),h=HOT*(.3+.7*L)*(.35+.75*crest)*max(.25,1+RAG*(n+.6*m)*1.5);
+    const v=side*(danger?.72:1)*(.8*exp(-max(0,q)/(4+h*.16))+.62*exp(-max(0,q)/h)*(1+RAG*n));FIRE[f](v,t);for(let j=0;j<3;j++)o[j]=max(o[j],min(255,o[j]*.55+t[j]))}}
+// Below half, a round shadow starts to eclipse the star from that fuel's side. The lower the fuel, the deeper the bite.
+const BITE=level.flatMap((L,f)=>{const s=N>1?clamp((.5-L)/.5)**.8:0;if(!s)return[];const p=R*.86*s,e=R*1.9-p;return[[e*cos(MID[f]),e*sin(MID[f])]]});
+const cold=(x,y,z)=>BITE.some(([u,v])=>hypot(x-u,y-v)<R*.9+z*R*.2);
+const grain=(v,z,p)=>v*1.2-.14+z*.62>.5?p[1]:p[0];
+function layers(L,a,d,z,inner,m=1){let i=-1;while(i<L.length-1&&d<L[i+1].r*(L[i+1].flat?1:wave(a,i+1,m)))i++;if(i<0)return null;const b=L[i].r*(L[i].flat?1:wave(a,i,m)),e=i<L.length-1?L[i+1].r*wave(a,i+1,m):inner;return grain((b-d)/max(6,b-e),z,L[i].p)}
+const ASH=p=>danger?p.map((h,i)=>mix(mix(h,'#b3261a',.5),'#12060a',i?.62:.3)):dark?p.map((h,i)=>mix(mix(h,'#7d6d6b',.8),'#080506',i?.92:.66)):p;
+const SH=SHELL.map(([r,...p])=>({r,p:(dark?p.map((h,i)=>mix(h,'#080506',i?.8:.62)):danger?p.map(h=>mix(h,'#080506',.45)):p).map(rgb)}));
+const BO=BODY.map(([a,b,s],i)=>({r:R*s,flat:!i,p:ASH([a,b]).map(rgb)}));
+
+// ---- Board ----
+// Grain in three habits: one drift, two drifts, or a heap of six.
+function mark(f,x,y,r,col){g.fillStyle=col;if(f===2){for(const[a,b]of[[0,-.62],[-.4,.06],[.4,.06],[-.8,.74],[0,.74],[.8,.74]])disc(x+a*r*.94,y+b*r*.88,r*.37,col);return}
+  g.save();g.beginPath();g.arc(x,y,r*.98,0,TAU);g.clip();const drift=(a,b)=>{g.beginPath();for(let i=0;i<=24;i++){const u=i/12-1;g.lineTo(x+u*r,y+r*(a+.2*sin(u*3.1+.4)))}for(let i=24;i>=0;i--){const u=i/12-1;g.lineTo(x+u*r,y+r*(b+.2*sin(u*3.1+.4)))}g.fill()};
+  f===0?drift(-.22,2):(drift(-2,-.2),drift(.2,2));g.restore()}
+function cloud(o){const r=22*k,hue=dark?'#6f5f5c':HUE[o.f];disc(o.x,o.y,r*1.36,TAG,.86);mark(o.f,o.x,o.y,r,mix(hue,TAG,.7));g.save();g.beginPath();g.rect(o.x-2*r,o.y+r-2*r*o.left,4*r,4*r);g.clip();mark(o.f,o.x,o.y,r,hue);g.restore()}
+// A loaded comet is wide and wears its fuel's color. An empty one is a thin pale streak.
+function comet(l){const n=26,q=k*1.1,at=j=>l.P[(l.at-round(j*1.7)+720)%360],h=l.P[l.at],full=l.at>180&&l.f>=0,col=l.f<0?IDLE:full?HUE[l.f]:'#d5dcec',side=(j,s)=>{const a=at(j),b=at(j+1),d=hypot(a[0]-b[0],a[1]-b[1])||1,w=(full?5.4:2.8)*q*(1-j/n)*s;return[a[0]-(a[1]-b[1])/d*w,a[1]+(a[0]-b[0])/d*w]};
+  for(let j=0;j<n;j++){g.globalAlpha=.95*(1-j/n)**.8;g.fillStyle=col;g.beginPath();for(const p of[side(j,1),side(j+1.02,1),side(j+1.02,-1),side(j,-1)])g.lineTo(...p);g.fill()}g.globalAlpha=1;disc(h[0],h[1],(full?7.6:5.4)*q,TAG);disc(h[0],h[1],(full?6.2:4)*q,col);if(full)disc(h[0],h[1],2.5*q,TAG)}
+function things(){
+  for(const l of loops)line(l.P,l.f<0?3:4.6,TAG,l.f<0?.4:.72);
+  for(const l of loops)line(l.P,l.f<0?1.1:1.6,l.f<0?IDLE:HUE[l.f],l.f<0?.75:.9,l.f<0?[3,7]:[]);
+  if(BOARD.stream){const o=clouds[BOARD.stream],a=atan2(o.y,o.x),A=o.d-12,B=R+12;g.save();g.rotate(a);for(const[w,col]of[[2.5,TAG],[0,HUE[o.f]]]){g.fillStyle=col;g.beginPath();g.moveTo(A,-2.5-w);g.lineTo(B,-7-w);g.lineTo(B,7+w);g.lineTo(A,2.5+w);g.fill()}g.restore()}
+  if(BOARD.pull){const[x,y]=BOARD.pull;disc(x,y,19,TAG,.86);g.save();g.translate(x,y);g.rotate(atan2(y,x));for(let j=1;j<4;j++)arc(-6,0,17+j*6.5,-.95+j*.1,.95-j*.1,3.2-j*.6,HUE[0],1-j*.2);g.restore();mark(0,x,y,14.5,HUE[0])}
+  for(const l of loops)if(l.f>=0){const[x,y]=l.P[138];disc(x,y,9,TAG);mark(l.f,x,y,6.4,HUE[l.f])}else{disc(l.X,l.Y,8,TAG);arc(l.X,l.Y,7,0,TAU,1.4,IDLE)}
+  clouds.forEach(cloud);loops.forEach(comet)}
+// A real flare: an arch of gas standing off the star's edge.
+function arch(a,r,s,col){g.save();g.rotate(a);g.translate(r,0);for(const[q,w,o]of[[1,4,1],[.58,2.4,.85],[1.42,1.3,.6]]){g.globalAlpha=o;g.lineWidth=w;g.strokeStyle=col;g.lineCap='round';g.beginPath();g.moveTo(0,-11*q*s);g.bezierCurveTo(30*q*s,-19*q*s,34*q*s,13*q*s,0,10*q*s);g.stroke()}g.restore();g.globalAlpha=1}
+// Measured far behind the board: one great arc for every stage the star has lived, and a few tangents.
+function geometry(o=1){[[R+46,-2.6,1.2],[R+88,-.2,3.6],[R+128,1.2,5.2],[R+172,-2.2,2.1],[R+204,.5,4.4]].slice(0,stage+1).forEach(([r,a,b])=>{arc(0,0,r,a,b,.8,GOLD,.34*o);for(const q of[a,b]){const x=cos(q),y=sin(q);line([[x*(r-5),y*(r-5)],[x*(r+6),y*(r+6)]],.8,GOLD,.45*o)}});
+  for(const q of[2.35,.75].slice(0,stage>1?2:1)){const x=cos(q),y=sin(q),r=R+20;for(const e of[0,5])line([[x*(r+e)-y*480,y*(r+e)+x*480],[x*(r+e)+y*480,y*(r+e)-x*480]],.6,GOLD,(.2-e*.02)*o)}}
+function dust(n,o=1){for(let i=0;i<n;i++){const a=rnd()*TAU,d=R+16-log(rnd()+1e-4)*(50+stage*22);disc(d*cos(a),d*sin(a),.35+rnd()**5*1.7,rnd()>.8?'#fff0cc':'#eba33e',(.25+.7*rnd())*o)}
+  for(let i=0;i<130;i++)disc((rnd()*2-1)*200,-316+rnd()*620,.3+rnd()**7*1.5,rnd()>.4?'#f2dcc0':'#e9a844',(.25+.5*rnd())*o)}
+const AGE=['#cfe4ff','#ffeeb4','#ffbe4c','#f5702a','#c3202a'];
+function life(){if(over)return;let x=W-136;line([[x,31],[W-31,31]],.8,IDLE,.5);[3,4.4,6.2,8.6,11.4].forEach((r,i)=>{x+=i?[0,17,21,27,33][i]:0;disc(x,31,r+2.5,TAG);i<=stage?disc(x,31,r,AGE[i]):arc(x,31,r,0,TAU,1,IDLE);if(i===stage)arc(x,31,r+4,0,TAU,1.2,mix(AGE[i],'#ffffff',.25))})}
+
+function nova(){ // Every layer it ever wore, thrown off in order, each with its edge on fire.
+  const B=[[560,96,'#8e1620','#31060e'],[438,92,'#c22a18','#5c1014'],[326,78,'#ea5a1e','#8f211a'],[228,60,'#f9a43a','#c8431c'],[146,42,'#ffe19a','#f08c2c']].map(([r,t,a,b])=>[r,t,[rgb(a),rgb(b)]]),Q=['#ffffff','#e3f2ff','#ffdf8e','#f5862a'].map(rgb),t=[0,0,0],hot=ramp(['#000000','#3c0c03','#a52c07','#f0681a','#ffc65e','#ffffff']);
+  pixels((x,y,o)=>{const d=hypot(x,y),a=atan2(y,x),z=rnd()-.5,n=fbm(cos(a)*3.4+5,sin(a)*3.4+d*.006,4)-.47;let C=SKY,v=0;
+    for(let i=0;i<5;i++){const b=B[i][0]*(1+.02*sin(3*a+i*1.4)+.013*sin(5*a+i*2.1+1))+n*16,q=d-b,th=B[i][1]*(1+.35*sin(2*a+i*2.2)+.14*sin(5*a+i)),u=-q/th;if(u>0&&u+z*.55<1)C=B[i][2][u+z*.6>.42?1:0];
+      if(q>-5)v=max(v,(.86+.34*sin(a*(i%2+1)+i*2.3)+.8*n)*(q<0?exp(q/2):.62*exp(-q/8)+exp(-q/(26+i*-2))*(.46+n)))}
+    const u=d/112+z*.46;if(u<1)C=Q[u<.46?0:u<.6?1:u<.8?2:3];hot(v,t);for(let j=0;j<3;j++)o[j]=min(255,max(C[j],C[j]*.5+t[j]))});
+  for(let i=0;i<1500;i++){const a=rnd()*TAU,d=110+rnd()**.8*430;disc(d*cos(a),d*sin(a),.4+rnd()**5*3.4,rnd()>.6?'#fff3d4':'#ffb84c',.35+.6*rnd())}
+  for(const[r,a,b]of[[188,-.4,4.2],[280,1.4,5.6],[384,-2,2.4]])arc(0,0,r,a,b,.8,'#ffd58a',.5);arc(0,0,82,0,TAU,2,'#4fb6d6');disc(0,0,40,'#ffffff');
+  const G=g.createLinearGradient(0,286,0,382);G.addColorStop(0,'#06030400');G.addColorStop(1,'#060304ee');g.fillStyle=G;g.fillRect(-260,286,520,400)}
+
+function picture(){if(win)return nova();
+  pixels((x,y,o)=>{const d=hypot(x,y),a=atan2(y,x),z=rnd()-.5,C=(d<R+4?null:layers(SH,a,d,z,R+10,CALM))||SKY;for(let j=0;j<3;j++)o[j]=C[j];if(!dark)fire(a,d,o)});
+  SH.forEach((s,i)=>line(Array.from({length:181},(_,j)=>{const a=j/180*TAU,q=s.r*wave(a,i,CALM)-1;return[q*cos(a),q*sin(a)]}),.8,dark?'#8d7a78':'#ff9a52',dark?.22:danger?.22:.32));
+  dust(dark?50:[110,170,260,380,460][stage],dark||danger?.55:1);geometry(dark?.5:1);
+  if(dark)clouds.forEach(cloud);else things();
+  disc(0,0,R+3,'#060304');
+  pixels((x,y,o)=>{const d=hypot(x,y);if(d>=R){o[3]=0;return}const a=atan2(y,x),z=rnd()-.5,C=layers(BO,a,d,z,0),f=!dark&&cold(x,y,z)?.17:1;for(let j=0;j<3;j++)o[j]=C[j]*f+(f<1?[12,3,4][j]:0)});
+  if(dark){arc(0,0,R+1,0,TAU,1,'#6a4a42',.7);for(const[w,h,col]of[[4.5,.3,'#8c2a12'],[3,.2,'#f07a26'],[1.6,.1,'#fff0c8']])arc(0,0,R+1,-.8-h,-.8+h,w,col,1,'round');return} // the last of it, one bead of fire on the edge
+  for(let f=0;f<N;f++){const L=level[f],hue=HUE[f],m=MID[f],hs=HALF*L;arc(0,0,BAND,m-HALF,m+HALF,7,'#240c0c');arc(0,0,BAND,m-HALF,m+HALF,1,'#a3593c',.8);
+    if(L){arc(0,0,BAND,m-hs,m+hs,7,hue);arc(0,0,BAND+1.6,m-hs,m+hs,2.4,'#ffffff',.75)}
+    if(N>1){const e=m+PI/N,x=cos(e),y=sin(e);line([[x*(R-3),y*(R-3)],[x*(R+18),y*(R+18)]],1.6,'#ffe2b0')}}
+  if(flaring){const m=MID[2],hs=HALF*level[2];for(const s of[-1,1])for(let i=0;i<26;i++){const u=rnd()**1.3,a=m+s*(hs+u*(HALF-hs)),r=BAND-3+rnd()*(7+u*14);disc(r*cos(a),r*sin(a),.7+rnd()*1.2,HUE[2],1-u*.5)}arch(m+hs+.1,R+11,1.15,HUE[2])}
+  for(let f=0;f<N;f++){const x=BAND*cos(MID[f]),y=BAND*sin(MID[f]),r=10+stage*.5;disc(x,y,r+4,TAG);if(level[f]===min(...level)&&N>1)arc(x,y,r+3,0,TAU,1.8,HUE[f]);mark(f,x,y,r-1,HUE[f])} // the lowest fuel's mark is ringed
+  if(danger){disc(0,0,33,'#ffe9c4');arc(0,0,37,0,TAU,1.4,'#ffb45c',.8);g.fillStyle='#240a08';g.font='600 50px "Avenir Next",Avenir,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('2',0,3)}}
+function draw(){if(!c.clientWidth||!c.clientHeight)return requestAnimationFrame(draw);
+  D=min(2.5,max(2,devicePixelRatio||1));W=c.clientWidth;H=c.clientHeight;c.width=W*D;c.height=H*D;S=W/390;CX=W/2;CY=H*.375;seed=9;g.setTransform(D,0,0,D,0,0);g.save();g.translate(CX,CY);g.scale(S,S);picture();g.restore();life();
+  const o=$('m').getBoundingClientRect();for(const e of document.querySelectorAll('i[data-f]')){const r=e.getBoundingClientRect();mark(+e.dataset.f,r.left-o.left+r.width/2,r.top-o.top+r.height/2,9.5,HUE[+e.dataset.f])}}
+addEventListener('resize',draw);draw();
+</script>
+</body>
+</html>

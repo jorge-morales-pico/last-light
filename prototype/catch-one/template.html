@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last Light: Catch one</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f4,#161616);--ink:light-dark(#1c1c1c,#ececec);--soft:light-dark(#5c5c5c,#a6a6a6);--line:light-dark(#8a8a8a,#757575);--fill:light-dark(#dedede,#2e2e2e);--body:light-dark(#3d3d3d,#d4d4d4);--onbody:light-dark(#fff,#161616)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,sans-serif}
+main{max-width:430px;margin:0 auto;padding:8px 14px 24px}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;min-height:46px;padding:5px 8px;cursor:pointer;touch-action:manipulation}
+button b,button span{display:block}button span{font-size:13px;color:var(--soft)}
+button[aria-pressed=true]{background:var(--fill);outline:2px solid var(--ink);outline-offset:-2px}
+button[aria-disabled=true]{color:var(--soft);border-style:dashed}
+#go{width:100%;min-height:50px;font-weight:600}
+#go:not([aria-disabled=true]){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--soft);outline-offset:2px}
+#orbits button{min-height:54px}
+.row{display:flex;gap:8px;margin-bottom:8px}.row>*{flex:1}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h1{font-size:17px;margin:0}
+.small{font-size:13px;color:var(--soft)}
+#stages{display:flex;gap:3px;margin:6px 0}
+#stages div{height:6px;background:var(--fill);border-radius:2px;flex:1}
+#stages .past{background:var(--line)}#stages .now{background:var(--ink)}#stages .gap{margin-left:7px}
+.meter{height:12px;border:1px solid var(--line);border-radius:4px;position:relative;overflow:hidden;margin:2px 0 5px}
+.meter i,.meter u{position:absolute;inset:0 auto 0 0;background:var(--body)}
+.meter u{background:var(--line)}
+.meter s{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--bg);outline:1px solid var(--ink)}
+svg{-webkit-tap-highlight-color:transparent;display:block;width:100%;max-height:max(240px,calc(100svh - 368px));touch-action:manipulation;cursor:pointer}
+svg text{text-anchor:middle;dominant-baseline:central;font-weight:600;pointer-events:none}
+#msg{min-height:44px;margin:0 0 6px;text-align:center}
+details{margin-top:14px}li{margin:4px 0}ol{padding-left:20px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><h1 id="year"></h1><span class="small" id="stage"></span></div>
+<div id="stages" aria-hidden="true"></div>
+<div class="top small"><span id="fuel"></span><span id="rise"></span></div>
+<div class="meter" aria-hidden="true"><i id="fuelbar"></i><s id="oneyear"></s></div>
+<div class="top small"><span id="mass"></span><span id="pace"></span></div>
+<div class="meter" id="massmeter" aria-hidden="true"><u id="massnext"></u><i id="massbar"></i></div>
+<svg id="board" viewBox="0 0 360 360" role="img" aria-label="The star, its orbits and its planets. Every choice is also on the buttons below."><g id="rings"></g><g id="links"></g><g id="star"></g><g id="bodies"></g></svg>
+<p id="msg" aria-live="polite"></p>
+<div id="cards" class="row"><button type="button"></button><button type="button"></button></div>
+<div id="orbits" class="row"><button type="button"></button><button type="button"></button><button type="button"></button></div>
+<div id="over" class="row" hidden><button type="button" id="again">Replay this start</button></div>
+<button type="button" id="go"></button>
+<details><summary>How to play</summary>
+<ol>
+<li>Two bodies arrive each year. Catch one into orbit. The other falls into the star and adds its mass.</li>
+<li>Planets move at different speeds. When some line up with the star, their masses multiply into light, and light is fuel.</li>
+<li>×2 on a spot means a body there lines up twice a year. ✕ means that spot ends the run this year.</li>
+<li>A heavier star gets more light from each lineup, but it burns more fuel. Burning also rises every year.</li>
+<li>The line on the fuel bar is one year of burning. A full tank lasts a little longer than that, and extra light is lost.</li>
+<li>The star needs mass <span id="goal"></span> by the end of year <span id="turn"></span>, or it fades to a white dwarf.</li>
+<li>Then the star swells. It swallows the inner orbit, and outer planets count triple.</li>
+<li>Keep it burning through year <span id="last"></span> for a supernova.</li>
+</ol>
+<p>Catching a body where a planet already is merges them. Tap the board to skip a year.</p></details>
+<p class="small" id="seed"></p>
+</main>
+<script>
+{
+/*RULES*/
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+const C=180,RAD=[56,96,134],OUT=163,ORBITS=['Inner','Middle','Outer'],still=matchMedia('(prefers-reduced-motion:reduce)');
+let began=0,s,first,card,orbit,busy=false,skip=false,note='',log;
+const el=(g,tag,at,text)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);if(text!=null)e.textContent=text;g.append(e);return e};
+const polar=(r,spot)=>{const a=(spot*30-90)*Math.PI/180;return[C+r*Math.cos(a),C+r*Math.sin(a)]};
+const at=(o,spot)=>polar(RAD[o],spot);
+const size=m=>8+Math.min(10,Math.sqrt(m)*2.6);
+const years=n=>n<10?n.toFixed(1):Math.round(n);
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const picked=()=>card!=null&&orbit!=null;
+
+// What each choice would do, worked out once a year so the board can show them all together.
+let options=[];
+function look(){options=choices(s).map(c=>{
+  const spot=s.hand[c.card].spot,{planets}=caught(s,c),meets=new Map();
+  for(const l of lineups(planets,s.swollen))if(l.planets.some(p=>p.orbit===c.orbit&&p.spot===spot))
+    for(const p of l.planets)if(p.orbit!==c.orbit)meets.set(p,(meets.get(p)||0)+1);
+  const end=playYear(s,c).state.ending;
+  return{...c,spot,planets,meets,times:[...meets.values()].reduce((a,b)=>a+b,0),merge:!!planetAt(s.planets,c.orbit,spot),fatal:end&&end!=='supernova'?end:null}})}
+const option=(c,o)=>options.find(x=>x.card===c&&x.orbit===o);
+
+function rings(mass,hot){const g=$('rings');g.textContent='';
+  RAD.forEach((r,o)=>{if(s.swollen&&!o)return;
+    el(g,'circle',{cx:C,cy:C,r,fill:'none',stroke:'var(--line)','stroke-dasharray':!o&&s.year>=RULES.turnYear-2&&!s.ending?'3 5':'none'});
+    for(let i=0;i<12;i++){const[x,y]=at(o,i);el(g,'circle',{cx:x,cy:y,r:2.5,fill:'var(--line)'})}});
+  const r=s.ending==='supernova'?172:s.ending?11:s.swollen?68:Math.min(36,14+mass*1.1);
+  const h=$('star');h.textContent='';
+  el(h,'circle',{cx:C,cy:C,r,fill:'var(--fill)',stroke:'var(--ink)','stroke-width':hot?4:1.5});
+  if(!s.ending||s.ending==='supernova')el(h,'text',{x:C,y:C,fill:'var(--ink)','font-size':18},mass)}
+
+function disc(x,y,m,label,o={}){const g=$('bodies');
+  el(g,'circle',{cx:x,cy:y,r:size(m),fill:o.hollow?'var(--bg)':'var(--body)',stroke:'var(--ink)','stroke-width':o.hollow?2.5:1});
+  el(g,'text',{x,y,fill:o.hollow?'var(--ink)':'var(--onbody)','font-size':13},label??m)}
+const worth=p=>p.mass*(s.swollen&&p.orbit===2?RULES.thaw:1);
+function planets(list,t=0,mine){$('bodies').textContent='';
+  for(const p of list){const[x,y]=at(p.orbit,p.spot+RULES.speed[p.orbit]*t);disc(x,y,p.mass,worth(p),{hollow:mine&&p.orbit===mine.orbit&&p.spot===mine.spot})}}
+
+// Put a label beside a planet, on whichever side has the most room.
+let taken=[];
+function label(o,spot,r,text,ink){const[x,y]=at(o,spot),a=(spot*30-90)*Math.PI/180,d=r+9;
+  const spots=[0,90,-90,180,45,-45,135,-135].map(t=>{const b=a+t*Math.PI/180;return[x+d*Math.cos(b)*1.1,y+d*Math.sin(b)]});
+  const room=([u,v])=>Math.min(u-8,352-u,v-4,356-v,...taken.filter(t=>Math.hypot(t[0]-x,t[1]-y)>1).map(t=>Math.hypot(t[0]-u,t[1]-v)-t[2]-8));
+  const best=spots.reduce((p,q)=>room(q)>Math.min(6,room(p))?q:p);
+  taken.push([...best,8]);
+  el($('bodies'),'text',{x:best[0],y:best[1],fill:ink,'font-size':12,stroke:'var(--bg)','stroke-width':4,'paint-order':'stroke'},text)}
+
+// Every open choice, drawn at once. The number is how often a body there lines up in a year.
+function ghosts(){const g=$('bodies');
+  taken=[[C,C,s.swollen?68:36],...s.planets.map(p=>[...at(p.orbit,p.spot),size(p.mass)]),...options.map(x=>[...at(x.orbit,x.spot),12]),...s.hand.map(b=>[...polar(OUT,b.spot),size(b.mass)])];
+  for(const x of options){
+    if(picked()&&x.card===card&&x.orbit===orbit)continue;
+    const dim=card!=null&&x.card!==card,[cx,cy]=at(x.orbit,x.spot),p=planetAt(s.planets,x.orbit,x.spot),r=p?size(p.mass)+5:12;
+    const ink=dim?'var(--line)':'var(--ink)';
+    el(g,'circle',{cx,cy,r,fill:p?'none':'var(--bg)',stroke:ink,'stroke-width':dim?1:1.5,'stroke-dasharray':'3 3'});
+    const text=x.fatal?'✕':'×'+x.times,color=dim?'var(--soft)':'var(--ink)';
+    p?label(x.orbit,x.spot,r,text,color):el(g,'text',{x:cx,y:cy,fill:color,'font-size':12},text)}
+  s.hand.forEach((b,i)=>{const falls=card!=null&&i!==card,[x,y]=polar(OUT,b.spot);
+    if(falls){const[a,c]=polar(OUT-18,b.spot),[d,e]=polar(44,b.spot);el($('links'),'line',{x1:a,y1:c,x2:d,y2:e,stroke:'var(--line)','stroke-width':1.5})}
+    if(!picked()||falls)disc(x,y,b.mass)})}
+
+function links(x){const[a,b]=at(x.orbit,x.spot);
+  for(const[p,n]of x.meets){const[c,d]=at(p.orbit,p.spot);
+    el($('links'),'line',{x1:a,y1:b,x2:c,y2:d,stroke:'var(--ink)','stroke-width':1.5,'stroke-dasharray':'2 4'});
+    label(p.orbit,p.spot,size(p.mass),'×'+n,'var(--ink)')}}
+
+function gauges(mass,fuel,need,now=mass){
+  // A tank is trimmed to two years of the old burn, so this is what "full" means a year later.
+  const full=RULES.tankYears/RULES.burnGrowth,n=Math.max(0,fuel)/need;
+  $('fuelbar').style.width=Math.min(100,100*n/full)+'%';$('oneyear').style.left=100/full+'%';
+  $('fuel').textContent=`Fuel for ${years(n)} years`;
+  const goal=RULES.goalMass,left=RULES.turnYear-s.year+1;
+  $('massbar').style.width=Math.min(100,100*now/goal)+'%';$('massnext').style.width=Math.min(100,100*mass/goal)+'%';
+  $('mass').textContent=s.swollen||mass>=goal?`Star mass ${mass}. Heavy enough`:`Star mass ${mass} of ${goal}`;
+  const short=goal-s.starMass;
+  $('pace').textContent=s.ending||s.swollen||mass>=goal?'':!reach()?'out of reach':left>1?`needs +${(short/left).toFixed(1)} a year until year ${RULES.turnYear}`:`needs +${short} this year`}
+
+function advice(x){
+  const other=s.hand[1-card].mass;
+  if(x.fatal==='starved')return'The star would run out of fuel this year.';
+  if(x.fatal==='tooLight')return`The star would be too light: ${s.starMass+other} of ${RULES.goalMass}.`;
+  if(!x.times)return(x.merge?'Merges. ':'')+'Never lines up with anything yet.';
+  const me=worth(planetAt(x.planets,x.orbit,x.spot)),by=new Map();
+  for(const[p,n]of x.meets)by.set(worth(p),(by.get(worth(p))||0)+n);
+  const often=n=>['','once','twice','three times','four times','five times','six times','seven times','eight times','nine times'][n]||n+' times',an=n=>(n===8||n===11||n===18?'an ':'a ')+n;
+  const met=[...by].sort((a,b)=>b[0]*b[1]-a[0]*a[1]),say=met.slice(0,3).map(([m,n])=>`${an(m)} ${often(n)}`);
+  if(met.length>3)say.push('others');
+  return(x.merge?`Merges into ${an(me)}. It`:`Your ${me}`)+' meets '+(say.length>1?say.slice(0,-1).join(', ')+' and ':'')+say.at(-1)+'.'}
+const doomed=()=>options.length>0&&options.every(x=>x.fatal);
+const reach=()=>s.swollen||s.starMass+Math.max(...s.hand.map(b=>b.mass))+RULES.maxBodyMass*(RULES.turnYear-s.year)>=RULES.goalMass;
+function hint(){
+  if(doomed())return'Nothing can save the star this year.';
+  if(note&&card==null&&!s.swollen&&s.year<RULES.turnYear-2||note&&s.swollen)return note;
+  if(card!=null)return note||'A heavier star gets more light from lineups, but burns more. Now choose an orbit.';
+  if(!reach())return`Mass ${RULES.goalMass} is out of reach now. The star will fade after year ${RULES.turnYear}.`;
+  const left=RULES.turnYear-s.year;
+  return!s.swollen&&left<=2?`${left?`In ${plural(left,'year')}`:'After this year'} the star swells. It swallows the inner orbit, and outer planets count triple.`:'Catch one. The other falls into the star.'}
+
+function draw(){
+  const last=lastYear();
+  $('year').textContent=`Year ${s.year} of ${last}`;$('stage').textContent=RULES.stages[stageOf(s.year)].name+' stage';
+  $('stages').innerHTML=Array.from({length:last},(_,k)=>`<div class="${k+1<s.year?'past':k+1===s.year?'now':''}${k&&stageOf(k+1)!==stageOf(k)?' gap':''}"></div>`).join('');
+  const x=picked()?option(card,orbit):null,mass=s.starMass+(card!=null?s.hand[1-card].mass:0);
+  gauges(mass,s.fuel,burn(s.year,mass),s.starMass);
+  $('links').textContent='';rings(mass,card!=null);
+  planets(x?x.planets:s.planets,0,x);
+  if(!s.ending){ghosts();if(x)links(x)}
+  $('msg').textContent=s.ending?note:x?advice(x):hint();
+  buttons()}
+
+function face(b,title,sub,o={}){b.innerHTML=`<b>${title}</b>${sub?`<span>${sub}</span>`:''}`;
+  if(o.on!=null)b.setAttribute('aria-pressed',o.on);b.setAttribute('aria-disabled',!!o.off)}
+function buttons(){
+  const over=!!s.ending;$('cards').hidden=$('orbits').hidden=over;$('over').hidden=!over;
+  if(over){face($('go'),'New run');return}
+  [...$('cards').children].forEach((b,i)=>face(b,`Catch the ${s.hand[i].mass}`,`the ${s.hand[1-i].mass} feeds the star`,{on:i===card,off:busy}));
+  [...$('orbits').children].forEach((b,o)=>{const x=card==null?null:option(card,o);
+    face(b,ORBITS[o],s.swollen&&!o?'swallowed':!x?'':x.fatal==='starved'?'runs dry':x.fatal?'too light':x.merge?`merge, ×${x.times}`:`×${x.times} a year`,{on:o===orbit,off:busy||!x})});
+  face($('go'),busy?'Skip':picked()?`Catch the ${s.hand[card].mass}, feed the ${s.hand[1-card].mass}`:doomed()?'Let it fade':card==null?'Choose a body':'Choose an orbit','',{off:!busy&&!picked()&&!doomed()})}
+
+function pickCard(i){if(busy||s.ending)return;card=i;note='';if(orbit!=null&&!option(card,orbit))orbit=null;draw()}
+function pickOrbit(o){if(busy||s.ending)return;
+  if(card==null){note='Choose which body to catch first.';return draw()}
+  if(!option(card,o)){note='The star has swallowed this orbit.';orbit=null;return draw()}
+  orbit=o;note='';draw()}
+
+const wait=ms=>new Promise(r=>{const t0=performance.now(),f=()=>skip||performance.now()-t0>=ms?r():setTimeout(f,16);f()});
+const move=(ms,paint)=>skip?Promise.resolve():new Promise(done=>{const t0=performance.now();
+  const f=now=>{const k=skip?1:Math.min(1,Math.max(0,(now-t0)/ms));paint(k);k<1?requestAnimationFrame(f):done()};requestAnimationFrame(f)});
+
+async function go(){
+  if(s.ending)return start();
+  if(busy){if(performance.now()-began>500)skip=true;return}
+  if(!picked()&&doomed()){const x=options.find(x=>x.fatal==='tooLight')||options[0];card=x.card;orbit=x.orbit}
+  if(!picked())return;
+  began=performance.now();
+  const before=s,x=option(card,orbit),fed=s.hand[1-card],{state,events}=playYear(s,{card,orbit});
+  const mass=state.starMass,need=events.burned;
+  busy=true;skip=false;buttons();$('msg').setAttribute('aria-live','off');
+  // The other body falls in.
+  $('links').textContent='';$('msg').textContent=`The ${fed.mass} falls into the star.`;
+  await (still.matches?wait(350):move(450,k=>{planets(x.planets);const[a,b]=polar(OUT*(1-k*k),fed.spot);disc(a,b,fed.mass)}));
+  rings(mass,true);planets(x.planets);$('msg').textContent='The year turns.';
+  // The year turns. Light arrives as it happens, and the burn is spread over the year.
+  let sum=0;
+  const tank=t=>{const f=before.fuel-need*t/12;gauges(mass,Math.max(f,Math.min(f+sum,RULES.tankYears*need)),need)};
+  for(let t=0;t<12&&!skip;t++){
+    const lines=events.lines.filter(l=>l.tick===t);
+    if(lines.length){planets(x.planets,t);
+      for(const l of lines){const[a,b]=at(Math.max(...l.planets.map(p=>p.orbit)),l.spot);el($('links'),'line',{x1:C,y1:C,x2:a,y2:b,stroke:'var(--ink)','stroke-width':5});sum+=l.light}
+      $('msg').textContent=`Light for ${years(sum/need)} years`;tank(t);await wait(240);$('links').textContent=''}
+    if(still.matches){planets(x.planets,t+1);await wait(110)}
+    else await move(150,k=>{planets(x.planets,t+k);tank(t+k)})}
+  log.bigger+=before.hand[card].mass>fed.mass;log.years++;
+  const was=before.year,lost=before.fuel+events.light-need-state.fuel,
+    made=lost>need*.05?`Year ${was} made light for ${years(events.light/need)} years. The tank is full, so some is lost.`:`Year ${was} burned 1 year of fuel and made ${years(events.light/need)}.`;
+  s=state;card=orbit=null;busy=false;note=made;
+  if(s.swollen&&!before.swollen)note=`The star swells.${events.swallowed.length?` ${plural(events.swallowed.length,'inner planet')} lost.`:''} Outer planets now count triple.`;
+  if(s.ending==='starved')note=`White dwarf. Out of fuel in year ${was}, at mass ${mass}. It had ${years(before.fuel/need)} years of fuel, made ${years(events.light/need)} and needed 1.`;
+  if(s.ending==='tooLight')note=`White dwarf. The star had fuel left, but mass ${mass} of ${RULES.goalMass} was too light. You fed it the bigger body ${log.years-log.bigger} of ${log.years} times.`;
+  if(s.ending==='supernova')note=`Supernova, at mass ${mass}. The star lasted all ${was} years.`;
+  look();$('msg').setAttribute('aria-live','polite');draw()}
+
+function start(seed){first=seed??Math.floor(Math.random()*1e6);s=newRun(first);card=orbit=null;note='';log={bigger:0,years:0};
+  $('seed').textContent=`Gray experiment. Start number ${first}.`;look();draw()}
+
+$('board').addEventListener('click',e=>{
+  if(busy){if(performance.now()-began>500)skip=true;return}if(s.ending)return;
+  const r=$('board').getBoundingClientRect(),k=360/Math.min(r.width,r.height),x=(e.clientX-r.left-r.width/2)*k+C,y=(e.clientY-r.top-r.height/2)*k+C;
+  let hit,d=30;
+  for(const o of options){const[a,b]=at(o.orbit,o.spot),q=Math.hypot(a-x,b-y);if(q<d){d=q;hit=o}}
+  s.hand.forEach((b,i)=>{const[a,c]=polar(OUT,b.spot),q=Math.hypot(a-x,c-y);if(q<d){d=q;hit={card:i}}});
+  if(!hit)return;
+  if(hit.orbit==null)return pickCard(hit.card);
+  card=hit.card;pickOrbit(hit.orbit)});
+[...$('cards').children].forEach((b,i)=>b.onclick=()=>pickCard(i));
+[...$('orbits').children].forEach((b,o)=>b.onclick=()=>pickOrbit(o));
+$('go').onclick=go;$('again').onclick=()=>start(first);
+$('goal').textContent=RULES.goalMass;$('rise').textContent=`burns ${Math.round(100*RULES.burnGrowth-100)}% faster each year`;$('turn').textContent=RULES.turnYear;$('last').textContent=lastYear();
+const asked=new URLSearchParams(location.search).get('seed');
+start(asked===null?undefined:Number(asked)||0);
+}
+</script>
+</body>
+</html>

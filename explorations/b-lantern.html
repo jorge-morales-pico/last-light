@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last Light: B, Lantern</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- The night is dark paper and all light is behind it. A fuel is a way of cutting. ?scene=early|late|danger|win|dark|card -->
+<style>
+:root{color-scheme:dark;--bg:#0b0f16;--ink:#f6e7cf;--dim:#b3a998}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg)}
+main{position:relative;max-width:430px;height:100svh;max-height:900px;margin:auto;overflow:hidden;color:var(--ink);font:400 17px/1.35 "Iowan Old Style",ui-serif,"New York",Palatino,Georgia,serif}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#stage{position:absolute;top:26px;left:20px;margin:0;font-size:14px;color:var(--dim)}
+#ui{position:absolute;inset:auto 20px 22px;text-align:center}
+#ui p{margin:0 0 8px}h1{font-size:27px;line-height:1.2;font-weight:400;margin:0 0 4px}
+.row{display:flex;gap:10px;margin-top:10px}.col{flex-direction:column;gap:8px}
+button{flex:1;font:inherit;color:var(--ink);background:rgb(5 8 12/.45);border:2px dotted rgb(246 231 207/.34);border-radius:5px;min-height:50px;padding:5px 6px;cursor:pointer}
+button small{display:block;font-size:13px;color:var(--dim)}
+button.on{color:#2a1608;border-color:transparent;background:radial-gradient(ellipse at 50% 60%,#fff0cf,#f3b765 85%,#c67a38);box-shadow:inset 0 3px 3px -1px rgb(60 20 0/.75),0 0 26px rgb(243 170 90/.3)}button.on small{color:#51300f}
+button:focus-visible{outline:2px solid #fff}
+i[data-f]{display:inline-block;width:26px;height:20px;vertical-align:-4px;margin-right:4px}
+</style>
+</head>
+<body>
+<main id="m"><canvas id="c" role="img" aria-label="Study of the Lantern direction"></canvas><p id="stage"></p><div id="ui"></div></main>
+<script type="module">
+// ---- Shared by all three studies: scene, loops, controls ----
+const $=id=>document.getElementById(id),TAU=Math.PI*2,{sin,cos,hypot,exp,min,max,abs,sqrt,floor,round,atan2,PI}=Math;
+const scene=new URLSearchParams(location.search).get('scene')||'late',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const early=scene==='early',danger=scene==='danger',win=scene==='win',dark=scene==='dark',card=scene==='card';
+const N=early?1:3,K=early?1:.74,level=early?[.78]:danger?[.55,0,.3]:dark?[.3,0,.2]:[.82,.5,.66],health=min(...level),flare=early||dark?-1:2;
+const clouds=(early?[[-78,-178,0,.9],[58,170,0,.6],[122,-66,0,.75]]:[[84,-196,0,.85],[140,-84,1,.6],[-138,-52,2,.9],[-66,-190,2,.45],[22,122,1,.6],[-118,148,0,.7]]).map(([x,y,f,left])=>({x,y,f,left,d:hypot(x,y)}));
+const loops=(early?[[-78,-178,0,6,.3],[58,170,0,5.4,.72]]:[[140,-84,1,5,.66],[-66,-190,2,6,.74],[-118,148,0,5.6,.3],[112,176,-1,6.2,.62]]).map(([X,Y,f,secs,off])=>{
+  const d=hypot(X,Y),ux=X/d,uy=Y/d,n=early?22:17,a=(d+n)/2,c=(d-n)/2,b=sqrt(d*n)*1.1,M=360,P=[];let len=0;
+  for(let i=0;i<=M;i++){const e=i/M*TAU,p=c-a*cos(e),q=b*sin(e),x=p*ux-q*uy,y=p*uy+q*ux;if(i)len+=hypot(x-P[i-1].x,y-P[i-1].y);P.push({x,y,s:len})}
+  P.forEach((p,i)=>{const A=P[(i+M-1)%M],B=P[(i+1)%M],h=hypot(B.x-A.x,B.y-A.y);p.tx=(B.x-A.x)/h;p.ty=(B.y-A.y)/h});
+  return{f,P,len,at(t){const m=((t/secs+off)%1)*TAU;let e=m;for(let i=0;i<5;i++)e-=(e-.55*sin(e)-m)/(1-.55*cos(e));
+      const v=e/TAU*M,i=min(M-1,floor(v)),k=v-i,A=P[i],B=P[i+1];return{x:A.x+(B.x-A.x)*k,y:A.y+(B.y-A.y)*k,s:A.s+(B.s-A.s)*k,tx:A.tx,ty:A.ty,f:e>PI?f:-1}},
+    gap(p,q){return((p.s-q.s)%len+len*1.5)%len-len/2}}}); // distance along the loop, ahead (+) or behind (-) the comet
+const fall=t=>{const p=(t/3.4+.45)%1,d=178-100*p*p,a=.17;return{x:d*cos(a),y:d*sin(a),a,d}}; // the pulled cloud
+const tools=[['Comet',early?'2 flying':'4 flying'],['Stream',early?'later':'1 pouring'],['Pull',early?'later':'falling']];
+const row=(a,on)=>`<div class="row">${a.map((b,i)=>`<button class="${i===on?'on':''}">${b.map?b[0]+`<small>${b[1]}</small>`:b}</button>`).join('')}</div>`;
+$('stage').textContent=early?'Hydrogen stage':win?'Silicon stage':'Oxygen stage';
+$('ui').innerHTML=win?'<h1>You made a supernova</h1><p>It burned for 5:31. Its light goes on without it.</p>'+row(['Same start','New run'],1)
+  :dark?'<h1>The star went dark</h1><p>It went without helium for too long.</p>'+row(['Same start','New run'],1)
+  :card?'<h1>Oxygen stage</h1><p>The star burns faster. Choose one:</p>'+row([['Tailwind','Comets fly 25% faster'],['Bigger comets','Each trip carries 40% more'],['Longer streams','Streams reach 25% farther']],-1).replace('row','row col')
+  :`<p>${early?'<i data-f="0"></i>The star only needs hydrogen, for now.':danger?'<i data-f="1"></i>Out of helium. The star collapses in 3.':'<i data-f="2"></i>Carbon is flaring for 9 more seconds.'}</p>`+row(tools,0)+row(['Pause','1×','2×'],1);
+const c=$('c'),g=c.getContext('2d');let W,H,S,CX,CY,D,glyphs,night;
+function size(){D=min(devicePixelRatio||1,2.5);W=c.clientWidth;H=c.clientHeight;c.width=W*D;c.height=H*D;S=W/390;CX=W/2;CY=H*.375;
+  const o=$('m').getBoundingClientRect();glyphs=[...document.querySelectorAll('i[data-f]')].map(e=>{const r=e.getBoundingClientRect();return{x:r.left-o.left,y:r.top-o.top,w:r.width,h:r.height,f:+e.dataset.f}});night=paper()}
+const sprites={};
+function glow(col,x,y,r,o=1){const s=sprites[col]??=(()=>{const s=document.createElement('canvas');s.width=s.height=128;const q=s.getContext('2d'),G=q.createRadialGradient(64,64,0,64,64,64);
+    [[0,'ff'],[.2,'a0'],[.45,'40'],[.7,'12'],[1,'00']].forEach(([a,h])=>G.addColorStop(a,col+h));q.fillStyle=G;q.fillRect(0,0,128,128);return s})();
+  g.globalCompositeOperation='lighter';g.globalAlpha=min(1,max(0,o));g.drawImage(s,x-r,y-r,2*r,2*r);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
+const ease=v=>1-(1-min(1,max(0,v)))**3;
+
+// ---- Lantern ----
+// Tissue behind each kind of cut: the lip of the paper, the tissue, the light.
+const TISSUE=[['#8a2f2c','#ee6f55','#ffd0b0'],['#84560f','#eeab3c','#fff0bd'],['#12595c','#41b9a8','#d4ffe9']],CREAM='#fff1d6',DEEP='#05070b';
+const SHEETS=['#0b0f16','#0f151e','#151d28','#1b2533','#222e3d'];
+const BAND=early?[[17,48]]:[[14,28],[32,47],[51,68]],STAR=BAND[N-1][1];
+const polar=(n,fn,q=g)=>{q.beginPath();for(let i=0;i<=n;i++){const a=i/n*TAU,r=fn(a);q.lineTo(r*cos(a),r*sin(a))}};
+// The night is stacked sheets, one opened per stage. The innermost edge is how far a stream can reach. Drawn once.
+function paper(){const s=document.createElement('canvas');s.width=c.width;s.height=c.height;const q=s.getContext('2d');q.scale(D,D);q.fillStyle=SHEETS[0];q.fillRect(0,0,W,H);
+  q.save();q.translate(CX,CY);q.scale(S,S);
+  (early?[158]:[305,248,196,150]).forEach((R,i)=>{q.save();polar(140,a=>R*(1+.035*sin(2*a+i*2)+.03*sin(3*a+i*1.3)+.014*sin(7*a-i))*(1+.1*sin(a)**2),q);
+    q.fillStyle=SHEETS[early?3:i+1];q.fill();q.clip();q.shadowColor='#000';q.shadowBlur=22*D;q.shadowOffsetY=7*D;q.strokeStyle='#06090e';q.lineWidth=3;q.stroke();q.stroke();q.restore();
+    q.strokeStyle='rgb(255 226 180/.13)';q.lineWidth=.8;q.stroke()});
+  q.restore();let n=7;const R=()=>(n=n*16807%2147483647)/2147483647;
+  for(let i=0;i<900;i++){const x=R()*W,y=R()*H,a=R()*TAU,l=4+R()*12;q.strokeStyle=`rgb(255 240 215/${(.015+R()*.035).toFixed(3)})`;q.lineWidth=.7;q.beginPath();q.moveTo(x,y);q.quadraticCurveTo(x+cos(a)*l,y+sin(a)*l,x+cos(a+.5)*l*1.7,y+sin(a+.5)*l*1.7);q.stroke()}
+  return s}
+// Three cuts: one soft opening, one scalloped opening, or a fan of slits.
+const edge=(f,r,seed)=>f?a=>r*(.8+.27*abs(sin(3.5*a+seed))):a=>r*(.97+.1*sin(2*a+seed)+.07*sin(3*a-seed*2));
+function slits(r0,r1,n,w,turn=0,len=()=>1){g.beginPath();for(let i=0;i<n;i++){const a=i/n*TAU+turn,x=cos(a),y=sin(a),b=r0+(r1-r0)*len(i),m=(r0+b)/2;
+  g.moveTo(r0*x,r0*y);g.quadraticCurveTo(m*x-2*w*y,m*y+2*w*x,b*x,b*y);g.quadraticCurveTo(m*x+2*w*y,m*y-2*w*x,r0*x,r0*y)}}
+function cut(col,path,drop=1.3){path();g.fillStyle=DEEP;g.fill();g.save();g.translate(0,drop);path();g.fillStyle=col;g.fill();g.restore()} // the sliver left dark on top is the paper's shadow
+function hole(f,x,y,r,seed,o=1,full=0){const T=TISSUE[f];if(o>.05)glow(T[1],x,y,r*3.1,.55*o);
+  g.save();g.translate(x,y);
+  if(full){g.globalAlpha=.3;g.strokeStyle=CREAM;g.lineWidth=.8;g.setLineDash([1,3]);polar(60,()=>full*1.06);g.stroke();g.setLineDash([])}
+  g.globalAlpha=o;
+  if(f===2){const w=r*.105;cut(T[1],()=>slits(r*.3,r*1.12,12,w,seed));slits(r*.38,r*.98,12,w*.5,seed);g.fillStyle=T[2];g.fill()}
+  else[[1,0],[.76,1],[.5,2]].forEach(([k,j])=>cut(T[j],()=>polar(f?84:40,edge(f,r*k,seed+j*.25)),r>9?1.3:.6));
+  g.restore()}
+
+function star(w,out){const hum=sqrt(health)*out;
+  glow('#ffb269',0,0,early?250:235,.1+.5*hum);if(flare>=0)glow(TISSUE[flare][1],0,0,150+6*sin(w*6),.42);
+  cut('#0a0e14',()=>polar(90,a=>STAR+6+1.5*sin(3*a)+sin(7*a)),2);
+  for(let f=N-1;f>=0;f--){const[r0,r1]=BAND[f],T=TISSUE[f],L=level[f]*out,hot=flare===f,open=k=>r0+(r1-r0)*L*k;
+    g.fillStyle='#080b11';polar(60,()=>r1+1);g.fill(); // the shutter, closed
+    if(L>.01){
+      if(f===2){const n=34,len=hot?i=>1.12+.4*sin(i*5.1+w*9)*sin(i*2.3-w*6.1):()=>1;
+        g.fillStyle=T[0];polar(60,()=>open(1)*.99);g.globalAlpha=.55;g.fill();g.globalAlpha=1;cut(T[1],()=>slits(r0-2,open(1),n,2.3,0,len),1);slits(r0-2,open(.85),n,1.2,0,len);g.fillStyle=T[2];g.fill()}
+      else[[1,0],[.74,1],[.42,2]].forEach(([k,j])=>cut(T[j],()=>polar(f?160:80,f?a=>open(k)-1.8+3.4*abs(sin(7*a+j*.2)):a=>open(k)+(early?2.6:1.5)*sin(5*a+w*.25+j*.5)),1))}
+    g.fillStyle='#202938';polar(60,()=>r0);g.fill();g.strokeStyle=L>.01?T[2]:'#fff';g.lineWidth=L>.01?.8:1.8;g.globalAlpha=L>.01?.8*out:dark?.1:.35+.6*abs(sin(w*4));polar(60,()=>r0+(L>.01?0:1));g.stroke();g.globalAlpha=1}
+  if(flare>=0)for(let i=0;i<16;i++){const p=(w*.45+i*.618)%1,a=i*2.4+.3*sin(w+i),r=STAR+4+52*p;g.save();g.rotate(a);g.translate(r,0);g.globalAlpha=(1-p)*.9;g.fillStyle=TISSUE[flare][2];g.beginPath();g.ellipse(0,0,4*(1-p)+1,1.1,0,0,TAU);g.fill();g.restore()}
+  const h=dark?1+6*out:(early?5:4)+(early?10:8)*hum*(danger?.7+.3*sin(w*12)*sin(w*5):1);
+  glow(CREAM,0,0,h*4,.3+.6*hum);cut(CREAM,()=>polar(40,edge(0,h,w*.2)),.8)}
+
+function board(t,w,out){
+  glow('#ffb269',0,0,320,.16*sqrt(health)*out);
+  // Loops are pinpricks. The comet itself is never seen, only the holes it lights from behind.
+  const pr=loops.map(l=>l.pr??=(()=>{let n=0;return l.P.filter(p=>p.s>=n&&hypot(p.x,p.y)>STAR+9&&(n=p.s+7.5))})());
+  loops.forEach((l,i)=>{const dry=l.f<0,q=l.at(t);
+    if(dry||dark){g.fillStyle=DEEP;g.strokeStyle=CREAM;g.lineWidth=.8;g.globalAlpha=.55;for(const p of pr[i]){g.beginPath();g.arc(p.x,p.y,2,0,TAU);g.fill();g.stroke()}g.globalAlpha=1}
+    else{g.fillStyle=CREAM;g.globalAlpha=.42;g.beginPath();for(const p of pr[i]){g.moveTo(p.x+1.2,p.y);g.arc(p.x,p.y,1.2,0,TAU)}g.fill();g.globalAlpha=1}
+    l.q=q;if(dark)return;
+    const col=q.f<0?CREAM:TISSUE[q.f][2];if(!dry)glow(q.f<0?'#ffcf94':TISSUE[q.f][1],q.x,q.y,34*K+8,.8);
+    g.fillStyle=col;for(const p of pr[i]){const d=l.gap(p,q),e=d>5?0:exp(-((d/(dry?14:62))**2));if(e>.04){g.globalAlpha=min(1,e*1.3);g.beginPath();g.arc(p.x,p.y,1.2+(dry?.4:2.1)*e,0,TAU);g.fill()}}g.globalAlpha=1});
+  for(const o of clouds){const v=.42+.58*sqrt(o.left);hole(o.f,o.x,o.y,27*K*(.3+.7*out)*v,o.x+w*.08,dark?.1+.9*out:1,27*K)}
+  if(!early&&!dark){
+    const o=clouds[4],a=atan2(o.y,o.x),r0=STAR+1,r1=o.d-11; // the stream: a slit from cloud to star, its scallops running inward
+    g.save();g.rotate(a);[[1.7,0],[1.1,1],[.5,2]].forEach(([k,j])=>{g.beginPath();for(const s of[1,-1])for(let i=0;i<=44;i++){const u=s>0?i/44:1-i/44;g.lineTo(r0+(r1-r0)*u,s*k*(1.7+2.6*abs(sin(u*(r1-r0)/13*PI+w*5))))}g.fillStyle=TISSUE[1][j];g.fill()});g.restore();
+    const m=fall(t); // the pull: the hole itself slides, and the paper tears behind it
+    g.save();g.translate(m.x,m.y);g.rotate(m.a);const G=g.createLinearGradient(0,0,74,0);G.addColorStop(0,TISSUE[0][1]);G.addColorStop(1,TISSUE[0][0]+'00');g.fillStyle=G;g.beginPath();g.moveTo(0,-15);
+    for(let i=1;i<=7;i++)g.lineTo(i*10.5,-15*(1-i/7)+(i%2?2.4:-1.6));for(let i=7;i>=1;i--)g.lineTo(i*10.5-4,15*(1-i/7)+(i%2?1.6:-2.4));g.lineTo(0,15);g.fill();g.restore();hole(0,m.x,m.y,19,w)}
+  star(w,out);
+  if(!dark)for(const l of loops){const q=l.q;if(l.f<0)continue;if(q.f<0){g.fillStyle=CREAM;g.beginPath();g.arc(q.x,q.y,3.6,0,TAU);g.fill()}else hole(q.f,q.x,q.y,early?10:8,w)}}
+
+// The night burns through. It is the only time the screen is bright.
+function nova(age,w){const e=ease(age/3.6),R=305*e+8,rag=(k,s)=>a=>R*k*(1+.05*sin(3*a+1+s)+.035*sin(7*a+2-s)+.016*sin(13*a+w*.5)+.009*sin(31*a+s));
+  glow('#ff8a3c',0,0,R*1.5,.6);
+  polar(220,rag(1.045,0));g.fillStyle='#120805';g.fill();polar(220,rag(1.012,0));g.fillStyle='#ff6a26';g.globalAlpha=.8+.2*sin(w*3);g.fill();g.globalAlpha=1;
+  [[1,'#12595c'],[.9,'#2f9c93'],[.79,'#a9d6b0'],[.69,'#eeab3c'],[.58,'#ffcb6b'],[.47,'#ff9c74'],[.36,'#ffd0ac'],[.25,'#fff1d6']].forEach(([k,col],j)=>{
+    const f=j<3?2:j<5?1:0,r=R*k,z=1+.008*sin(w*1.2-j*.6);cut(col,j?()=>polar(f===2?288:200,f===2?a=>r*z*(1+.022*((a/TAU*72%1)<.5?1:-1)):f?a=>r*z*(.97+.05*abs(sin(9*a+j))):a=>r*z*(1+.035*sin(5*a+w*.2+j))):()=>polar(220,rag(1,0)),3*e)});
+  glow('#ffffff',0,0,R*.75,.95);glow('#ffe2b0',0,0,R*1.15,.4);
+  for(let i=0;i<26;i++){const p=(w*.16+i*.618)%1,a=i*2.4+.4*sin(w*.5+i),r=R*(.95+.5*p);g.globalAlpha=(1-p)*e;g.fillStyle=i%3?'#ffb066':'#fff1d6';g.beginPath();g.arc(r*cos(a),r*sin(a)-30*p,1+1.6*(1-p),0,TAU);g.fill()}g.globalAlpha=1}
+
+let t0;
+function frame(ms){t0??=ms;const age=(ms-t0)/1000,t=age+5,w=calm?3.1:t,fade=calm?9:age;
+  g.setTransform(1,0,0,1,0,0);g.drawImage(night,0,0);g.setTransform(D,0,0,D,0,0);
+  g.save();g.translate(CX,CY);g.scale(S,S);win?nova(fade,w):board(t,w,dark?1-ease(fade/3):1);g.restore();
+  for(const r of glyphs)hole(r.f,r.x+r.w/2,r.y+r.h/2,9,0);
+  const on=early?.2:win?5:3.4,n=12,u=(W-40)/(5*n+4); // the run: sixty pinpricks
+  for(let i=0;i<5;i++)for(let j=0;j<n;j++){const lit=i+j/n<on;g.fillStyle=lit?'#ffd9a0':DEEP;g.beginPath();g.arc(20+(i*(n+1)+j+.5)*u,16,lit?1.8:1.5,0,TAU);g.fill();if(!lit){g.strokeStyle='rgb(246 231 207/.25)';g.lineWidth=.7;g.stroke()}}
+  requestAnimationFrame(frame)}
+size();addEventListener('resize',size);requestAnimationFrame(frame);
+</script>
+</body>
+</html>

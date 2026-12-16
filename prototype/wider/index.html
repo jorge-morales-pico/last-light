@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last Light: wider</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f4,#161616);--ink:light-dark(#1c1c1c,#ececec);--soft:light-dark(#5c5c5c,#a6a6a6);--line:light-dark(#8a8a8a,#757575);--fill:light-dark(#dcdcdc,#303030)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,sans-serif;overscroll-behavior:none}
+main{position:relative;max-width:430px;height:100svh;max-height:860px;margin:0 auto;padding:10px 14px 12px;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:48px;padding:6px 10px;cursor:pointer;touch-action:manipulation}
+button b,button span{display:block}button span{font-size:13px;color:var(--soft)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--soft);outline-offset:2px}
+#stages{display:flex;gap:4px}
+#stages div{height:8px;background:var(--fill);border-radius:3px;overflow:hidden}
+#stages i{display:block;height:100%;width:0;background:var(--ink)}
+#stage{margin:4px 0 0;font-size:14px;color:var(--soft)}
+#wrap{flex:1;min-height:0;position:relative}
+svg{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+svg text{text-anchor:middle;dominant-baseline:central;font-weight:700;fill:var(--ink)}
+#msg{min-height:44px;margin:4px 0;text-align:center;display:flex;align-items:center;justify-content:center}
+#tools{margin-bottom:8px}
+#tools button{position:relative;overflow:hidden}#tools button[aria-pressed=true] span{color:var(--bg)}
+.row{display:flex;gap:8px}.row>*{flex:1}.row>.wide{flex:2}
+#card{position:absolute;inset:auto 14px 12px;background:var(--bg);border:2px solid var(--ink);border-radius:12px;padding:12px}
+#picks{flex-direction:column;gap:6px}#picks button{text-align:left;flex:none}#picks button em{display:block;font-style:normal;font-size:13px;font-weight:600}
+#build{margin:0 0 8px!important;font-size:13px;color:var(--soft)}#build:empty{display:none}
+#card h2{font-size:18px;margin:0 0 2px}#card p{margin:0 0 10px}
+@keyframes beat{50%{opacity:.35}}.beat{animation:beat 1s infinite}
+@media (prefers-reduced-motion:reduce){.beat{animation:none}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<div id="stages" aria-hidden="true"></div>
+<p id="stage"></p>
+<div id="wrap">
+<svg id="board" viewBox="-180 -226 360 452" role="img" aria-label="The star, the gas clouds around it, and the loops your comets fly. Drag out from the star to draw a loop."></svg>
+</div>
+<p id="msg" aria-live="polite"></p>
+<div id="tools" class="row"><button type="button"></button><button type="button"></button><button type="button"></button></div>
+<div class="row"><button type="button" id="pause" class="wide"></button><button type="button" id="x1">1×</button><button type="button" id="x2">2×</button></div>
+<div id="card" hidden><h2 id="title"></h2><p id="text"></p><p id="build"></p><div id="picks" class="row"></div></div>
+</main>
+<script>
+{
+// "Wider": the vehicles experiment, with a sky that widens and upgrades that combine. It has with different rules. Not the contract; that is still
+// docs/game-design.md and reference/rules.mjs.
+// A comet flies a loop and scoops a little from every cloud it passes. A stream pours one
+// nearby cloud straight in. A pull drops a whole cloud in at once, then rests.
+// Let a layer of the star stay empty and it collapses.
+// Positions are measured from the star, in board units. The state is changed in place.
+
+const RULES = {
+  difficulty: 1, // the one dial: every fuel burns this many times as fast
+  tick: 1 / 30, // seconds per step, so the same seed and moves always give the same run
+  halfWidth: 168, // the board at the start, measured from the star
+  halfHeight: 214,
+  nearest: 22, // how close a comet passes to the star's center
+  minReach: 85,
+  pace: 0.0085, // lap time = pace * (loop size) ^ 1.5, as real orbits do
+  cloudSize: 17,
+  cloudGas: 14,
+  firstGas: 5, // the first clouds run dry early, to teach moving a loop
+  cloudGap: 52, // clouds keep this far apart
+  cloudsEach: 2, // the sky aims for this many clouds of each fuel in use
+  cloudEvery: 3, // seconds between new clouds
+  layer: 10, // gas a full layer holds
+  start: 8,
+  grace: 8, // seconds a layer can stay empty before the star collapses. Won back at the same rate
+  comets: 2,
+  widen: 8, // seconds the view takes to widen
+  swell: 0.6, // how much of the widening the star and clouds keep up with
+  stream: { reach: 150, flow: 0.65, speed: 130 }, // reach from the star, gas a second, how fast it extends
+  pull: { speed: 45, rest: 16 }, // how fast a cloud falls, seconds of rest after it lands
+  brings: [null, "stream", "pull", "comet", "comet"], // the vehicle each stage adds
+  haul: 1, // gas taken from each cloud on each pass
+  fuels: 3,
+  // view: how wide the sky is. from: how close to the star new clouds can appear.
+  stages: [
+    { name: "Hydrogen", seconds: 50, fuels: 1, burn: 0.2, view: 1, from: 92 },
+    { name: "Helium", seconds: 70, fuels: 2, burn: 0.22, view: 1.2, from: 112 },
+    { name: "Carbon", seconds: 75, fuels: 3, burn: 0.29, view: 1.45, from: 135 },
+    { name: "Oxygen", seconds: 70, fuels: 3, burn: 0.43, view: 1.7, from: 158 },
+    { name: "Silicon", seconds: 65, fuels: 3, burn: 0.58, view: 1.95, from: 180 },
+  ],
+  flare: { from: 1, every: 34, oftenEvery: 12, times: 2.2, warn: 8, lasts: 14 },
+  shock: 8, // seconds streams run faster after a pull lands
+};
+
+// once: can only be taken one time. needs: only offered once you own that vehicle.
+// pairs: upgrades that make each other stronger.
+const GIFTS = {
+  comet: { name: "Another comet", text: "Steady. Loops through many clouds" },
+  stream: { name: "Another stream", text: "Fast. Pours one nearby cloud", needs: "stream" },
+  pull: { name: "Another pull", text: "Drops a whole cloud in at once", needs: "pull" },
+
+  haul: { name: "Bigger comets", text: "Comets scoop more from each cloud", once: true, pairs: ["mixed", "riders"] },
+  swift: { name: "Faster comets", text: "Comets finish laps sooner", once: true, pairs: ["haul", "mixed"] },
+  mixed: { name: "Mixed cargo", text: "Comets that visit 2 or more clouds in a lap deliver extra", once: true, pairs: ["haul", "swift"] },
+  reach: { name: "Longer streams", text: "Streams reach farther", once: true, needs: "stream", pairs: ["tailwind", "shock"] },
+  tailwind: { name: "Tailwind", text: "Comets fly faster for each stream that's pouring", once: true, needs: "stream", pairs: ["reach", "haul"] },
+  rest: { name: "Restless pulls", text: "Pulls are ready again sooner", once: true, needs: "pull", pairs: ["shock", "overflow"] },
+  shock: { name: "Shock wave", text: "When a pull lands, streams pour much faster for 8 seconds", once: true, needs: "pull", pairs: ["rest", "reach"] },
+  deep: { name: "Bigger reserves", text: "Every ring holds 50% more fuel", once: true, pairs: ["harvest"] },
+  overflow: { name: "Overflow", text: "Fuel that doesn't fit spills into your emptiest ring", once: true, pairs: ["rest", "harvest"] },
+  riders: { name: "Flare riders", text: "Comets fly much faster during flares", once: true, flares: true, pairs: ["often", "harvest"] },
+  often: { name: "Stormy star", text: "Flares come much more often", once: true, flares: true, pairs: ["riders", "harvest"] },
+  harvest: { name: "Flare harvest", text: "A flaring ring gets extra from everything you bring it", once: true, flares: true, pairs: ["often", "riders", "overflow"] },
+  gasp: { name: "Last gasp", text: "While any ring is empty, everything works twice as fast", once: true, pairs: [] },
+};
+
+// [what an upgrade adds alone, what each partner you own adds on top]. 0.5 means half as much again.
+const POWER = {
+  haul: [0.3, 0.3], swift: [0.15, 0.2], mixed: [0.25, 0.25],
+  reach: [0.4, 0.15], tailwind: [0.2, 0.15], shock: [1, 0.75],
+  rest: [0.4, 0.4], riders: [1, 0.4], harvest: [0.5, 0.5],
+};
+
+// Small seeded generator, so the same seed always gives the same run.
+function random(s) {
+  const n = (s.seed = (s.seed + 0x6d2b79f5) | 0);
+  let t = Math.imul(n ^ (n >>> 15), 1 | n);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+/** How big the star and clouds are drawn, next to the start. They grow slower than the sky. */
+const sizeAt = (view, R = RULES) => view ** R.swell;
+
+/** The loop whose far end is at (x, y), kept on the board. The star sits at one focus. */
+function loopTo(x, y, view = 1, R = RULES) {
+  let far = Math.hypot(x, y) || 1;
+  const ux = x / far, uy = y / far;
+  far = Math.min(Math.max(far, R.minReach * sizeAt(view, R)),
+    (R.halfWidth * view) / Math.max(Math.abs(ux), 1e-6),
+    (R.halfHeight * view) / Math.max(Math.abs(uy), 1e-6));
+  const size = (far + R.nearest) / 2;
+  return { x: ux * far, y: uy * far, far, size, e: (far - R.nearest) / (far + R.nearest), ux, uy };
+}
+
+/** Where a comet is at a share of its lap. 0 is at the star, 0.5 at the far end. */
+function along(loop, lap) {
+  const M = (lap % 1) * 2 * Math.PI;
+  let E = M + loop.e * Math.sin(M);
+  for (let i = 0; i < 6; i++) E -= (E - loop.e * Math.sin(E) - M) / (1 - loop.e * Math.cos(E));
+  const near = loop.size * (Math.cos(E) - loop.e);
+  const side = loop.size * Math.sqrt(1 - loop.e ** 2) * Math.sin(E);
+  return [-loop.ux * near - loop.uy * side, -loop.uy * near + loop.ux * side];
+}
+
+/** Points along a loop, evenly spread around its curve. */
+const outline = (loop, n = 64) => Array.from({ length: n }, (_, i) => {
+  const E = (i / n) * 2 * Math.PI;
+  const near = loop.size * (Math.cos(E) - loop.e);
+  const side = loop.size * Math.sqrt(1 - loop.e ** 2) * Math.sin(E);
+  return [-loop.ux * near - loop.uy * side, -loop.uy * near + loop.ux * side];
+});
+
+/** The clouds a loop passes through. */
+function crosses(loop, clouds, view = 1, R = RULES) {
+  const points = outline(loop);
+  return clouds.filter((c) => points.some(([x, y]) => Math.hypot(x - c.x, y - c.y) < R.cloudSize * sizeAt(view, R)));
+}
+
+const stageOf = (s, R = RULES) => R.stages[s.stage];
+const has = (s, gift) => s.gifts.includes(gift);
+/** How many upgrades you own that work with this one. */
+const partners = (s, gift) =>
+  s.gifts.filter((g) => g !== gift && (GIFTS[gift].pairs?.includes(g) || GIFTS[g].pairs?.includes(gift))).length;
+/** What an upgrade adds right now, in percent, for those where a number helps. */
+const strength = (s, gift) =>
+  POWER[gift] ? Math.round(100 * (POWER[gift][0] + POWER[gift][1] * partners(s, gift))) : null;
+/** An upgrade's bonus: its own share, plus more for each partner. 0 if you don't own it. */
+const bonus = (s, gift) => (has(s, gift) ? POWER[gift][0] + POWER[gift][1] * partners(s, gift) : 0);
+const flaring = (s) => !!s.flare && s.flare.wait <= 0;
+const reachOf = (s, R = RULES) =>
+  R.stream.reach * sizeAt(s.view, R) * (1 + bonus(s, "reach"));
+
+// Everything that speeds a vehicle up, multiplied together.
+const gasping = (s) => (has(s, "gasp") && s.layers.some((v, f) => f < stageOf(s).fuels && v <= 0) ? 2 : 1);
+const cometSpeed = (s) => gasping(s) *
+  (1 + bonus(s, "swift")) *
+  (flaring(s) ? 1 + bonus(s, "riders") : 1) *
+  (1 + bonus(s, "tailwind") * s.streams.filter((v) => v.pouring).length);
+const haulOf = (s, R = RULES) => R.haul * (1 + bonus(s, "haul"));
+const streamFlow = (s, R = RULES) => R.stream.flow * gasping(s) * (s.shock > 0 ? 1 + bonus(s, "shock") : 1);
+
+// A bigger star pulls harder, so laps of the same size get shorter.
+const lapTime = (s, loop, R = RULES) =>
+  (R.pace * loop.size ** 1.5) / sizeAt(s.view, R) / cometSpeed(s);
+
+/** How fast one fuel burns right now, in gas per second. */
+const burnOf = (s, fuel, R = RULES) =>
+  fuel >= stageOf(s, R).fuels ? 0
+    : R.difficulty * stageOf(s, R).burn * (s.flare?.fuel === fuel && s.flare.wait <= 0 ? R.flare.times : 1);
+
+function addCloud(s, fuel, R) {
+  for (let i = 0; i < 60; i++) {
+    const { view, from } = stageOf(s, R), size = sizeAt(view, R);
+    const x = (random(s) * 2 - 1) * (R.halfWidth * view - R.cloudSize * size);
+    const y = (random(s) * 2 - 1) * (R.halfHeight * view - R.cloudSize * size);
+    if (Math.hypot(x, y) < from) continue;
+    if (s.clouds.some((c) => Math.hypot(c.x - x, c.y - y) < R.cloudGap * size)) continue;
+    const gas = R.cloudGas * Math.sqrt(view); // farther clouds are richer
+    s.clouds.push({ id: s.nextId++, x, y, fuel, gas, full: gas });
+    return;
+  }
+}
+
+function newRun(seed = 1, R = RULES) {
+  const s = {
+    seed, time: 0, stage: 0, stageTime: 0, nextId: 1,
+    layers: Array.from({ length: R.fuels }, () => R.start),
+    empty: Array(R.fuels).fill(0), // how close each layer is to collapse, in seconds
+    layer: R.layer, view: 1, shock: 0,
+    clouds: [], cloudWait: R.cloudEvery, streams: [], pulls: [],
+    comets: Array.from({ length: R.comets }, newComet),
+    flare: null, flareIn: R.flare.every * 0.6, halfway: false, offer: null, gifts: [], ending: null, lost: null,
+  };
+  for (let i = 0; i < R.cloudsEach; i++) addCloud(s, 0, R);
+  for (const c of s.clouds) c.gas = R.firstGas;
+  return s;
+}
+
+const newComet = () => ({ loop: null, lap: 0, cargo: [], seen: [] });
+
+/** Send a comet around a new loop, or bring it home with null. It starts again from the star. */
+function setLoop(s, comet, loop) {
+  Object.assign(s.comets[comet], { loop, lap: 0, cargo: [], seen: [] });
+}
+
+/** How far a cloud is from the star. */
+const away = (cloud) => Math.hypot(cloud.x, cloud.y);
+
+/** Pour a cloud into the star. A free stream goes first, or else the one with least left to pour. */
+function pour(s, cloud, R = RULES) {
+  if (!s.streams.length || away(cloud) > reachOf(s, R)) return false;
+  if (s.streams.some((v) => v.cloud === cloud.id)) return false;
+  const left = (v) => s.clouds.find((c) => c.id === v.cloud)?.gas ?? -1;
+  const v = [...s.streams].sort((a, b) => left(a) - left(b))[0];
+  Object.assign(v, { cloud: cloud.id, length: 0, pouring: false });
+  return true;
+}
+
+/** Drop a whole cloud into the star. Nothing else can use it once it falls. */
+function pull(s, cloud) {
+  const v = s.pulls.find((p) => !p.cloud && p.rest <= 0);
+  if (!v) return false;
+  v.cloud = cloud;
+  s.clouds = s.clouds.filter((c) => c !== cloud);
+  return true;
+}
+
+function addVehicle(s, kind) {
+  if (kind === "comet") s.comets.push(newComet());
+  if (kind === "stream") s.streams.push({ cloud: null, length: 0, pouring: false });
+  if (kind === "pull") s.pulls.push({ cloud: null, rest: 0 });
+}
+
+function take(s, gift, R = RULES) {
+  if (!s.offer?.includes(gift)) throw new Error("Not on offer.");
+  addVehicle(s, gift);
+  if (gift === "deep") {
+    s.layers = s.layers.map((v) => v + s.layer / 2); // the new room comes filled
+    s.layer *= 1.5;
+  }
+  s.gifts.push(gift);
+  s.offer = null;
+}
+
+/** Adds gas to a layer. Returns how much didn't fit anywhere. */
+function feed(s, fuel, gas, R) {
+  if (flaring(s) && s.flare.fuel === fuel) gas *= 1 + bonus(s, "harvest");
+  const fill = (f) => {
+    const got = Math.min(s.layer - s.layers[f], gas);
+    s.layers[f] += got;
+    gas -= got;
+  };
+  fill(fuel);
+  if (gas > 0 && has(s, "overflow")) {
+    const used = [...Array(stageOf(s, R).fuels).keys()];
+    fill(used.reduce((a, b) => (s.layers[b] < s.layers[a] ? b : a)));
+  }
+  return gas;
+}
+
+/** Offers one vehicle and two upgrades. */
+function offer(s) {
+  const owned = { stream: s.streams.length, pull: s.pulls.length };
+  const open = Object.keys(GIFTS).filter((g) => {
+    const { once, needs, flares } = GIFTS[g];
+    return !(once && has(s, g)) && (!needs || owned[needs]) && !(flares && s.stage < RULES.flare.from);
+  });
+  const pick = (list) => list.splice(Math.floor(random(s) * list.length), 1)[0];
+  const upgrades = open.filter((g) => GIFTS[g].once);
+  s.offer = [pick(open.filter((g) => !GIFTS[g].once)), pick(upgrades), pick(upgrades)].filter(Boolean);
+}
+
+/** One small step of time. Returns what happened, for drawing and sound. */
+function step(s, R = RULES) {
+  const events = [];
+  if (s.ending || s.offer) return events;
+  const dt = R.tick;
+  s.time += dt;
+  s.stageTime += dt;
+  s.shock = Math.max(0, s.shock - dt);
+  const was = R.stages[Math.max(0, s.stage - 1)].view, size = sizeAt(s.view, R);
+  s.view = was + (stageOf(s, R).view - was) * Math.min(1, s.stageTime / R.widen);
+
+  // Comets fly, scoop and deliver.
+  const scoop = haulOf(s, R);
+  for (const c of s.comets) {
+    if (!c.loop) continue;
+    c.lap += dt / lapTime(s, c.loop, R);
+    if (c.lap >= 1) {
+      c.lap -= 1;
+      const more = c.cargo.length > 1 ? 1 + bonus(s, "mixed") : 1;
+      for (const { fuel, gas } of c.cargo) feed(s, fuel, gas * more, R);
+      if (c.cargo.length) events.push({ type: "deliver", cargo: c.cargo });
+      c.cargo = [];
+      c.seen = [];
+    }
+    const [x, y] = along(c.loop, c.lap);
+    for (const cloud of s.clouds) {
+      if (c.seen.includes(cloud.id) || Math.hypot(x - cloud.x, y - cloud.y) >= R.cloudSize * size) continue;
+      c.seen.push(cloud.id);
+      const got = Math.min(scoop, cloud.gas);
+      cloud.gas -= got;
+      c.cargo.push({ fuel: cloud.fuel, gas: got });
+    }
+  }
+
+  // Streams reach out, then pour until their cloud is gone.
+  const flow = streamFlow(s, R);
+  for (const v of s.streams) {
+    v.pouring = false;
+    const cloud = s.clouds.find((c) => c.id === v.cloud && c.gas > 0);
+    if (!cloud) {
+      v.cloud = null;
+      continue;
+    }
+    v.length = Math.min(away(cloud), v.length + R.stream.speed * size * dt);
+    if (v.length < away(cloud)) continue;
+    v.pouring = true;
+    const got = Math.min(cloud.gas, flow * dt);
+    cloud.gas -= got;
+    feed(s, cloud.fuel, got, R);
+  }
+  s.clouds = s.clouds.filter((c) => c.gas > 0.01);
+
+  // Pulled clouds fall straight in. What doesn't fit is lost.
+  for (const v of s.pulls) {
+    if (!v.cloud) {
+      v.rest = Math.max(0, v.rest - dt);
+      continue;
+    }
+    const d = away(v.cloud), next = Math.max(0, d - R.pull.speed * size * gasping(s) * dt);
+    v.cloud.x *= next / d;
+    v.cloud.y *= next / d;
+    if (next > 30 * size) continue;
+    const lost = feed(s, v.cloud.fuel, v.cloud.gas, R);
+    if (has(s, "shock")) s.shock = R.shock;
+    events.push({ type: "land", fuel: v.cloud.fuel, lost });
+    v.cloud = null;
+    v.rest = R.pull.rest / (1 + bonus(s, "rest"));
+  }
+
+  // New clouds drift in, of whichever fuel is scarcest.
+  s.cloudWait -= dt;
+  if (s.cloudWait <= 0) {
+    s.cloudWait = R.cloudEvery;
+    const count = (fuel) => s.clouds.filter((c) => c.fuel === fuel).length;
+    const fuel = [...Array(stageOf(s, R).fuels).keys()].sort((a, b) => count(a) - count(b))[0];
+    if (count(fuel) < R.cloudsEach) addCloud(s, fuel, R);
+  }
+
+  // A flare makes one layer burn much faster for a while. It's always announced first.
+  if (!s.flare && s.stage >= R.flare.from && (s.flareIn -= dt) <= 0) {
+    s.flareIn = (has(s, "often") ? R.flare.oftenEvery : R.flare.every) * (0.8 + 0.4 * random(s));
+    s.flare = {
+      fuel: Math.floor(random(s) * stageOf(s, R).fuels), wait: R.flare.warn, left: R.flare.lasts,
+    };
+    events.push({ type: "flare" });
+  }
+  if (s.flare) {
+    if (s.flare.wait > 0) s.flare.wait -= dt;
+    else if ((s.flare.left -= dt) <= 0) s.flare = null;
+  }
+
+  // The star burns every layer in use.
+  for (let fuel = 0; fuel < stageOf(s, R).fuels; fuel++) {
+    s.layers[fuel] = Math.max(0, s.layers[fuel] - burnOf(s, fuel, R) * dt);
+    s.empty[fuel] = Math.max(0, s.empty[fuel] + (s.layers[fuel] > 0 ? -dt : dt));
+    if (s.empty[fuel] >= R.grace) {
+      s.ending = "collapse";
+      s.lost = fuel;
+      return events;
+    }
+  }
+
+  // Halfway through a stage, choose an upgrade.
+  if (!s.halfway && s.stageTime >= stageOf(s, R).seconds / 2) {
+    s.halfway = true;
+    offer(s);
+    events.push({ type: "halfway" });
+    return events;
+  }
+
+  // The next stage brings a vehicle, a wider sky, another choice, and often a new fuel.
+  if (s.stageTime >= stageOf(s, R).seconds) {
+    if (s.stage === R.stages.length - 1) {
+      s.ending = "supernova";
+      return events;
+    }
+    s.stage += 1;
+    s.stageTime = 0;
+    s.halfway = false;
+    const count = (fuel) => s.clouds.filter((c) => c.fuel === fuel).length;
+    for (let fuel = 0; fuel < stageOf(s, R).fuels; fuel++) if (!count(fuel)) addCloud(s, fuel, R);
+    addVehicle(s, R.brings[s.stage]);
+    offer(s);
+    events.push({ type: "stage" });
+  }
+  return events;
+}
+
+const $=id=>document.getElementById(id),R=RULES,FUEL=['hydrogen','helium','carbon'],ICON=['●','▲','■'],RING=[23,36,49],STAR=59;
+let s,first,tool='comet',tip='',tipAt=-9,speed=1,paused=false,begun=false,drag=null,acc=0,last=0,puffs=[],said='';
+
+const shape=(fuel,x,y,r,at='')=>fuel===0?`<circle cx="${x}" cy="${y}" r="${r}" ${at}/>`
+  :fuel===1?`<path d="M${x} ${y-r*1.15}L${x+r*1.1} ${y+r*.8}H${x-r*1.1}Z" ${at}/>`
+  :`<rect x="${x-r*.9}" y="${y-r*.9}" width="${r*1.8}" height="${r*1.8}" ${at}/>`;
+const curve=(l,at)=>`<ellipse cx="${(l.far-R.nearest)/2}" rx="${l.size}" ry="${l.size*Math.sqrt(1-l.e**2)}" transform="rotate(${Math.atan2(l.uy,l.ux)*180/Math.PI})" fill="none" ${at}/>`;
+const KINDS=['comet','stream','pull'],NAME={comet:'Comet',stream:'Stream',pull:'Pull'};
+const ready=k=>k==='comet'?s.comets.filter(c=>!c.loop).length:k==='stream'?s.streams.filter(v=>!v.cloud).length:s.pulls.filter(p=>!p.cloud&&p.rest<=0).length;
+const total=k=>k==='comet'?s.comets.length:k==='stream'?s.streams.length:s.pulls.length;
+const K=()=>sizeAt(s.view);
+const edge=(c,d)=>{const q=Math.hypot(c.x,c.y);return[c.x*d/q,c.y*d/q]};
+const clock=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+
+function draw(){
+  const k=K(),E=STAR*k;let g='';
+  const aim=drag?.loop,hit=new Set(aim?crosses(aim,s.clouds,s.view).map(c=>c.id):drag?.cloud?[drag.cloud.id]:[]);
+  const using=drag?.tool||tool;
+  if(using==='stream'&&!s.ending)g+=`<circle r="${reachOf(s)}" fill="none" stroke="var(--line)" stroke-width="${1.5*k}" stroke-dasharray="${2*k} ${7*k}"/>`;
+  // Clouds: the dark outline is the gas that's left. Richer clouds have a thicker one.
+  for(const c of s.clouds){const on=hit.has(c.id);
+    if(on)g+=shape(c.fuel,c.x,c.y,24*k,`fill="none" stroke="var(--ink)" stroke-width="${2*k}"`);
+    g+=shape(c.fuel,c.x,c.y,15*k,'fill="var(--fill)" stroke="var(--line)" stroke-width="1"')
+      +shape(c.fuel,c.x,c.y,15*k,`fill="none" stroke="var(--ink)" stroke-width="${4*k}" pathLength="100" stroke-dasharray="${100*c.gas/c.full} 100"`)}
+  // Streams: a thick line with gas running down it.
+  for(const v of s.streams){const c=s.clouds.find(c=>c.id===v.cloud);if(!c)continue;
+    const d=Math.hypot(c.x,c.y),far=E+(d-E-14*k)*Math.min(1,v.length/d),[a,b]=edge(c,E),[e,f]=edge(c,far);
+    g+=`<line x1="${a}" y1="${b}" x2="${e}" y2="${f}" stroke="var(--line)" stroke-width="${(s.shock>0?15:9)*k}"/>`;
+    if(v.pouring)for(let j=0;j<3;j++){const p=1-((s.time*(s.shock>0?2.2:1.1)+j/3)%1),[x,y]=edge(c,E+(d-E-14*k)*p);g+=shape(c.fuel,x,y,4*k,'fill="var(--bg)" stroke="var(--ink)" stroke-width="1"')}}
+  // Loops. A dashed one has nothing left to scoop.
+  s.comets.forEach((c,i)=>{if(!c.loop||drag?.comet===i&&aim)return;
+    const dry=!crosses(c.loop,s.clouds,s.view).length;
+    g+=curve(c.loop,`stroke="var(--line)" stroke-width="${2*k}" ${dry?`stroke-dasharray="${3*k} ${6*k}"`:''}`)
+      +`<circle cx="${c.loop.x}" cy="${c.loop.y}" r="${8*k}" data-tip="1" fill="var(--bg)" stroke="var(--ink)" stroke-width="${2*k}" class="${dry?'beat':''}"/>`;
+    const same=s.comets.filter(o=>o.loop&&Math.hypot(o.loop.x-c.loop.x,o.loop.y-c.loop.y)<10*k).length;
+    if(same>1)g+=`<text x="${c.loop.x}" y="${c.loop.y}" font-size="${11*k}">${same}</text>`});
+  if(aim)g+=curve(aim,`stroke="var(--ink)" stroke-width="${3*k}"`)+`<circle cx="${aim.x}" cy="${aim.y}" r="${10*k}" fill="var(--bg)" stroke="var(--ink)" stroke-width="${3*k}"/>`;
+  g+=`<g transform="scale(${k})">`;
+  // The star. Each ring is one fuel, and shows how much is left.
+  g+=`<circle r="${STAR}" fill="var(--bg)" stroke="var(--ink)" stroke-width="${s.ending?1:2}"/>`;
+  if(s.ending==='supernova')g+=`<circle r="${176*s.view/k}" fill="var(--fill)" stroke="var(--ink)" stroke-width="3"/>`;
+  else if(s.ending)g+=`<circle r="${STAR}" fill="var(--bg)"/><circle r="5" fill="var(--ink)"/>`;
+  else{
+    const n=stageOf(s).fuels;
+    for(let f=0;f<n;f++){const r=RING[f],flare=s.flare?.fuel===f?s.flare:null,hot=flare&&flare.wait<=0,out=s.layers[f]<=0;
+      g+=`<circle r="${r}" fill="none" stroke="var(--${out?'bg':'fill'})" stroke-width="10"/>`
+        +(out?`<circle r="${r}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="3 5" class="beat"/>`:'')
+        +`<circle r="${r}" fill="none" stroke="var(--${hot?'ink':'soft'})" stroke-width="${hot?13:9}" pathLength="100" stroke-dasharray="${100*s.layers[f]/s.layer} 100" transform="rotate(-90)" ${flare?'class="beat"':''}/>`
+        +shape(f,0,-r,6,'fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"')}
+    const worst=s.empty.indexOf(Math.max(...s.empty));
+    if(s.empty[worst]>0)g+=`<circle r="17" fill="var(--bg)"/><text font-size="22">${Math.ceil(R.grace-s.empty[worst])}</text>`}
+  g+='</g>';
+  // Pulled clouds, falling in.
+  for(const v of s.pulls)if(v.cloud){const c=v.cloud,[a,b]=edge(c,E);
+    g+=`<line x1="${c.x}" y1="${c.y}" x2="${a}" y2="${b}" stroke="var(--ink)" stroke-width="${2*k}" stroke-dasharray="${2*k} ${5*k}"/>`+shape(c.fuel,c.x,c.y,15*k,'fill="var(--ink)" stroke="var(--bg)" stroke-width="2"')}
+  // Comets, trailing what they carry. Idle ones wait beside the star.
+  let idle=0;const fast=has(s,'riders')&&flaring(s)||has(s,'gasp')&&s.layers.some((v,f)=>f<stageOf(s).fuels&&v<=0);
+  s.comets.forEach((c,i)=>{if(drag?.comet===i&&aim||s.ending)return;
+    if(!c.loop){const a=(-90+idle++*28)*Math.PI/180;g+=`<circle cx="${74*k*Math.cos(a)}" cy="${74*k*Math.sin(a)}" r="${6*k}" fill="var(--ink)" class="beat"/>`;return}
+    const[x,y]=along(c.loop,c.lap);
+    c.cargo.slice(0,6).forEach((f,j)=>{const[a,b]=along(c.loop,Math.max(0,c.lap-.03*(j+1)));g+=shape(f.fuel,a,b,(3+f.gas)*k,'fill="var(--ink)"')});
+    g+=`<circle cx="${x}" cy="${y}" r="${(fast?8:6)*k}" fill="var(--ink)"/>${fast?`<circle cx="${x}" cy="${y}" r="${12*k}" fill="none" stroke="var(--ink)" stroke-width="${1.5*k}"/>`:''}`});
+  puffs=puffs.filter(p=>s.time-p.at<.6);
+  if(!s.ending)for(const p of puffs)g+=`<circle r="${k*(STAR+14*(s.time-p.at)/.6)}" fill="none" stroke="var(--line)" stroke-width="${2*k}" opacity="${1-(s.time-p.at)/.6}"/>`;
+  const v=s.view;$('board').setAttribute('viewBox',`${-180*v} ${-226*v} ${360*v} ${452*v}`);
+  $('board').innerHTML=g;
+  R.stages.forEach((t,k)=>$('stages').children[k].firstChild.style.width=(k<s.stage||s.ending==='supernova'?100:k>s.stage?0:100*s.stageTime/t.seconds)+'%');
+  $('stage').textContent=`${stageOf(s).name} stage`;
+  tools();say(advice())}
+
+const say=t=>{if(t!==said)$('msg').textContent=said=t};
+function advice(){
+  if(drag?.loop){const c=crosses(drag.loop,s.clouds,s.view);
+    return drag.home?'Let go to bring this comet home.':c.length?`Scoops ${c.map(x=>ICON[x.fuel]).join(' ')} every ${lapTime(s,drag.loop).toFixed(0)} seconds.`:'Passes no gas.'}
+  if(drag?.tool&&drag.tool!=='comet'){const c=drag.cloud;
+    if(!c)return drag.tool==='stream'?'Pick a cloud inside the dashed circle.':'Pick any cloud to drop it into the star.';
+    if(drag.tool==='stream')return away(c)>reachOf(s)?'Too far for a stream. Pick one inside the dashed circle.':s.streams.some(v=>v.cloud===c.id)?'A stream is already pouring this one.':`Pours this ${ICON[c.fuel]} in, ${Math.ceil(c.gas/streamFlow(s))}s left in the cloud.`;
+    const room=s.layer-s.layers[c.fuel]+burnOf(s,c.fuel)*away(c)/(R.pull.speed*K());
+    return c.gas>room+1?`The ${ICON[c.fuel]} layer only has room for part of this.`:`All of this ${ICON[c.fuel]} fits.`}
+  if(s.ending||s.offer)return'';
+  if(tip&&s.time-tipAt<2.5)return tip;
+  if(!begun)return'Keep the star\'s ring full. Drag a loop from the star through some gas.';
+  if(drag?.none)return tool==='pull'?'The pull is resting.':'Every comet is flying. Drag the end of a loop to move it.';
+  if(tool==='stream')return'Tap a cloud inside the dashed circle to pour it in.';
+  if(tool==='pull')return ready('pull')?'Tap any cloud to drop it all into the star at once.':'The pull is resting.';
+  const n=stageOf(s).fuels,f=s.layers.findIndex((v,k)=>k<n&&v<=0);
+  if(f>=0)return`The star is out of ${FUEL[f]} ${ICON[f]}. Feed it or it collapses.`;
+  if(paused&&tool==='comet'&&build().length)return`Paused. You have: ${build().join(', ')}.`;
+  const low=s.layers.findIndex((v,k)=>k<n&&v<s.layer*.25);
+  if(low>=0)return`Running low on ${FUEL[low]} ${ICON[low]}.`;
+  if(s.flare)return s.flare.wait>0?`${ICON[s.flare.fuel]} flares in ${Math.ceil(s.flare.wait)} seconds. It will burn much faster.`:`${ICON[s.flare.fuel]} is flaring.${has(s,'riders')?' Comets are racing.':''}${has(s,'harvest')?` ${ICON[s.flare.fuel]} counts extra.`:''}`;
+  if(s.comets.some(c=>!c.loop))return'A comet is waiting. Drag from the star.';
+  if(s.comets.some(c=>!crosses(c.loop,s.clouds,s.view).length))return'A dashed loop has no gas left. Drag its end to move it.';
+  return''}
+
+let tooled='';
+function tools(){
+  const now=KINDS.map(k=>{const n=total(k),free=ready(k);
+    return[n,tool===k,k==='comet'?(free?`${free} of ${n} free`:`${n} flying`):k==='stream'?(free?`${free} of ${n} free`:`${n} pouring`)
+      :free?`${free} of ${n} ready`:s.pulls.some(p=>p.cloud)?'falling':`ready in ${Math.ceil(Math.min(...s.pulls.map(p=>p.rest)))}`]});
+  const key=JSON.stringify(now);if(key===tooled)return;tooled=key;
+  KINDS.forEach((k,i)=>{const b=$('tools').children[i],[n,on,sub]=now[i];b.hidden=!n;b.innerHTML=`<b>${NAME[k]}</b><span>${sub}</span>`;b.setAttribute('aria-pressed',on)})}
+KINDS.forEach((k,i)=>$('tools').children[i].onclick=()=>{tool=tool===k?'comet':k;drag=null;tip=''});
+function controls(){$('pause').textContent=paused?'Play':'Pause';$('x1').setAttribute('aria-pressed',speed===1);$('x2').setAttribute('aria-pressed',speed===2)}
+const build=()=>s.gifts.filter(k=>GIFTS[k].once).map(k=>GIFTS[k].name+(strength(s,k)?` +${strength(s,k)}%`:''));
+const mates=k=>s.gifts.filter(o=>GIFTS[o].once&&(GIFTS[o].pairs.includes(k)||GIFTS[k].pairs?.includes(o))).map(o=>GIFTS[o].name);
+const offers=()=>s.offer.map(k=>{const p=strength(s,k),m=GIFTS[k].once?mates(k):[];
+  return[GIFTS[k].name,GIFTS[k].text+(p?` (+${p}%)`:''),()=>take(s,k),m.length&&`Combines with ${m.join(' and ')}`]});
+function card(title,text,picks){$('build').textContent=build().length?`You have: ${build().join(', ')}`:'';$('card').hidden=false;$('title').textContent=title;$('text').textContent=text;
+  $('picks').replaceChildren(...picks.map(([name,sub,run,pair])=>{const b=document.createElement('button');b.type='button';b.innerHTML=`<b>${name}</b>${sub?`<span>${sub}</span>`:''}${pair?`<em>+ ${pair}</em>`:''}`;b.onclick=()=>{$('card').hidden=true;run()};return b}))}
+
+const BRINGS={comet:['','You get a comet.'],stream:['New: a stream. It pours one nearby cloud straight in, fast.','You get a stream.'],pull:['New: a pull. It drops a whole cloud in at once, then rests.','You get a pull.']};
+function after(events){
+  for(const e of events){
+    if(e.type==='deliver'||e.type==='land')puffs.push({at:s.time});
+    if(e.type==='land'&&e.lost>1){tip=`The ${ICON[e.fuel]} layer was too full. Some gas was lost.`;tipAt=s.time}
+    if(e.type==='stage'){drag=null;const n=stageOf(s).fuels,fresh=n>R.stages[s.stage-1].fuels;
+      card(`${stageOf(s).name} stage`,`${fresh?`The star now needs ${FUEL[n-1]} ${ICON[n-1]} too.`:'The star burns faster.'} ${BRINGS[R.brings[s.stage]][total(R.brings[s.stage])>1?1:0]} Choose one more thing:`,
+        offers())}
+    if(e.type==='halfway'){drag=null;card('Choose an upgrade','',offers())}}
+  if(s.ending){drag=null;const again=[['Same start','',()=>start(first)],['New run','',()=>start()]];
+    s.ending==='supernova'?card('You made a supernova',`The star burned for all ${clock(s.time)} and went out in a blaze.`,again)
+      :card('The star collapsed',`It went without ${FUEL[s.lost]} ${ICON[s.lost]} for too long. It lasted ${clock(s.time)}, into the ${stageOf(s).name} stage.`,again)}}
+
+function frame(now){
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  if(begun&&!paused&&!s.ending&&!s.offer){acc+=dt*speed;
+    while(acc>=R.tick&&!s.ending&&!s.offer){acc-=R.tick;const e=step(s);if(e.length||s.ending)after(e)}}
+  draw();requestAnimationFrame(frame)}
+
+// One gesture: drag out from the star for a new loop, or drag a loop's end to move it.
+const cloudAt=(x,y)=>{let hit=null,d=32*s.view;for(const c of s.clouds){const q=Math.hypot(c.x-x,c.y-y);if(q<d){d=q;hit=c}}return hit};
+const where=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform($('board').getScreenCTM().inverse());return[p.x,p.y]};
+$('board').addEventListener('pointerdown',e=>{
+  if(s.ending||s.offer||drag&&!drag.none)return;e.preventDefault();$('board').setPointerCapture(e.pointerId);
+  const[x,y]=where(e);let best=-1,d=30*s.view;tip='';
+  if(tool!=='comet'){const cloud=cloudAt(x,y);
+    if(cloud||Math.hypot(x,y)<STAR*K()+20){drag=tool==='pull'&&!ready('pull')?{none:true}:{tool,cloud};return}
+    tool='comet'}
+  s.comets.forEach((c,i)=>{if(!c.loop)return;const q=Math.hypot(c.loop.x-x,c.loop.y-y);if(q<d){d=q;best=i}});
+  const idle=s.comets.findIndex(c=>!c.loop);
+  if(best<0&&idle<0){d=14*s.view;s.comets.forEach((c,i)=>{for(const[a,b]of outline(c.loop)){const q=Math.hypot(a-x,b-y);if(q<d&&Math.hypot(a,b)>STAR*K()+8){d=q;best=i}}})}
+  if(best<0)best=idle;
+  drag=best<0?{none:true}:{comet:best,from:[x,y],loop:null,home:false,tap:best===idle?cloudAt(x,y):null}});
+$('board').addEventListener('pointermove',e=>{
+  if(!drag||drag.none)return;const[x,y]=where(e);
+  if(drag.tool){drag.cloud=cloudAt(x,y);return}
+  if(!drag.loop&&Math.hypot(x-drag.from[0],y-drag.from[1])<8*s.view)return;
+  drag.home=Math.hypot(x,y)<STAR*K()+6;drag.loop=loopTo(x,y,s.view)});
+$('board').addEventListener('pointerup',()=>{
+  if(drag?.tool){const c=drag.cloud&&s.clouds.includes(drag.cloud)?drag.cloud:null;
+    if(c&&drag.tool==='stream'&&away(c)>reachOf(s)){tip='Too far for a stream. Pick one inside the dashed circle.';tipAt=s.time}
+    else if(c&&(drag.tool==='stream'?pour(s,c):pull(s,c)))tool='comet';
+    drag=null;return}
+  if(drag?.loop){if(drag.home){if(s.comets[drag.comet].loop)setLoop(s,drag.comet,null)}else{setLoop(s,drag.comet,drag.loop);begun=true}}
+  else if(drag?.tap){setLoop(s,drag.comet,loopTo(drag.tap.x,drag.tap.y,s.view));begun=true}
+  if(drag?.none)setTimeout(()=>{if(drag?.none)drag=null},1800);else drag=null});
+$('board').addEventListener('pointercancel',()=>drag=null);
+
+$('pause').onclick=()=>{paused=!paused;controls()};
+$('x1').onclick=()=>{speed=1;controls()};$('x2').onclick=()=>{speed=2;controls()};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;
+  if(e.key===' '){e.preventDefault();$('pause').click()}const k={c:0,s:1,p:2}[e.key];if(k!=null&&!$('tools').children[k].hidden)$('tools').children[k].click();if(e.key==='1')$('x1').click();if(e.key==='2')$('x2').click()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&begun&&!s.ending){paused=true;controls()}});
+
+function start(seed){first=seed??Math.floor(Math.random()*1e6);s=newRun(first);begun=false;paused=false;drag=null;tool='comet';tip='';acc=0;puffs=[];$('card').hidden=true;controls()}
+$('stages').innerHTML=R.stages.map(t=>`<div style="flex:${t.seconds}"><i></i></div>`).join('');
+const asked=new URLSearchParams(location.search).get('seed');
+start(asked===null?undefined:Number(asked)||0);
+requestAnimationFrame(t=>{last=t;frame(t)});
+}
+</script>
+</body>
+</html>

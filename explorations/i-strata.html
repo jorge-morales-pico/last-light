@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last Light: I, Giant</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Still study. A star swells as it ages. Every stage adds a layer of grain, until it fills the sky. ?scene=early|late|danger|win -->
+<style>
+:root{color-scheme:dark;--bg:#080506;--ink:#fff0d8;--dim:#d9b597}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg)}
+main{position:relative;max-width:430px;height:100svh;max-height:900px;margin:auto;overflow:hidden;color:var(--ink);font:500 16px/1.35 Futura,"Century Gothic","Avenir Next",system-ui,sans-serif}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#stage{position:absolute;top:22px;left:20px;margin:0;font-size:13.5px;color:var(--dim)}
+#ui{position:absolute;inset:auto 20px 22px;text-align:center}
+#ui p{margin:0 0 10px}h1{font-size:25px;line-height:1.25;font-weight:500;margin:0 0 4px}
+.row{display:flex;gap:8px;margin-top:8px}
+button{flex:1;font:inherit;color:var(--ink);background:#2b1012;border:0;border-radius:25px;min-height:50px;padding:5px 6px}
+button small{display:block;font-size:12.5px;color:var(--dim)}button.on{background:#f5a63c;color:#2a0b08}button.on small{color:#5b2408}
+i[data-f]{display:inline-block;width:26px;height:22px;vertical-align:-5px;margin-right:4px}
+</style>
+</head>
+<body>
+<main id="m"><canvas id="c" role="img" aria-label="Still study of the Giant direction"></canvas><p id="stage"></p><div id="ui"></div></main>
+<script type="module">
+// ---- Shared by stills H to K: scene, tools, board objects ----
+const $=id=>document.getElementById(id),TAU=Math.PI*2,{sin,cos,hypot,exp,min,max,abs,sqrt,floor,round,log,atan2,acos,PI}=Math;
+const scene=new URLSearchParams(location.search).get('scene')||'late',early=scene==='early',danger=scene==='danger',win=scene==='win';
+const stage=early?0:win?4:3,N=early?1:3,level=early?[.78]:danger?[.5,0,.35]:[.8,.25,.55],k=early?1:.8;
+const clouds=(early?[[-78,-178,0,.9],[58,170,0,.6],[122,-66,0,.75]]:[[84,-196,0,.85],[140,-84,1,.6],[-138,-52,2,.9],[-66,-190,2,.45],[22,122,1,.7],[-118,148,0,.7]]).map(([x,y,f,left])=>({x,y,f,left,d:hypot(x,y)}));
+const loops=(early?[[-78,-178,0,72],[58,170,0,262]]:[[140,-84,1,236],[-66,-190,2,70],[-118,148,0,250],[112,176,-1,140]]).map(([X,Y,f,at])=>{
+  const d=hypot(X,Y),ux=X/d,uy=Y/d,n=early?22:17,a=(d+n)/2,c=(d-n)/2,b=sqrt(d*n)*1.1,P=[];
+  for(let i=0;i<=360;i++){const e=i/360*TAU,p=c-a*cos(e),q=b*sin(e);P.push([p*ux-q*uy,p*uy+q*ux])}return{f,P,X,Y,at}});
+const tools=[['Comet',early?'2 flying':'4 flying'],['Stream',early?'later':'1 pouring'],['Pull',early?'later':'falling']];
+const row=(a,on)=>`<div class="row">${a.map((b,i)=>`<button class="${i===on?'on':''}">${b.map?b[0]+`<small>${b[1]}</small>`:b}</button>`).join('')}</div>`;
+$('stage').textContent=win?'':early?'Hydrogen stage':'Oxygen stage';
+$('ui').innerHTML=win?'<h1>You made a supernova</h1><p>It burned for 5:31. Its light goes on without it.</p>'+row(['Same start','New run'],1)
+  :`<p>${early?'<i data-f="0"></i>The star only needs hydrogen, for now.':danger?'<i data-f="1"></i>Out of helium. Feed it now.':'<i data-f="2"></i>Carbon is flaring for 9 more seconds.'}</p>`+row(tools,0)+row(['Pause','1×','2×'],1);
+const c=$('c'),g=c.getContext('2d');let W,H,S,CX,CY,D;
+const clamp=(v,a=0,b=1)=>min(b,max(a,v)),step=(a,b,v)=>{v=clamp((v-a)/(b-a));return v*v*(3-2*v)},rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>{a=rgb(a);b=rgb(b);return'#'+a.map((v,i)=>round(v+(b[i]-v)*clamp(t)).toString(16).padStart(2,'0')).join('')};
+let seed=9;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+function pixels(fn,q=2){const s=document.createElement('canvas');s.width=W*q;s.height=H*q;const z=s.getContext('2d'),I=z.createImageData(s.width,s.height),A=I.data,o=[0,0,0,255];
+  for(let y=0,i=0;y<s.height;y++)for(let x=0;x<s.width;x++,i+=4){o[3]=255;fn((x/q-CX)/S,(y/q-CY)/S,o);A[i]=o[0];A[i+1]=o[1];A[i+2]=o[2];A[i+3]=o[3]}z.putImageData(I,0,0);g.save();g.setTransform(D,0,0,D,0,0);g.drawImage(s,0,0,W,H);g.restore()}
+const disc=(x,y,r,col,o=1)=>{g.globalAlpha=o;g.beginPath();g.arc(x,y,max(0,r),0,TAU);g.fillStyle=col;g.fill();g.globalAlpha=1};
+const arc=(x,y,r,a,b,w,col,o=1,cap='butt')=>{g.globalAlpha=o;g.lineCap=cap;g.lineWidth=w;g.strokeStyle=col;g.beginPath();g.arc(x,y,r,a,b);g.stroke();g.globalAlpha=1};
+const line=(P,w,col,o=1,dash=[])=>{g.globalAlpha=o;g.setLineDash(dash);g.lineWidth=w;g.strokeStyle=col;g.beginPath();for(const p of P)g.lineTo(p[0],p[1]);g.stroke();g.setLineDash([]);g.globalAlpha=1};
+const count=(x,y,s,col)=>{g.fillStyle=col;g.font=`600 ${s}px Futura,"Century Gothic",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('2',x,y+s*.05)};
+// The star's life, from small and blue-white to vast and red.
+const AGE=['#cfe4ff','#fff1c9','#ffcc62','#ff8f35','#f0401f'];
+function life(){if(win)return;let x=W-136;g.lineCap='butt';line([[x,31],[W-31,31]],.8,T.idle,.5);[3,4.4,6.2,8.6,11.4].forEach((r,i)=>{x+=i?[0,17,21,27,33][i]:0;disc(x,31,r+2.5,T.tag);i<=stage?disc(x,31,r,AGE[i]):arc(x,31,r,0,TAU,1,T.idle);if(i===stage)arc(x,31,r+4,0,TAU,1.2,AGE[i])})}
+function cloud(o){const r=23*k;disc(o.x,o.y,r*1.38,T.tag,T.seat??.6);mark(o.f,o.x,o.y,r,mix(T.hue[o.f],T.tag,.68));g.save();g.beginPath();g.rect(o.x-2*r,o.y+r-2*r*o.left,4*r,4*r);g.clip();mark(o.f,o.x,o.y,r,T.hue[o.f]);g.restore()}
+function comet(l){const n=26,q=k*1.1,at=j=>l.P[(l.at-round(j*1.7)+720)%360],h=l.P[l.at],loaded=l.at>180&&l.f>=0,col=l.f<0?T.idle:loaded?T.hue[l.f]:T.comet,side=(j,s)=>{const a=at(j),b=at(j+1),d=hypot(a[0]-b[0],a[1]-b[1])||1,w=5*q*(1-j/n)*s;return[a[0]-(a[1]-b[1])/d*w,a[1]+(a[0]-b[0])/d*w]};
+  for(let j=0;j<n;j++){g.globalAlpha=.95*(1-j/n)**.8;g.fillStyle=col;g.beginPath();for(const p of[side(j,1),side(j+1.02,1),side(j+1.02,-1),side(j,-1)])g.lineTo(...p);g.fill()}g.globalAlpha=1;disc(h[0],h[1],6.4*q,T.tag);disc(h[0],h[1],5.2*q,l.f<0?T.idle:T.comet);if(loaded)disc(h[0],h[1],2.6*q,mix(T.hue[l.f],'#000000',.25))}
+function things(R){
+  if(!early)for(const l of loops)line(l.P,l.f<0?3.4:5.4,T.tag,l.f<0?.45:.8); // a dark casing, so a loop holds on every layer
+  for(const l of loops)line(l.P,l.f<0?1.2:1.8,l.f<0?T.idle:T.hue[l.f],l.f<0?.85:.95,l.f<0?[3,7]:[]);
+  if(!early){const o=clouds[4],a=atan2(o.y,o.x),A=o.d-12,B=R-2;g.save();g.rotate(a);g.fillStyle=T.hue[1];g.beginPath();g.moveTo(A,-2.5);g.lineTo(B,-7);g.lineTo(B,7);g.lineTo(A,2.5);g.fill();g.restore(); // stream
+    g.save();g.translate(142,24);g.rotate(.17);for(let j=1;j<5;j++)arc(-6,0,18+j*7,-.95+j*.1,.95-j*.1,3.4-j*.55,T.hue[0],1-j*.17);g.restore();disc(142,24,20,T.tag,.75);mark(0,142,24,16,T.hue[0])} // pull: a body with its own bow wave
+  for(const l of loops)if(l.f>=0){const[x,y]=l.P[106];disc(x,y,9.5,T.tag);mark(l.f,x,y,6.8,T.hue[l.f])}else{disc(l.X,l.Y,8,T.tag);arc(l.X,l.Y,7,0,TAU,1.4,T.idle)}
+  clouds.forEach(cloud);loops.forEach(comet)}
+// A real flare: an arch of gas standing off the star's edge.
+function arch(a,R,s,col){g.save();g.rotate(a);g.translate(R-3,0);for(const[q,w,o]of[[1,4.2,1],[.58,2.6,.85],[1.42,1.4,.6]]){g.globalAlpha=o;g.lineWidth=w;g.strokeStyle=col;g.lineCap='round';g.beginPath();g.moveTo(0,-11*q*s);g.bezierCurveTo(30*q*s,-19*q*s,34*q*s,13*q*s,0,10*q*s);g.stroke()}g.restore();g.globalAlpha=1}
+function draw(){if(!c.clientWidth||!c.clientHeight)return requestAnimationFrame(draw);D=min(2.5,max(2,devicePixelRatio||1));W=c.clientWidth;H=c.clientHeight;c.width=W*D;c.height=H*D;S=W/390;CX=W/2;CY=H*.375;seed=9;g.setTransform(D,0,0,D,0,0);g.save();g.translate(CX,CY);g.scale(S,S);picture();g.restore();life();
+  const o=$('m').getBoundingClientRect();for(const e of document.querySelectorAll('i[data-f]')){const r=e.getBoundingClientRect();mark(+e.dataset.f,r.left-o.left+r.width/2,r.top-o.top+r.height/2,9.5,T.hue[+e.dataset.f])}}
+
+// ---- Giant ----
+const T={hue:['#fff3da','#ffb52e','#74dbe0'],tag:'#240a0d',idle:'#c99a80',comet:'#ffffff',seat:.82};
+// Grain in three habits: one drift, two drifts, or a heap of six.
+function mark(f,x,y,r,col){g.fillStyle=col;if(f===2){for(const[a,b]of[[0,-.62],[-.4,.06],[.4,.06],[-.8,.74],[0,.74],[.8,.74]])disc(x+a*r*.94,y+b*r*.88,r*.37,col);return}
+  g.save();g.beginPath();g.arc(x,y,r*.98,0,TAU);g.clip();const drift=(a,b)=>{g.beginPath();for(let i=0;i<=24;i++){const u=i/12-1;g.lineTo(x+u*r,y+r*(a+.2*sin(u*3.1+.4)))}for(let i=24;i>=0;i--){const u=i/12-1;g.lineTo(x+u*r,y+r*(b+.2*sin(u*3.1+.4)))}g.fill()};
+  f===0?drift(-.22,2):(drift(-2,-.2),drift(.2,2));g.restore()}
+const R=early?56:90,RAD=early?[76]:[252,206,164,126];
+const LAYER=(early?[['#8fbdea','#274a80']]:[['#8f2418','#3d0d12'],['#b8321a','#641619'],['#e0501f','#95231a'],['#f0a23c','#cf4320']]).map(p=>danger?p.map((h,i)=>mix(mix('#8f2418',h,.35),i?'#0b0709':'#1c1317',i?.8:.62)):p).map(p=>p.map(rgb));
+const wave=(a,i)=>i?1+.034*sin(3*a+i*1.7+.6)+.022*sin(5*a+i*2.3)+.008*sin(9*a+i):1; // dunes inside, but the edge of the star is a true circle
+const SKY=rgb('#080506');
+function sky(n){for(let i=0;i<n;i++){const x=(rnd()*2-1)*200,y=-310+rnd()*640,r=.5+rnd()**6*4.2;if(hypot(x,y)>(early?100:265))disc(x,y,r,rnd()>.2?'#e9a844':'#ffe9c2',.9)}}
+function picture(){
+  if(win){// Every layer the star laid down comes off in order, with dark space opening between them.
+    const B=[[420,74],[318,66],[228,54],[152,40]],P=[['#c23a1c','#5c1418'],['#ee5a20','#95231a'],['#f7a83e','#c8401f'],['#ffe2a0','#f08a2c']].map(p=>p.map(rgb)),Q=['#ffffff','#ffd274','#e8541f'].map(rgb);
+    const wild=(a,i)=>1+.022*sin(3*a+i*1.4)+.014*sin(5*a+i*2.1+1)+.006*sin(11*a+i);
+    pixels((x,y,o)=>{const d=hypot(x,y),a=atan2(y,x),z=rnd()-.5;let C=SKY;for(let i=0;i<4;i++){const b=B[i][0]*wild(a,i),v=(b-d)/(B[i][1]*(1+.42*sin(2*a+i*2.2)+.14*sin(5*a+i)));if(v>0&&v+z*.55<1)C=P[i][v+z*.6>.42?1:0]}
+      const v=d/92+z*.5;if(v<1)C=Q[v<.42?0:v<.7?1:2];for(let j=0;j<3;j++)o[j]=C[j]});
+    disc(0,0,24,'#ffffff');arc(0,0,100,0,TAU,2,'#74dbe0'); // the only cool thing left is what remains of the star
+    for(let i=0;i<46;i++){const a=rnd()*TAU,d=120+rnd()*290;disc(d*cos(a),d*sin(a),1+rnd()**3*7,rnd()>.5?'#ffd27a':'#fff0c8')}
+    const G=g.createLinearGradient(0,235,0,325);G.addColorStop(0,'#08050600');G.addColorStop(1,'#080506');g.fillStyle=G;g.fillRect(-260,235,520,500);return}
+  pixels((x,y,o)=>{const d=hypot(x,y),a=atan2(y,x),n=RAD.length;let i=-1;while(i<n-1&&d<RAD[i+1]*wave(a,i+1))i++;let C=SKY;if(i>=0){const b=RAD[i]*wave(a,i),e=i<n-1?RAD[i+1]*wave(a,i+1):R,v=(b-d)/max(8,b-e);C=LAYER[i][v*1.2-.14+(rnd()-.5)*.62>.5?1:0]}for(let j=0;j<3;j++)o[j]=C[j]});
+  sky(early?130:90);
+  if(!danger){const E=RAD[0],G=g.createRadialGradient(0,0,E,0,0,E+(early?46:60));G.addColorStop(0,early?'#6aa6ee66':'#f0501e80');G.addColorStop(1,'#00000000');g.fillStyle=G;g.beginPath();g.arc(0,0,E+70,0,TAU);g.arc(0,0,E,0,TAU,true);g.fill();arc(0,0,E,0,TAU,early?1.4:2,early?'#d8eaff':'#ff9a4a',.95)}
+  // Contours: one fine line inside each crest, like a survey of the surface.
+  RAD.forEach((r,i)=>{for(const e of[5,9])line(Array.from({length:181},(_,j)=>{const a=j/180*TAU,q=r*wave(a,i)-e;return[q*cos(a),q*sin(a)]}),.6,danger?'#b08a86':'#ffd38a',e===5?.4:.2)});
+  if(early)for(const r of[150,236])arc(0,0,r,-.3,r/60,.7,'#e9a844',.3);
+  things(R);
+  const heart=(early?['#ffffff','#e4f1ff','#b4d6fb']:danger?['#b8341d','#7e1d18','#4a1216']:['#ffd873','#ffab38','#ea6a20']).map(rgb);
+  pixels((x,y,o)=>{const d=hypot(x,y);if(d>R){o[3]=0;return}const v=d/R*(early?2.1:2.25)+(rnd()-.5)*.8-.2,C=heart[v<.7?0:v<1.62?1:2];for(let j=0;j<3;j++)o[j]=C[j]});
+  arc(0,0,R,0,TAU,early?1.6:2,danger?'#d8573a':'#fff0c0',.9);
+  // Three equal channels, all starting from the same edge.
+  const Y=early?[0]:[-33,0,33],x0=early?-20:-40,len=early?58:104;for(let f=0;f<N;f++){const y=Y[f],L=level[f],hue=T.hue[f],a=early?-44:-70,b=early?46:72;
+    if(danger&&!L){disc(0,y,0,'#000');g.fillStyle='#17080b';g.beginPath();g.roundRect(a,y-15,b-a,30,15);g.fill();g.strokeStyle=hue;g.lineWidth=1.4;g.stroke()}else{g.fillStyle='#240a0d';g.beginPath();g.roundRect(a,y-13,b-a,26,13);g.fill()}
+    mark(f,a+14,y,8.6,hue);if(L){g.fillStyle=mix(hue,'#240a0d',.86);g.fillRect(x0,y-5.5,len,11);g.fillStyle=hue;g.fillRect(x0,y-5.5,len*L,11);line([[x0+len,y-7.5],[x0+len,y+7.5]],1.4,hue)}}
+  if(!early){const y=33,e=x0+len*level[2];for(let i=0;i<24;i++)disc(e+rnd()**1.4*44,y-4+rnd()*8,.7+rnd()*.9,T.hue[2],.9);arch(.5,R+2,1.15,T.hue[2])} // the flare: grains running out of the channel, and an arch off the edge
+  if(danger)count(8,0,34,'#ffffff')}
+addEventListener('resize',draw);draw();
+</script>
+</body>
+</html>

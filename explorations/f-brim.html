@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last Light: F, Brim</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Everything is glass or what is in it. One gravity: every surface on the screen stays level with the others, and could follow the tilt of the phone. ?scene=early|late|danger|aim|win|dark|card -->
+<style>
+:root{color-scheme:dark;--bg:#130d16;--ink:#fbeef0;--dim:#b3a2b0}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg)}
+main{position:relative;max-width:430px;height:100svh;max-height:900px;margin:auto;overflow:hidden;color:var(--ink);font:400 16px/1.35 ui-rounded,"SF Pro Rounded","Hiragino Maru Gothic ProN","Avenir Next",system-ui,sans-serif}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#stage{position:absolute;top:28px;left:20px;margin:0;font-size:13px;color:var(--dim)}
+#ui{position:absolute;inset:auto 20px 22px;text-align:center}
+#ui p{margin:0 0 8px}h1{font-size:24px;line-height:1.2;font-weight:400;margin:0 0 4px}
+.row{display:flex;gap:8px;margin-top:8px}.col{flex-direction:column}
+button{flex:1;font:inherit;color:var(--ink);background:#241a28;border:0;border-radius:25px;min-height:50px;padding:5px 8px;cursor:pointer}
+button small{display:block;font-size:12.5px;color:var(--dim)}button.on{background:var(--ink);color:#2a1526}button.on small{color:#6b5365}
+i[data-f]{display:inline-block;width:24px;height:22px;vertical-align:-5px;margin-right:4px}
+</style>
+</head>
+<body>
+<main id="m"><canvas id="c" role="img" aria-label="Study of the Brim direction"></canvas><p id="stage"></p><div id="ui"></div></main>
+<script type="module">
+// ---- Shared by studies D, E and F: scene, loops, controls ----
+const $=id=>document.getElementById(id),TAU=Math.PI*2,{sin,cos,hypot,exp,min,max,abs,sqrt,floor,round,ceil,atan2,PI}=Math;
+const scene=new URLSearchParams(location.search).get('scene')||'late',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const early=scene==='early',danger=scene==='danger',win=scene==='win',dark=scene==='dark',card=scene==='card',aim=scene==='aim';
+const N=early?1:3,K=early?1:.78,level=early?[.78]:danger?[.5,0,.35]:dark?[.3,0,.2]:[.8,.25,.55],health=min(...level),flare=early||dark||aim?-1:2,warn=aim?0:-1,REACH=152;
+const clouds=(early?[[-78,-178,0,.9],[58,170,0,.6],[122,-66,0,.75]]:[[84,-196,0,.85],[140,-84,1,.6],[-138,-52,2,.9],[-66,-190,2,.45],[22,122,1,.7],[-118,148,0,.7]]).map(([x,y,f,left])=>({x,y,f,left,d:hypot(x,y)}));
+const loops=(early?[[-78,-178,0,6,.3],[58,170,0,5.4,.72]]:[[140,-84,1,5,.66],[-66,-190,2,6,.74],[-118,148,0,5.6,.3],aim?[-138,-52,2,6,0]:[112,176,-1,6.2,.62]]).map(([X,Y,f,secs,off])=>{
+  const d=hypot(X,Y),ux=X/d,uy=Y/d,n=early?22:17,a=(d+n)/2,c=(d-n)/2,b=sqrt(d*n)*1.1,M=360,P=[];let len=0;
+  for(let i=0;i<=M;i++){const e=i/M*TAU,p=c-a*cos(e),q=b*sin(e),x=p*ux-q*uy,y=p*uy+q*ux;if(i)len+=hypot(x-P[i-1].x,y-P[i-1].y);P.push({x,y,s:len})}
+  P.forEach((p,i)=>{const A=P[(i+M-1)%M],B=P[(i+1)%M];p.a=atan2(B.y-A.y,B.x-A.x)});
+  return{f,P,X,Y,tag:P[104],at(t){const m=((t/secs+off)%1)*TAU;let e=m;for(let i=0;i<5;i++)e-=(e-.55*sin(e)-m)/(1-.55*cos(e));
+    const v=e/TAU*M,i=min(M-1,floor(v)),k=v-i,A=P[i],B=P[i+1];return{x:A.x+(B.x-A.x)*k,y:A.y+(B.y-A.y)*k,a:A.a,f:e>PI?f:-1}}}});
+const drag=aim?loops.pop():null,fall=t=>{const p=(t/3.4+.45)%1,d=178-98*p*p,a=.17;return{x:d*cos(a),y:d*sin(a),a,d}};
+const tools=[['Comet',early?'2 flying':aim?'1 of 4 free':'4 flying'],['Stream',early?'later':'1 pouring'],['Pull',early?'later':'falling']];
+const row=(a,on)=>`<div class="row">${a.map((b,i)=>`<button class="${i===on?'on':''}">${b.map?b[0]+`<small>${b[1]}</small>`:b}</button>`).join('')}</div>`;
+$('stage').textContent=early?'Hydrogen stage':win?'':'Oxygen stage';
+$('ui').innerHTML=win?'<h1>You made a supernova</h1><p>It burned for 5:31. Its light goes on without it.</p>'+row(['Same start','New run'],1)
+  :dark?'<h1>The star went dark</h1><p>It went without helium for too long.</p>'+row(['Same start','New run'],1)
+  :card?'<h1>Oxygen stage</h1><p>The star burns faster. Choose one:</p>'+row([['Tailwind','Comets fly 25% faster'],['Bigger comets','Each trip carries 40% more'],['Longer streams','Streams reach 25% farther']],-1).replace('row','row col')
+  :`<p>${early?'<i data-f="0"></i>The star only needs hydrogen, for now.':danger?'<i data-f="1"></i>Out of helium. Feed it now.':aim?'Catches <i data-f="2"></i>carbon every 6 seconds.':'<i data-f="2"></i>Carbon is flaring for 9 more seconds.'}</p>`+row(tools,0)+row(['Pause','1×','2×'],1);
+const c=$('c'),g=c.getContext('2d');let W,H,S,CX,CY,D,glyphs;
+function size(){D=min(2.5,max(2,devicePixelRatio||1));W=c.clientWidth;H=c.clientHeight;c.width=W*D;c.height=H*D;S=W/390;CX=W/2;CY=H*.375;
+  const o=$('m').getBoundingClientRect();glyphs=[...document.querySelectorAll('i[data-f]')].map(e=>{const r=e.getBoundingClientRect();return{x:r.left-o.left+r.width/2,y:r.top-o.top+r.height/2,f:+e.dataset.f}})}
+const ease=v=>1-(1-min(1,max(0,v)))**3,clamp=v=>min(1,max(0,v)),mixed={};
+function mix(a,b,k){k=round(clamp(k)*24);const id=a+b+k;return mixed[id]??=(()=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return'#'+A.map((v,i)=>round(v+(B[i]-v)*k/24).toString(16).padStart(2,'0')).join('')})()}
+const sprites={};
+function glow(col,x,y,r,o=1){const s=sprites[col]??=(()=>{const s=document.createElement('canvas');s.width=s.height=128;const q=s.getContext('2d'),G=q.createRadialGradient(64,64,0,64,64,64);
+    [[0,'ff'],[.25,'99'],[.5,'3c'],[.75,'0e'],[1,'00']].forEach(([a,h])=>G.addColorStop(a,col+h));q.fillStyle=G;q.fillRect(0,0,128,128);return s})();
+  g.globalAlpha=clamp(o);g.drawImage(s,x-r,y-r,2*r,2*r);g.globalAlpha=1}
+const disc=(x,y,r,col)=>{g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=col;g.fill()};
+const trace=(l,col,w,o,dash=[])=>{g.strokeStyle=col;g.lineWidth=w;g.globalAlpha=o;g.setLineDash(dash);g.beginPath();for(const p of l.P)g.lineTo(p.x,p.y);g.stroke();g.setLineDash([]);g.globalAlpha=1};
+
+// ---- Brim ----
+const BG='#130d16',GLASS='#1f1524',CREAM='#fff1e2',HUE=['#f2678a','#f3cb62','#48c4b4'],DEEP=['#b53a63','#c98f2b','#1f857c'];
+const R=early?54:72;let tilt=0;
+// Drops run together: one for hydrogen, two for helium, six for carbon.
+const DROPS=[[[0,0,1]],[[-.5,.26,.6],[.5,-.26,.6]],[0,1,2,3,4,5].map(i=>[.68*cos(i*PI/3+.3),.68*sin(i*PI/3+.3),.4])];
+const drops=(f,x,y,r,grow=0)=>{g.beginPath();for(const[a,b,q]of DROPS[f]){g.moveTo(x+a*r+q*r+grow,y+b*r);g.arc(x+a*r,y+b*r,q*r+grow,0,TAU)}};
+const mark=(f,x,y,r,col=HUE[f])=>{drops(f,x,y,r*(f===0?.8:1));g.fillStyle=col;g.fill()};
+// Fill whatever is clipped with liquid up to y. Helium lies in two-tone layers and carbon is full of seeds.
+function liquid(f,x,y,w,h,t,boil=0){g.save();g.translate(x,y);g.rotate(tilt+(boil?.05*sin(t*9):0));g.fillStyle=HUE[f];g.fillRect(-w,0,2*w,h);
+  if(f===1){g.fillStyle=DEEP[1];for(let k=6;k<h;k+=10)g.fillRect(-w,k,2*w,5)}
+  if(f===2){g.fillStyle=DEEP[2];g.beginPath();let row=0;for(let k=8;k<h;k+=7,row++)for(let q=-w+(row%2)*4.5;q<w;q+=9){g.moveTo(q+1.9,k);g.arc(q,k,1.9,0,TAU)}g.fill()}
+  g.fillStyle=mix(HUE[f],CREAM,.75);g.fillRect(-w,-1,2*w,2.6);g.restore()}
+function vial(f,x,y,r,left,t,o=1){drops(f,x,y,r,1.8);g.fillStyle=mix(BG,HUE[f],.62*o);g.fill();drops(f,x,y,r);g.fillStyle=GLASS;g.fill();g.save();g.clip();if(left*o>.02)liquid(f,x,y+r*.95-left*o*1.9*r,r*1.6,3*r,t);g.restore();
+  if(r>9){const[a,b,q]=DROPS[f][0],hx=f===2?x-.5*r:x+a*r,hy=f===2?y-.48*r:y+b*r,z=f===2?.24*r:q*r*.68;g.strokeStyle=CREAM;g.globalAlpha=.75*o;g.lineWidth=1.6;g.lineCap='round';g.beginPath();g.arc(hx,hy,z,-2.75,-1.95);g.stroke();g.globalAlpha=1}}
+// The star: one round vessel, three chambers side by side, so the lowest is the lowest.
+const wall=y=>.39-.13*y*y;
+function chamber(f){const r=R-4,P=[],Q=[];for(let i=0;i<=60;i++){const y=i/30-1,e=sqrt(max(0,1-y*y)),w=wall(y),gap=.032;if(early){P.push([-e,y]);Q.push([e,y])}else if(f===1){const x=min(e,w-gap);P.push([-x,y]);Q.push([x,y])}else if(e>w+gap){const s=f?1:-1;P.push([s*(w+gap),y]);Q.push([s*e,y])}}
+  g.beginPath();for(const[x,y]of P)g.lineTo(x*r,y*r);for(const[x,y]of Q.reverse())g.lineTo(x*r,y*r);g.closePath()}
+const SPAN=early?[1]:[.86,.99,.86],MARK=early?[[0,.66]]:[[-.62,.4],[0,.72],[.62,.4]],SEAT=early?[0]:[-.62,0,.62];
+function star(t,w,out){
+  disc(0,0,R+2,mix('#3b2c3d',CREAM,dark?.25*out:.25+.65*sqrt(health)));disc(0,0,R-1.5,BG);
+  for(let f=0;f<N;f++){const hot=flare===f,shy=warn===f,r=R-4,L=level[f]*out,y=r*SPAN[f]*(1-2*L),x=r*SEAT[f],bare=L<.01;
+    g.save();chamber(f);g.fillStyle=GLASS;g.fill();if(bare&&!dark){g.strokeStyle=HUE[f];g.globalAlpha=.3+.7*abs(sin(w*3));g.lineWidth=2.4;g.stroke();g.globalAlpha=1}g.clip();
+    if(!bare){if(hot){const G=g.createLinearGradient(0,y-26,0,y);G.addColorStop(0,HUE[f]+'00');G.addColorStop(1,HUE[f]+'70');g.fillStyle=G;g.fillRect(x-40,y-26,80,27)} // a flare boils off: the level it had is still fading above it
+      liquid(f,x,y,r*1.2,r*2.4,w,hot||shy);
+      if(hot||shy)for(let i=0;i<(hot?12:5);i++){const p=(w*(hot?.9:.5)+i*.618)%1;disc(x+r*.2*sin(i*2.7),y+r*.75*(1-p),hot?1.6+2.4*p:1.4+1.6*p,mix(HUE[f],CREAM,.8))}}
+    g.restore();const my=MARK[f][1]*r;mark(f,MARK[f][0]*r,my,early?11:8.5,my-6>y&&!bare?'#2a1024':bare&&dark?'#4a3a4c':HUE[f]);
+    if(shy){const a0=early?0:f===0?[2.15,4.13]:f===2?[-.99,.99]:[4.2,5.2];g.strokeStyle=CREAM;g.globalAlpha=.25+.75*abs(sin(w*4));g.lineWidth=5;g.beginPath();g.arc(0,0,R+7,...a0);g.stroke();g.globalAlpha=1}
+    if(hot)for(let i=0;i<10;i++){const p=(w*.5+i*.618)%1,a=-1.15+.9*((i*.618*3)%1),d=R+2+44*p;g.globalAlpha=1-p*p;disc(d*cos(a)+6*p*sin(i),d*sin(a)-16*p,4.6*(1-p)+.8,HUE[f]);g.globalAlpha=1}}
+  if(danger){g.fillStyle=CREAM;g.font='500 44px ui-rounded,"SF Pro Rounded","Hiragino Maru Gothic ProN",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(3-floor(t%3),0,-3)}}
+
+// A comet is one smooth drop. Empty, it is clear glass. Loaded, it is full.
+function comet(q,k,dry){g.save();g.translate(q.x,q.y);g.rotate(q.a);g.scale(k,k);const body=z=>{g.beginPath();g.moveTo(-19-z,0);g.bezierCurveTo(-8,-1-z,-5,-7-z,2,-7-z);g.arc(2,0,7+z,-PI/2,PI/2);g.bezierCurveTo(-5,7+z,-8,1+z,-19-z,0)};
+  body(1.8);g.fillStyle=BG;g.fill();body(0);g.fillStyle=q.f<0?(dry?'#8b7a89':CREAM):HUE[q.f];g.fill();
+  if(q.f>0){g.save();g.clip();g.fillStyle=DEEP[q.f];if(q.f===1)for(let i=-18;i<10;i+=7)g.fillRect(i,-9,3.2,18);else for(let i=-14;i<10;i+=4.6)for(const j of[-3.4,0,3.4])disc(i+(j?2.3:0),j,1.1,DEEP[2]);g.restore();body(0)}
+  if(q.f>=0){g.strokeStyle=mix(HUE[q.f],CREAM,.6);g.lineWidth=1.5;g.stroke()}g.restore()}
+
+function board(t,w,out){const hum=sqrt(health)*out;
+  g.globalCompositeOperation='lighter';glow('#c65a86',0,0,early?230:250,.05+.4*hum);glow('#ffd9b0',0,0,R*1.75,.04+.34*hum);g.globalCompositeOperation='source-over';
+  if(aim){g.strokeStyle=CREAM;g.globalAlpha=.5;g.lineWidth=1.2;g.setLineDash([5,7]);g.beginPath();g.arc(0,0,REACH,0,TAU);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+  for(const l of loops)l.f<0?trace(l,'#a596a6',1.5,.7*out+.1,[4,7]):trace(l,mix(HUE[l.f],'#a596a6',.25),1.5,.6*out+.1);
+  if(drag){trace(drag,HUE[2],8,.22);trace(drag,CREAM,2.2,1)}
+  for(const o of clouds)vial(o.f,o.x,o.y,(o.f?24:20)*K,o.left,w,dark?.15+.85*out:1);
+  if(drag){g.strokeStyle=CREAM;g.lineWidth=2;g.beginPath();g.arc(drag.X,drag.Y,28+2*sin(w*5),0,TAU);g.stroke()}
+  if(!dark)for(const l of loops){if(l.f<0){disc(l.X,l.Y,9,BG);g.strokeStyle='#a596a6';g.lineWidth=1.6;g.beginPath();g.arc(l.X,l.Y,8,0,TAU);g.stroke()}else{disc(l.tag.x,l.tag.y,9,BG);mark(l.f,l.tag.x,l.tag.y,6)}}
+  if(!early&&!dark){
+    const o=clouds[4],a=atan2(o.y,o.x),r0=R+2,r1=o.d-13;g.save();g.rotate(a);g.lineCap='round';g.strokeStyle=DEEP[1];g.lineWidth=7;g.beginPath();g.moveTo(r0,0);g.lineTo(r1,0);g.stroke(); // the stream: an even pour
+    for(let i=0;i<3;i++){const u=1-((w*.9+i/3)%1);disc(r0+(r1-r0)*u,0,3.6,HUE[1])}g.restore();
+    const m=fall(t);g.save();g.translate(m.x,m.y);g.rotate(m.a);g.beginPath();g.arc(0,0,17,PI/2,PI*1.5);g.bezierCurveTo(16,-17,22,-4,62,0);g.bezierCurveTo(22,4,16,17,0,17);g.fillStyle=HUE[0];g.fill();g.strokeStyle=mix(HUE[0],CREAM,.6);g.lineWidth=1.8;g.stroke();g.restore()}
+  if(!dark)for(const l of loops)comet(l.at(t),early?1.25:1,l.f<0);
+  star(t,w,out);
+  if(dark){const y=R*.6+8*sin(w);g.globalAlpha=.35+.65*(1-out);disc(0,R*.78,4.5,'#ff9c8a');g.globalAlpha=1}}
+
+// It overflows. The whole phone fills, layer on layer, and the star floats at the top of it.
+function nova(age,w){const e=ease(age/3.4),bottom=H/S-CY/S,top=-CY/S;
+  const G=g.createRadialGradient(0,0,0,0,0,400*e+20);[[0,'#ffffff'],[.2,'#fff0cf'],[.45,'#ffb58a'],[.75,'#a8446c'],[1,BG]].forEach(([s,h])=>G.addColorStop(s,h));g.fillStyle=G;g.fillRect(-230,top,460,bottom-top);
+  // Ring after ring of drops, each bigger than the last, all filling to the brim and all level.
+  for(let i=0;i<8;i++){const n=13,r=58*1.36**i,z=r*.225*ease((age-.25-i*.2)/.9),f=i%3,pale=clamp(.75-i*.16);if(z<1)continue;
+    const fill=(.94+.03*sin(w*1.3-i))*ease((age-.7-i*.22)/1.6);
+    for(let j=0;j<n;j++){const a=(j+(i%2)/2)/n*TAU+w*.015,x=r*cos(a),y=r*sin(a);if(abs(x)>200+z||y>345+z||y<top-z)continue;
+      disc(x,y,z+2+i*.35,mix(HUE[f],CREAM,.55+.45*pale));g.save();disc(x,y,z,mix(DEEP[f],BG,.55));g.clip();liquid(f,x,y+z-2*z*fill,z*1.4,z*3,w);
+      if(pale){g.globalAlpha=pale;g.fillStyle=CREAM;g.fillRect(x-z,y-z,2*z,2*z);g.globalAlpha=1}g.restore();
+      if(z>8){g.strokeStyle='#fffaf0';g.globalAlpha=.85;g.lineWidth=1+z*.045;g.lineCap='round';g.beginPath();g.arc(x,y,z*.72,-2.75,-1.95);g.stroke();g.globalAlpha=1}}}
+  disc(0,0,(37+1.5*sin(w*1.4))*e+4,'#ffffff');
+  const V=g.createLinearGradient(0,235,0,335);V.addColorStop(0,BG+'00');V.addColorStop(1,BG);g.fillStyle=V;g.fillRect(-230,235,460,400)}
+
+let t0;
+function frame(ms){t0??=ms;const age=(ms-t0)/1000,t=age+5,w=calm?3.1:t,fade=calm?9:age;tilt=.1*sin(w*.8)+.03*sin(w*1.9);
+  g.setTransform(D,0,0,D,0,0);g.globalAlpha=1;g.fillStyle=BG;g.fillRect(0,0,W,H);
+  g.save();g.translate(CX,CY);g.scale(S,S);win?nova(fade,w):board(t,w,dark?1-ease(fade/3):1);g.restore();
+  for(const r of glyphs)mark(r.f,r.x,r.y,9.5);
+  const on=early?.2:win?5:3.4,gap=6,u=(W-40-4*gap)/5;g.lineCap='round';g.lineWidth=5;if(!win)for(let i=0;i<5;i++){const x=22+i*(u+gap),v=clamp(on-i);g.strokeStyle=win?'rgb(255 255 255/.35)':'#2e2232';g.beginPath();g.moveTo(x,16);g.lineTo(x+u-4,16);g.stroke();if(v){g.strokeStyle=CREAM;g.beginPath();g.moveTo(x,16);g.lineTo(x+(u-4)*v,16);g.stroke()}}
+  requestAnimationFrame(frame)}
+size();addEventListener('resize',size);requestAnimationFrame(frame);
+</script>
+</body>
+</html>

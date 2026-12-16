@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last Light: G, Ink</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- A red sun printed on paper, wearing away. Each fuel is a state of the brush: wet, curling, dry. ?scene=early|late|danger|aim|win|dark|card -->
+<style>
+:root{color-scheme:light;--bg:#efe2c8;--ink:#211d20;--dim:#453e3c;--paper:#f7edd9}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg)}
+main{position:relative;max-width:430px;height:100svh;max-height:900px;margin:auto;overflow:hidden;color:var(--ink);font:600 16px/1.35 "Hiragino Mincho ProN","Yu Mincho","Iowan Old Style",Palatino,Georgia,serif}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#stage{position:absolute;top:20px;left:20px;margin:0;font-size:14px}
+#ui{position:absolute;inset:auto 20px 22px;text-align:center}
+#ui p{margin:0 0 8px}h1{font-size:25px;line-height:1.25;font-weight:600;margin:0 0 4px}
+.row{display:flex;gap:10px;margin-top:9px}.col{flex-direction:column}
+button{flex:1;font:inherit;color:var(--ink);background:none;border:0;min-height:50px;padding:5px 6px;cursor:pointer}
+button small{display:block;font-size:13px;color:var(--dim)}button.on{color:var(--paper)}button.on small{color:#dccfb9}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+i[data-f]{display:inline-block;width:26px;height:22px;vertical-align:-5px;margin-right:4px}
+</style>
+</head>
+<body>
+<main id="m"><canvas id="c" role="img" aria-label="Study of the Ink direction"></canvas><p id="stage"></p><div id="ui"></div></main>
+<script type="module">
+// ---- Shared with studies D, E and F: scene, loops, controls ----
+const $=id=>document.getElementById(id),TAU=Math.PI*2,{sin,cos,hypot,exp,min,max,abs,sqrt,floor,round,ceil,atan2,PI}=Math;
+const scene=new URLSearchParams(location.search).get('scene')||'late',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const early=scene==='early',danger=scene==='danger',win=scene==='win',dark=scene==='dark',card=scene==='card',aim=scene==='aim';
+const N=early?1:3,K=early?1:.78,level=early?[.78]:danger?[.5,0,.35]:dark?[.3,0,.2]:[.8,.25,.55],health=min(...level),flare=early||dark||aim?-1:2,warn=aim?0:-1,REACH=152;
+const clouds=(early?[[-78,-178,0,.9],[58,170,0,.6],[122,-66,0,.75]]:[[84,-196,0,.85],[140,-84,1,.6],[-138,-52,2,.9],[-66,-190,2,.45],[22,122,1,.7],[-118,148,0,.7]]).map(([x,y,f,left])=>({x,y,f,left,d:hypot(x,y)}));
+const loops=(early?[[-78,-178,0,6,.3],[58,170,0,5.4,.72]]:[[140,-84,1,5,.66],[-66,-190,2,6,.74],[-118,148,0,5.6,.3],aim?[-138,-52,2,6,0]:[112,176,-1,6.2,.62]]).map(([X,Y,f,secs,off])=>{
+  const d=hypot(X,Y),ux=X/d,uy=Y/d,n=early?22:17,a=(d+n)/2,c=(d-n)/2,b=sqrt(d*n)*1.1,M=360,P=[];let len=0;
+  for(let i=0;i<=M;i++){const e=i/M*TAU,p=c-a*cos(e),q=b*sin(e),x=p*ux-q*uy,y=p*uy+q*ux;if(i)len+=hypot(x-P[i-1].x,y-P[i-1].y);P.push({x,y,s:len})}
+  P.forEach((p,i)=>{const A=P[(i+M-1)%M],B=P[(i+1)%M];p.a=atan2(B.y-A.y,B.x-A.x)});
+  return{f,P,X,Y,len,tag:P[104],at(t){const m=((t/secs+off)%1)*TAU;let e=m;for(let i=0;i<5;i++)e-=(e-.55*sin(e)-m)/(1-.55*cos(e));
+    const v=e/TAU*M,i=min(M-1,floor(v)),k=v-i,A=P[i],B=P[i+1];return{x:A.x+(B.x-A.x)*k,y:A.y+(B.y-A.y)*k,s:A.s+(B.s-A.s)*k,a:A.a,f:e>PI?f:-1}}}});
+const drag=aim?loops.pop():null,fall=t=>{const p=(t/3.4+.45)%1,d=178-90*p*p,a=.17;return{x:d*cos(a),y:d*sin(a),a,d}};
+const tools=[['Comet',early?'2 flying':aim?'1 of 4 free':'4 flying'],['Stream',early?'later':'1 pouring'],['Pull',early?'later':'falling']];
+const row=(a,on)=>`<div class="row">${a.map((b,i)=>`<button class="${i===on?'on':''}">${b.map?b[0]+`<small>${b[1]}</small>`:b}</button>`).join('')}</div>`;
+$('stage').textContent=early?'Hydrogen stage, 1 of 5':win?'':'Oxygen stage, 4 of 5';
+$('ui').innerHTML=win?'<h1>You made a supernova</h1><p style="font-size:15px">It burned for 5:31. Its light goes on without it.</p>'+row(['Same start','New run'],1)
+  :dark?'<h1>The star went dark</h1><p>It went without helium for too long.</p>'+row(['Same start','New run'],1)
+  :card?'<h1>Oxygen stage</h1><p>The star burns faster. Choose one:</p>'+row([['Tailwind','Comets fly 25% faster'],['Bigger comets','Each trip carries 40% more'],['Longer streams','Streams reach 25% farther']],-1).replace('row','row col')
+  :`<p>${early?'<i data-f="0"></i>The star only needs hydrogen, for now.':danger?'<i data-f="1"></i>Out of helium. Feed it now.':aim?'Catches <i data-f="2"></i>carbon every 6 seconds.':'<i data-f="2"></i>Carbon is flaring for 9 more seconds.'}</p>`+row(tools,0)+row(['Pause','1×','2×'],1);
+const c=$('c'),g=c.getContext('2d');let W,H,S,CX,CY,D,glyphs,rects,sheet,plates;
+function size(){D=min(2.5,max(2,devicePixelRatio||1));W=c.clientWidth;H=c.clientHeight;c.width=W*D;c.height=H*D;S=W/390;CX=W/2;CY=H*.375;
+  const o=$('m').getBoundingClientRect(),box=e=>{const r=e.getBoundingClientRect();return{x:r.left-o.left,y:r.top-o.top,w:r.width,h:r.height,f:+e.dataset.f,on:e.className==='on'}};
+  rects=[...document.querySelectorAll('button')].map(box);glyphs=[...document.querySelectorAll('i[data-f]')].map(box);sheet=paper();plates=level.map((_,f)=>plate(f))}
+const ease=v=>1-(1-min(1,max(0,v)))**3,clamp=v=>min(1,max(0,v)),mixed={};
+function mix(a,b,k){k=round(clamp(k)*24);const id=a+b+k;return mixed[id]??=(()=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return'#'+A.map((v,i)=>round(v+(B[i]-v)*k/24).toString(16).padStart(2,'0')).join('')})()}
+
+// ---- Ink ----
+const PAPER='#efe2c8',BARE='#f8efdd',INK='#211d20',RED='#d8321f',FADED='#f2c0a4',TINT=['#2c4a78','#8c5712','#1d625f'],IDLE='#7d7266',NIGHT='#34475f';
+const R=80,SPAN=.74*R,CUT=.31*R; // all three pulls share one scale: empty at +SPAN, full at -SPAN
+const BAND=early?[[-R-6,R+6]]:[[-R-6,-CUT-2],[-CUT+2,CUT-2],[CUT+2,R+6]],SEAT=early?[0]:[-.6*R,0,.6*R];
+const dice=n=>()=>(n=n*16807%2147483647)/2147483647;
+const disc=(x,y,r,col,q=g)=>{q.beginPath();q.arc(x,y,max(0,r),0,TAU);q.fillStyle=col;q.fill()};
+const path=(pts,q=g)=>{q.beginPath();for(const[x,y]of pts)q.lineTo(x,y)};
+// A line with weight: thin where the brush lifts, thick where it presses.
+function brush(pts,width,col,q=g){q.strokeStyle=col;q.lineCap='round';for(let i=1;i<pts.length;i++){q.lineWidth=max(.4,width(i/(pts.length-1)));q.beginPath();q.moveTo(...pts[i-1]);q.lineTo(...pts[i]);q.stroke()}}
+
+// Three states of the brush. Hydrogen is wet and pools, helium curls twice, carbon is dry and splits into bristles.
+const blot=(x,y,r,seed=0)=>Array.from({length:37},(_,i)=>{const a=i/36*TAU,q=r*(.9+.07*sin(2*a+seed)+.06*sin(3*a+1+seed)+.025*sin(5*a));return[x+q*cos(a),y+q*sin(a)]});
+const SCROLL=(()=>{const half=[];for(let i=0;i<=20;i++){const u=i/20,a=u*TAU*.98,q=.5*(1-.58*u);half.push([-.5+q*cos(a),-q*sin(a)])}return[...half.slice().reverse(),...half.slice(1).map(([x,y])=>[-x,-y])]})();
+const HAIR=[[-.62,.66,.2],[-.3,1,.25],[.03,.9,.27],[.36,1.04,.23],[.68,.6,.17]];
+function mark(f,x,y,r,left=1,col=TINT[f],q=g){if(left<.02)return;
+  if(f===0){path(blot(x,y,r*sqrt(left)),q);q.fillStyle=col;q.fill();return}
+  q.save();q.translate(x,y);q.rotate(f===1?-.35:-.6);q.scale(r*(f===1?1.28:1.12),r*(f===1?1.28:1.12));
+  if(f===1){const n=max(2,round(SCROLL.length*left));brush(SCROLL.slice(0,n),u=>.11+.11*sin(PI*min(1,u*left)),col,q)}
+  else{q.strokeStyle=col;q.lineCap='butt';for(const[o,l,w]of HAIR){const e=-l+2*l*left;q.lineWidth=w;q.beginPath();q.moveTo(-l,o*.92+.12*l*l);q.quadraticCurveTo((e-l)/2,o*.92-.14,e,o*.92+.12*e*e);q.stroke()}}
+  q.restore()}
+function cloud(o,r,k=1){mark(o.f,o.x,o.y,r*1.04,1,mix(TINT[o.f],'#d9cdb6',.76));g.globalAlpha=k;mark(o.f,o.x,o.y,r,o.left*k); // the stain of what was there stays on the paper
+  if(o.f===0&&k>.5){path(blot(o.x,o.y,r*sqrt(o.left)));g.strokeStyle=mix(TINT[0],INK,.5);g.lineWidth=1.6;g.stroke()}g.globalAlpha=1}
+
+// The sheet, the washes and the buttons are printed once.
+function paper(){const s=document.createElement('canvas');s.width=c.width;s.height=c.height;const q=s.getContext('2d'),r=dice(11);q.scale(D,D);q.fillStyle=PAPER;q.fillRect(0,0,W,H);
+  // One wash per stage, each running as far across as the stage has run.
+  if(!win){const on=early?.2:3.4,top=H-312;for(let i=0;i<5;i++){const v=clamp(on-i);if(!v)continue;const y=x=>top+i*29+9*sin(x*.013+i*2.1)+5*sin(x*.031+i*1.3),end=v<1?W*v+30:W+10,pts=[];for(let x=-10;x<=end;x+=5)pts.push([x,y(x)]);
+      const col=['#2c4a78','#2a7470','#5b6470','#2c4a78','#2a7470'][i],G=q.createLinearGradient(0,top+i*29-8,0,top+i*29+150);G.addColorStop(0,col+'4a');G.addColorStop(.35,col+'20');G.addColorStop(1,col+'00');q.fillStyle=G;if(v===1){path([...pts,[end,H],[-10,H]],q);q.fill();brush(pts,u=>.5+.9*sin(u*9+i)**2,col+'70',q)}
+      else{for(const[x,h]of pts){q.globalAlpha=clamp((end-x)/110);q.fillRect(x,h,5,H-h)}q.globalAlpha=1;brush(pts,u=>1.5*(1-u),col+'90',q)}}} // the running stage thins out where the brush has got to
+  const tile=document.createElement('canvas');tile.width=tile.height=256;const z=tile.getContext('2d'),I=z.createImageData(256,256);for(let i=0;i<I.data.length;i+=4){const v=r();I.data[i]=v>.5?255:70;I.data[i+1]=v>.5?250:48;I.data[i+2]=v>.5?235:30;I.data[i+3]=abs(v-.5)**2*110}z.putImageData(I,0,0);q.save();q.scale(.6,.6);q.fillStyle=q.createPattern(tile,'repeat');q.fillRect(0,0,W/.6,H/.6);q.restore();
+  for(let i=0;i<420;i++){const x=r()*W,y=r()*H,a=r()*TAU,l=5+r()*14;q.strokeStyle=r()>.5?'rgb(255 252 240/.28)':'rgb(96 70 40/.1)';q.lineWidth=.6;q.beginPath();q.moveTo(x,y);q.quadraticCurveTo(x+cos(a)*l,y+sin(a)*l,x+cos(a+.5)*l*1.7,y+sin(a+.5)*l*1.7);q.stroke()}
+  for(const b of rects){const j=()=>(r()-.5)*2.4,E=[];for(let i=0;i<=12;i++)E.push([b.x+b.w*i/12+(i?0:j()),b.y+j()*.7]);for(let i=1;i<=3;i++)E.push([b.x+b.w+j(),b.y+b.h*i/3]);for(let i=11;i>=0;i--)E.push([b.x+b.w*i/12,b.y+b.h+j()*.7]);for(let i=2;i>=0;i--)E.push([b.x+j(),b.y+b.h*i/3]);
+    path(E,q);q.fillStyle=b.on?INK:BARE+'c8';q.fill();
+    if(b.on){q.save();q.clip();for(let i=0;i<9;i++){const y=b.y+4+r()*(b.h-8),l=4+r()*11;q.strokeStyle=PAPER;q.lineWidth=.5+r()*1.3;q.beginPath();q.moveTo(b.x+b.w+2,y);q.lineTo(b.x+b.w-l,y+1);q.stroke()}q.restore()}
+    else brush(E,u=>.9+1.1*sin(u*PI*1.5+.6)**2,INK,q)}
+  return s}
+// The sun: one red block per fuel, each showing its own brush. Wear at the rim is the print's, spatter is always a flare.
+function plate(f){const s=document.createElement('canvas'),k=D*S,r=dice(31+f*7),m=R+8;s.width=s.height=ceil(2*m*k);const q=s.getContext('2d');q.scale(k,k);q.translate(m,m);
+  path(Array.from({length:121},(_,i)=>{const a=i/120*TAU,z=R*(1+.006*sin(5*a+1)+.005*sin(11*a));return[z*cos(a),z*sin(a)]}),q);q.clip();const[x0,x1]=BAND[f];q.beginPath();q.rect(x0,-m,x1-x0,2*m);q.clip();q.fillStyle=RED;q.fillRect(-m,-m,2*m,2*m);
+  for(let i=0;i<60;i++)disc((r()*2-1)*R,(r()*2-1)*R,8+r()*18,r()>.5?'rgb(150 12 10/.05)':'rgb(255 120 70/.05)',q);
+  if(f===1)for(let i=0,y=-R-4;y<R+16;y+=9,i++)for(let x=-39+(i%2)*13;x<=40;x+=26){disc(x,y,13,RED,q);q.strokeStyle=BARE;for(const[z,w]of[[12.6,1.5],[8.2,1.3],[4,1.2]]){q.lineWidth=w;q.beginPath();q.arc(x,y,z,PI,TAU);q.stroke()}}
+  if(f===2){q.save();q.rotate(-.6);q.strokeStyle=BARE;for(let y=-R*1.5;y<R*1.5;y+=4.6+r()*2.2){let x=-R*1.5+r()*20;while(x<R*1.5){const l=22+r()*46;q.lineWidth=.9+r()*1.7;q.beginPath();q.moveTo(x,y);q.quadraticCurveTo(x+l/2,y-2,x+l,y+(r()-.5));q.stroke();x+=l+5+r()*18}}q.restore()} // bristle tracks on the same slant as carbon's mark
+  q.globalCompositeOperation='destination-out';for(let i=0;i<520;i++){const a=r()*TAU,z=R*(1-.2*r()**2.4);disc(z*cos(a),z*sin(a),.25+r()*1.05,'#000',q)}
+  return s}
+const stain=(()=>{const s=document.createElement('canvas');s.width=s.height=128;const q=s.getContext('2d'),G=q.createRadialGradient(64,64,20,64,64,64);[[0,.5],[.4,.22],[.75,.06],[1,0]].forEach(([a,o])=>G.addColorStop(a,`rgb(226 92 48/${o})`));q.fillStyle=G;q.fillRect(0,0,128,128);return s})();
+const RIM=Array.from({length:91},(_,i)=>{const a=i/90*TAU-2.2;return[(R+1.5)*cos(a),(R+1.5)*sin(a)]});
+
+function star(t,w,out){disc(0,0,R+1,dark?mix(BARE,PAPER,.5):BARE);
+  for(let f=0;f<N;f++){const L=level[f]*out,hot=flare===f,shy=warn===f,[x0,x1]=BAND[f],y=SPAN*(1-2*L),m=R+8;
+    const lip=x=>(L>.985?-R-8:y)+1.2*sin(x*.19+f*2)+.6*sin(x*.43)+(f===2?.7*sin(x*1.3):0)+(hot||shy?1.5*sin(x*.8+w*16):0);
+    if(L>.01){g.save();g.beginPath();g.arc(0,0,R,0,TAU);g.clip();g.fillStyle=FADED;g.fillRect(x0,-R,x1-x0,2*R);g.restore(); // spent ink leaves a faded impression, so it is always still a sun. Only an empty fuel is bare paper
+      if(hot){const G=g.createLinearGradient(0,y-30,0,y);G.addColorStop(0,'rgb(216 50 31/0)');G.addColorStop(1,'rgb(216 50 31/.3)');g.save();g.beginPath();g.arc(0,0,R,0,TAU);g.clip();g.fillStyle=G;g.fillRect(x0,y-30,x1-x0,32);g.restore()}
+      const edge=[];for(let x=x0;x<=x1;x+=1.5)edge.push([x,lip(x)]);g.save();path([...edge,[x1,m],[x0,m]]);g.clip();g.drawImage(plates[f],-m,-m,2*m,2*m);g.restore()}
+    const sy=.5*R;if(!dark){disc(SEAT[f],sy,14.5,BARE);mark(f,SEAT[f],sy,10)}
+    if(hot)for(let i=0;i<26;i++){const p=(w*.55+i*.618)%1,x=x0+6+((i*.382)%1)*(R*.62),a=-PI/2+.15+.75*((i*.27)%1),l=78*p;g.globalAlpha=1-p**3;disc(x+cos(a)*l,y-2+sin(a)*l+16*p*p,(.9+2.3*((i*.71)%1))*(1-.55*p),RED)}g.globalAlpha=1; // a flare: ink thrown off the block
+    if(shy){const a0=early?[-2.4,-.74]:[[-2.78,-1.95],[-1.88,-1.26],[-1.19,-.36]][f],p=abs(sin(w*4)),pts=Array.from({length:22},(_,i)=>{const a=a0[0]+(a0[1]-a0[0])*i/21;return[(R+12)*cos(a),(R+12)*sin(a)]});g.globalAlpha=.35+.65*p;brush(pts,u=>2+6*sin(u*PI),RED);g.globalAlpha=1;
+      for(let i=0;i<7;i++){const q=(w*.5+i*.618)%1;g.globalAlpha=1-q;disc(x0+14+((i*.382)%1)*36,y-18*q,1.4,RED)}g.globalAlpha=1}}
+  brush(RIM,u=>.9+1.3*sin(u*PI)**2,dark?mix(INK,PAPER,.25):INK);
+  if(dark){const p=Array.from({length:30},(_,i)=>{const a=.15+i/29*1.75;return[(R-5)*cos(a),(R-5)*sin(a)]});g.globalAlpha=1-out;brush(p,u=>5.5*sin(u*PI)**.7,RED);g.globalAlpha=1}
+  if(danger){if(level[1]>0)disc(0,0,23,BARE);g.fillStyle=INK;g.font='600 50px "Hiragino Mincho ProN","Yu Mincho",Palatino,serif';g.textAlign='center';g.textBaseline='middle';g.fillText(3-floor(t%3),0,-6)}}
+
+// A loop is one brushed line, heaviest just behind its comet. With nothing to collect it is only a broken gray one.
+function orbit(l,q,out){if(l.f<0||dark){g.strokeStyle=IDLE;g.lineWidth=1.4;g.globalAlpha=dark?.2+.5*out:1;g.setLineDash(l.f<0?[4,7]:[]);path(l.P.map(p=>[p.x,p.y]));g.stroke();g.setLineDash([]);g.globalAlpha=1;return}
+  const col=mix(TINT[l.f],INK,.4);g.strokeStyle=col;g.lineCap='round';g.lineWidth=1.5;path(l.P.map(p=>[p.x,p.y]));g.stroke();
+  for(let i=3;i<=360;i+=3){const p=l.P[i],o=l.P[i-3],back=(q.s-p.s+l.len)%l.len;if(back<78){g.lineWidth=1.5+3.4*(1-back/78)**1.6;g.beginPath();g.moveTo(o.x,o.y);g.lineTo(p.x,p.y);g.stroke()}}}
+function comet(q,k,dry){if(q.f>=0){const x=q.x-cos(q.a)*17*k,y=q.y-sin(q.a)*17*k;disc(x,y,10.5*k,PAPER);mark(q.f,x,y,8.4*k)}
+  g.save();g.translate(q.x,q.y);g.rotate(q.a);g.scale(k,k);g.beginPath();g.moveTo(14,0);g.bezierCurveTo(9,-7.5,-2,-7.5,-12,0);g.bezierCurveTo(-2,7.5,9,7.5,14,0);g.fillStyle=dry?IDLE:INK;g.fill();g.strokeStyle=PAPER;g.lineWidth=1.2;g.stroke();g.restore()}
+
+function board(t,w,out){const hum=sqrt(health)*out,top=-CY/S;
+  // Night is a graded band, as at the top of a print. It comes down the sheet as the star weakens.
+  const deep=dark?1.15-.5*out:danger?.72:early?.12:.38,G=g.createLinearGradient(0,top,0,top+60+440*deep);G.addColorStop(0,NIGHT+(dark?'c0':danger?'8c':early?'38':'60'));G.addColorStop(.4,NIGHT+(dark?'70':danger?'38':'20'));G.addColorStop(1,NIGHT+'00');g.fillStyle=G;g.fillRect(-230,top,460,700);
+  g.globalAlpha=.25+.75*hum;if(!dark||out>.1)g.drawImage(stain,-R*2.1,-R*2.1,R*4.2,R*4.2);g.globalAlpha=1;
+  if(aim){g.strokeStyle=INK;g.globalAlpha=.62;g.lineWidth=1.1;g.setLineDash([2,6]);g.beginPath();g.arc(0,0,REACH,0,TAU);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+  const at=loops.map(l=>l.at(t));loops.forEach((l,i)=>orbit(l,at[i],out));
+  if(drag){const P=drag.P.map(p=>[p.x,p.y]);g.globalAlpha=.24;g.strokeStyle=TINT[2];g.lineWidth=13;path(P);g.stroke();g.globalAlpha=1;g.strokeStyle=INK;g.lineWidth=3.6;path(P);g.stroke()}
+  for(const o of clouds){if(drag&&hypot(o.x-drag.X,o.y-drag.Y)<2)disc(o.x,o.y,26,PAPER);cloud(o,(o.f?26:25)*K,dark?.15+.85*out:1)}
+  if(drag){const p=Array.from({length:40},(_,i)=>{const a=-.6+i/39*5.7;return[drag.X+(30+1.5*sin(w*5))*cos(a),drag.Y+(30+1.5*sin(w*5))*sin(a)]});brush(p,u=>4*(1-u)+.8,INK)} // caught
+  if(!dark)for(const l of loops){if(l.f<0){disc(l.X,l.Y,9,PAPER);g.strokeStyle=IDLE;g.lineWidth=1.6;g.beginPath();g.arc(l.X,l.Y,8,.5,TAU);g.stroke()}else{disc(l.tag.x,l.tag.y,10,PAPER);mark(l.f,l.tag.x,l.tag.y,7.4)}}
+  if(!early&&!dark){
+    const o=clouds[4],a=atan2(o.y,o.x),r0=R-2,r1=o.d-9;g.save();g.rotate(a);g.beginPath();g.rect(r0,-7,r1-r0,14);g.clip();g.fillStyle=TINT[1];g.fillRect(r0,-5,r1-r0,10);g.strokeStyle=BARE;g.lineWidth=1.6;for(let i=0;i<6;i++){const x=r0+((i*9-w*26)%54+54)%54-6;g.beginPath();g.arc(x,0,4.6,-PI/2,PI/2);g.stroke()}g.restore(); // the stream: one broad stroke, its waves running in
+    const m=fall(t),r=dice(5);g.save();g.translate(m.x,m.y);g.rotate(m.a);g.fillStyle=TINT[0];g.beginPath();g.moveTo(2,-19);g.quadraticCurveTo(-13,-18,-13,1);g.quadraticCurveTo(-12,18,2,18);for(let i=0;i<=12;i++){const y=18-i*37/12;g.lineTo(36+r()*20,y);g.lineTo(26+r()*12,y-1.5)}g.closePath();g.fill();
+    g.strokeStyle=PAPER;for(let i=0;i<8;i++){const y=-14+i*4.1;g.lineWidth=.7+r()*1.3;g.beginPath();g.moveTo(12+r()*18,y);g.lineTo(60,y+.5);g.stroke()}g.restore()} // the pull: one broad flat stroke, as wide as the pool it came from, unlike any comet
+  if(!dark)loops.forEach((l,i)=>comet(at[i],early?1.2:1,l.f<0));
+  star(t,w,out)}
+
+// The sun breaks like a sea. Crest after crest is thrown outward from a center of bare paper.
+function crest(x,y,z,a,col,dir){disc(x,y,z,INK);disc(x,y,z-1.8,BARE);disc(x,y,z*.8,col);const n=26,p=[];for(let i=0;i<=n;i++){const u=i/n,b=a+dir*(.9-u*TAU*1.25),q=z*(.8-.68*u);p.push([x+q*cos(b),y+q*sin(b)])}brush(p,u=>z*.11*(1-u)+1,col===BARE?INK:BARE)}
+const RAYS=(()=>{const r=dice(17);return Array.from({length:120},(_,i)=>[i/120*TAU+(r()-.5)*.04,.3+.2*r(),.5+.5*r(),.006+.013*r()])})();
+function nova(age,w){const e=ease(age/2.6),Z=158*e+14;g.globalAlpha=.8*e;g.drawImage(stain,-420,-420,840,840);g.globalAlpha=1;
+  for(let i=5;i>=0;i--){const u=ease((age-.35-i*.24)/1.5);if(u<.02)continue;const r=(Z+12+i*45)*(.55+.45*u),z=(33+i*3)*u,n=round(TAU*(170+i*45)/(50+i*3)),dir=i%2?1:-1,col=[TINT[0],BARE,TINT[2],TINT[1],TINT[0],BARE][i];
+    for(let j=0;j<n;j++){const a=(j+(i%2)/2)/n*TAU+dir*w*.018,q=r+3*sin(w*1.3+j*1.7+i),x=q*cos(a),y=q*sin(a);if(abs(x)<200+z&&y<350+z&&y>-330-z)crest(x,y,z,a,col,dir)}}
+  disc(0,0,Z+2.5,INK);disc(0,0,Z,RED);g.fillStyle=BARE;g.beginPath();for(const[a,p,q,h]of RAYS){const s=1+.05*sin(w*2+a*9),r0=Z*p*.6,r1=Z*min(.985,q*s);for(let i=0;i<=20;i++){const u=i<=10?i/10:(20-i)/10,r=r0+(r1-r0)*u,b=a+w*.03+1.7*(r/Z)**1.3+(i<=10?-1:1)*h*1.5*sin(PI*min(1,.12+u*.88));i?g.lineTo(r*cos(b),r*sin(b)):g.moveTo(r*cos(b),r*sin(b))}g.closePath()}g.fill(); // bristle tracks that turn with the brush, never straight rays
+  disc(0,0,Z*.3+1.5*sin(w*1.6),BARE);
+  const G=g.createLinearGradient(0,240,0,330);G.addColorStop(0,PAPER+'00');G.addColorStop(1,PAPER);g.fillStyle=G;g.fillRect(-230,240,460,90)}
+
+let t0;
+function frame(ms){t0??=ms;const age=(ms-t0)/1000,t=age+5,w=calm?3.1:t,fade=calm?9:age;
+  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.drawImage(sheet,0,0);g.setTransform(D,0,0,D,0,0);
+  g.save();g.beginPath();g.rect(0,0,W,CY+330*S);if(win)g.clip();g.translate(CX,CY);g.scale(S,S);win?nova(fade,w):board(t,w,dark?1-ease(fade/3):1);g.restore();
+  for(const r of glyphs)mark(r.f,r.x+r.w/2,r.y+r.h/2,9.5);
+  requestAnimationFrame(frame)}
+size();addEventListener('resize',size);requestAnimationFrame(frame);
+</script>
+</body>
+</html>

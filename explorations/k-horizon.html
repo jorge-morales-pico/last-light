@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last Light: K, Horizon</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Still study. You watch the star from a world that lives by its light. Both of them age. ?scene=early|late|danger|win -->
+<style>
+:root{color-scheme:dark;--bg:#06070b;--ink:#f9efe2;--dim:#bfae9e}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg)}
+main{position:relative;max-width:430px;height:100svh;max-height:900px;margin:auto;overflow:hidden;color:var(--ink);font:500 16px/1.35 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#stage{position:absolute;top:22px;left:20px;margin:0;font-size:14px;color:var(--dim)}
+#ui{position:absolute;inset:auto 20px 22px;text-align:center}
+#ui p{margin:0 0 10px}h1{font-size:25px;line-height:1.25;font-weight:500;margin:0 0 4px}
+.row{display:flex;gap:8px;margin-top:8px}
+button{flex:1;font:inherit;color:var(--ink);background:rgb(14 13 18/.86);border:1px solid rgb(249 239 226/.22);border-radius:12px;min-height:50px;padding:5px 6px}
+button small{display:block;font-size:13px;color:var(--dim)}button.on{background:var(--ink);color:#1d1210}button.on small{color:#6a5247}
+i[data-f]{display:inline-block;width:26px;height:22px;vertical-align:-5px;margin-right:4px}
+</style>
+</head>
+<body>
+<main id="m"><canvas id="c" role="img" aria-label="Still study of the Horizon direction"></canvas><p id="stage"></p><div id="ui"></div></main>
+<script type="module">
+// ---- Shared by stills H to K: scene, tools, board objects ----
+const $=id=>document.getElementById(id),TAU=Math.PI*2,{sin,cos,hypot,exp,min,max,abs,sqrt,floor,round,log,atan2,acos,PI}=Math;
+const scene=new URLSearchParams(location.search).get('scene')||'late',early=scene==='early',danger=scene==='danger',win=scene==='win';
+const stage=early?0:win?4:3,N=early?1:3,level=early?[.78]:danger?[.5,0,.35]:[.8,.25,.55],k=early?1:.8;
+const clouds=(early?[[-78,-178,0,.9],[58,170,0,.6],[122,-66,0,.75]]:[[84,-196,0,.85],[140,-84,1,.6],[-138,-52,2,.9],[-66,-190,2,.45],[22,122,1,.7],[-118,148,0,.7]]).map(([x,y,f,left])=>({x,y,f,left,d:hypot(x,y)}));
+const loops=(early?[[-78,-178,0,72],[58,170,0,262]]:[[140,-84,1,236],[-66,-190,2,70],[-118,148,0,250],[112,176,-1,140]]).map(([X,Y,f,at])=>{
+  const d=hypot(X,Y),ux=X/d,uy=Y/d,n=early?22:17,a=(d+n)/2,c=(d-n)/2,b=sqrt(d*n)*1.1,P=[];
+  for(let i=0;i<=360;i++){const e=i/360*TAU,p=c-a*cos(e),q=b*sin(e);P.push([p*ux-q*uy,p*uy+q*ux])}return{f,P,X,Y,at}});
+const tools=[['Comet',early?'2 flying':'4 flying'],['Stream',early?'later':'1 pouring'],['Pull',early?'later':'falling']];
+const row=(a,on)=>`<div class="row">${a.map((b,i)=>`<button class="${i===on?'on':''}">${b.map?b[0]+`<small>${b[1]}</small>`:b}</button>`).join('')}</div>`;
+$('stage').textContent=win?'':early?'Hydrogen stage':'Oxygen stage';
+$('ui').innerHTML=win?'<h1>You made a supernova</h1><p>It burned for 5:31. Its light goes on without it.</p>'+row(['Same start','New run'],1)
+  :`<p>${early?'<i data-f="0"></i>The star only needs hydrogen, for now.':danger?'<i data-f="1"></i>Out of helium. Feed it now.':'<i data-f="2"></i>Carbon is flaring for 9 more seconds.'}</p>`+row(tools,0)+row(['Pause','1×','2×'],1);
+const c=$('c'),g=c.getContext('2d');let W,H,S,CX,CY,D;
+const clamp=(v,a=0,b=1)=>min(b,max(a,v)),step=(a,b,v)=>{v=clamp((v-a)/(b-a));return v*v*(3-2*v)},rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>{a=rgb(a);b=rgb(b);return'#'+a.map((v,i)=>round(v+(b[i]-v)*clamp(t)).toString(16).padStart(2,'0')).join('')};
+let seed=9;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const hash=(i,j)=>{let n=Math.imul(i,374761393)+Math.imul(j,668265263)|0;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296};
+const noise=(x,y)=>{const i=floor(x),j=floor(y),u=step(0,1,x-i),v=step(0,1,y-j),a=hash(i,j),b=hash(i+1,j),p=hash(i,j+1),q=hash(i+1,j+1);return a+(b-a)*u+(p-a)*v+(a-b-p+q)*u*v};
+const fbm=(x,y,o=4)=>{let s=0,a=.5;for(;o--;a/=2,x=x*2.03+7,y=y*2.03+3)s+=a*noise(x,y);return s};
+const ramp=hs=>{const C=hs.map(rgb);return(v,o)=>{v=clamp(v)*(C.length-1);const i=min(C.length-2,floor(v)),t=v-i;for(let j=0;j<3;j++)o[j]=C[i][j]+(C[i+1][j]-C[i][j])*t}};
+function pixels(fn,q=2){const s=document.createElement('canvas');s.width=W*q;s.height=H*q;const z=s.getContext('2d'),I=z.createImageData(s.width,s.height),A=I.data,o=[0,0,0,255];
+  for(let y=0,i=0;y<s.height;y++)for(let x=0;x<s.width;x++,i+=4){o[3]=255;fn((x/q-CX)/S,(y/q-CY)/S,o);A[i]=o[0];A[i+1]=o[1];A[i+2]=o[2];A[i+3]=o[3]}z.putImageData(I,0,0);g.save();g.setTransform(D,0,0,D,0,0);g.drawImage(s,0,0,W,H);g.restore()}
+const disc=(x,y,r,col,o=1)=>{g.globalAlpha=o;g.beginPath();g.arc(x,y,max(0,r),0,TAU);g.fillStyle=col;g.fill();g.globalAlpha=1};
+const arc=(x,y,r,a,b,w,col,o=1,cap='butt')=>{g.globalAlpha=o;g.lineCap=cap;g.lineWidth=w;g.strokeStyle=col;g.beginPath();g.arc(x,y,r,a,b);g.stroke();g.globalAlpha=1};
+const line=(P,w,col,o=1,dash=[])=>{g.globalAlpha=o;g.setLineDash(dash);g.lineWidth=w;g.strokeStyle=col;g.beginPath();for(const p of P)g.lineTo(p[0],p[1]);g.stroke();g.setLineDash([]);g.globalAlpha=1};
+const count=(x,y,s,col)=>{g.fillStyle=col;g.font=`600 ${s}px "Avenir Next",Avenir,system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('2',x,y+s*.05)};
+// The star's life, from small and blue-white to vast and red.
+const AGE=['#cfe4ff','#fff1c9','#ffcc62','#ff8f35','#f0401f'];
+function life(){if(win)return;let x=W-136;g.lineCap='butt';line([[x,31],[W-31,31]],.8,T.idle,.5);[3,4.4,6.2,8.6,11.4].forEach((r,i)=>{x+=i?[0,17,21,27,33][i]:0;disc(x,31,r+2.5,T.tag);i<=stage?disc(x,31,r,AGE[i]):arc(x,31,r,0,TAU,1,T.idle);if(i===stage)arc(x,31,r+4,0,TAU,1.2,AGE[i])})}
+function cloud(o){const r=23*k;disc(o.x,o.y,r*1.38,T.tag,T.seat??.6);mark(o.f,o.x,o.y,r,mix(T.hue[o.f],T.tag,.68));g.save();g.beginPath();g.rect(o.x-2*r,o.y+r-2*r*o.left,4*r,4*r);g.clip();mark(o.f,o.x,o.y,r,T.hue[o.f]);g.restore()}
+function comet(l){const n=26,q=k*1.1,at=j=>l.P[(l.at-round(j*1.7)+720)%360],h=l.P[l.at],loaded=l.at>180&&l.f>=0,col=l.f<0?T.idle:loaded?T.hue[l.f]:T.comet,side=(j,s)=>{const a=at(j),b=at(j+1),d=hypot(a[0]-b[0],a[1]-b[1])||1,w=5*q*(1-j/n)*s;return[a[0]-(a[1]-b[1])/d*w,a[1]+(a[0]-b[0])/d*w]};
+  for(let j=0;j<n;j++){g.globalAlpha=.95*(1-j/n)**.8;g.fillStyle=col;g.beginPath();for(const p of[side(j,1),side(j+1.02,1),side(j+1.02,-1),side(j,-1)])g.lineTo(...p);g.fill()}g.globalAlpha=1;disc(h[0],h[1],6.4*q,T.tag);disc(h[0],h[1],5.2*q,l.f<0?T.idle:T.comet);if(loaded)disc(h[0],h[1],2.6*q,mix(T.hue[l.f],'#000000',.25))}
+function things(R){
+  for(const l of loops)line(l.P,l.f<0?1.1:1.5,l.f<0?T.idle:T.hue[l.f],l.f<0?.75:.85,l.f<0?[3,7]:[]);
+  if(!early){const o=clouds[4],a=atan2(o.y,o.x),A=o.d-12,B=R-2;g.save();g.rotate(a);g.fillStyle=T.hue[1];g.beginPath();g.moveTo(A,-2.5);g.lineTo(B,-7);g.lineTo(B,7);g.lineTo(A,2.5);g.fill();g.restore(); // stream
+    g.save();g.translate(142,24);g.rotate(.17);for(let j=1;j<5;j++)arc(-6,0,18+j*7,-.95+j*.1,.95-j*.1,3.4-j*.55,T.hue[0],1-j*.17);g.restore();disc(142,24,20,T.tag,.75);mark(0,142,24,16,T.hue[0])} // pull: a body with its own bow wave
+  for(const l of loops)if(l.f>=0){const[x,y]=l.P[106];disc(x,y,9.5,T.tag);mark(l.f,x,y,6.8,T.hue[l.f])}else{disc(l.X,l.Y,8,T.tag);arc(l.X,l.Y,7,0,TAU,1.4,T.idle)}
+  clouds.forEach(cloud);loops.forEach(comet)}
+// A real flare: an arch of gas standing off the star's edge.
+function arch(a,R,s,col){g.save();g.rotate(a);g.translate(R-3,0);for(const[q,w,o]of[[1,4.2,1],[.58,2.6,.85],[1.42,1.4,.6]]){g.globalAlpha=o;g.lineWidth=w;g.strokeStyle=col;g.lineCap='round';g.beginPath();g.moveTo(0,-11*q*s);g.bezierCurveTo(30*q*s,-19*q*s,34*q*s,13*q*s,0,10*q*s);g.stroke()}g.restore();g.globalAlpha=1}
+function draw(){if(!c.clientWidth||!c.clientHeight)return requestAnimationFrame(draw);D=min(2.5,max(2,devicePixelRatio||1));W=c.clientWidth;H=c.clientHeight;c.width=W*D;c.height=H*D;S=W/390;CX=W/2;CY=H*.375;seed=9;g.setTransform(D,0,0,D,0,0);g.save();g.translate(CX,CY);g.scale(S,S);picture();g.restore();life();
+  const o=$('m').getBoundingClientRect();for(const e of document.querySelectorAll('i[data-f]')){const r=e.getBoundingClientRect();mark(+e.dataset.f,r.left-o.left+r.width/2,r.top-o.top+r.height/2,9.5,T.hue[+e.dataset.f])}}
+
+// ---- Horizon ----
+const T={hue:['#ff6b4a','#ffc857','#86d3f2'],tag:'#07070b',idle:'#9b9085',comet:'#ffffff'};
+// A disc cut by the horizon: once, shifted in two, or sliced into lines.
+function mark(f,x,y,r,col){g.fillStyle=col;const half=(a,b,q,up)=>{g.beginPath();g.arc(a,b,q,up?PI:0,up?TAU:PI);g.fill()};
+  if(f===0){half(x,y+r*.28,r*.98,1);g.fillRect(x-r*.78,y+r*.5,r*1.56,r*.24)}
+  else if(f===1){half(x-r*.3,y-r*.07,r*.74,1);half(x+r*.3,y+r*.07,r*.74,0)}
+  else for(const v of[-.82,-.41,0,.41,.82]){const w=sqrt(max(0,1.05-v*v))*r;g.fillRect(x-w,y+v*r-r*.125,2*w,r*.25)}}
+const R=early?54:94,PY=800,PR=548; // the world below: center and radius
+const sun=early?ramp(['#ffffff','#e9f4ff','#bddcff','#84b8f4']):danger?ramp(['#8f2a1c','#6d1b18','#4a1216','#2e0c12']):ramp(['#ffb54a','#f98a2c','#e8551f','#bb2c18']);
+const air=early?['#8fd0ff','#2f78d8']:danger?['#8a4a3a','#3a1a1c']:win?['#ffffff','#ffc46a']:['#ffb07a','#d8421c'];
+// The world: oceans and weather when the star is young, cracked and glowing when it is old.
+function world(){const A=rgb(air[0]),B=rgb(air[1]),land=early?ramp(['#04070f','#071226','#0c2346','#14406e','#3a7fae','#b8dcec']):danger?ramp(['#060507','#0a0709','#120b0d','#1c1012','#2b1615']):ramp(['#070506','#120807','#210d0b','#3a130d','#7a2812','#ff8a3a']),p=win?1.5:danger?.6:1;
+  pixels((x,y,o)=>{const d=hypot(x,y-PY),h=d-PR;if(h>26){o[3]=0;return}if(h>=0){const s=exp(-h/(win?9:5.5))*p*exp(-((x/190)**2)*.9);for(let j=0;j<3;j++)o[j]=A[j]*exp(-h/3)+B[j]*(1-exp(-h/3));o[3]=255*clamp(s+(rnd()-.5)*.05);return}
+    const e=-h,u=x*(1+e*.0012),n=fbm(u*.016+5,e*.05+2,5),near=exp(-e/62)*exp(-((x/170)**2)),cr=1-abs(2*fbm(u*.03+1,e*.07+8,4)-.94)*5;
+    land((early?.1+1.5*max(0,n-.42)+.52*near:danger?.2*n+.15*near:.12+.22*n+.34*near+(cr>0?cr*.62*exp(-e/90):0))*(win?1.35:1)+(rnd()-.5)*.05,o);const q=exp(-e/3.2)*p;for(let j=0;j<3;j++)o[j]=min(255,o[j]+A[j]*q*.8*exp(-((x/190)**2)))});
+  // Its light lies on the world in lines that thin out, as on water.
+  const n=win?13:danger?4:9;for(let i=0;i<n;i++){const r=PR-7-i*(5+i*.75),w=(early?40:danger?46:80)*(win?2.1:1)*(1-i/(n+3))/r;arc(0,PY,r,-PI/2-w,-PI/2+w,max(.7,3-i*.26),i<2?air[0]:mix(air[0],air[1],i/n),(danger?.4:.9)*(1-i/(n+1)))}}
+function stars(n){for(let i=0;i<n;i++){const x=(rnd()*2-1)*200,y=-316+rnd()*600;disc(x,y,.35+rnd()**6*1.4,rnd()>.8?'#ffd7a8':'#e8ecff',.35+.6*rnd())}}
+function picture(){g.fillStyle='#06070b';g.fillRect(-260,-400,520,1200);
+  if(win){const B=[392,306,232,168,112,66],C=['#5a1218','#a3251a','#e2501f','#ff9436','#ffd37a','#ffffff'].map(rgb),Z=rgb('#12060b');pixels((x,y,o)=>{const a=atan2(y,x),d=hypot(x,y)*(1+.22*(fbm(cos(a)*2.4+4,sin(a)*2.4+7,4)-.47))+(rnd()-.5)**3*190;let q=Z;for(let i=0;i<6;i++)if(d<B[i])q=C[i];for(let j=0;j<3;j++)o[j]=q[j]});
+    stars(60);// The star's old path is still drawn on the sky, and the blast has run past all of it.
+    [150,196,244,294].forEach(r=>arc(0,60,r,PI+.12,TAU-.12,.8,'#fff3d6',.4));line([[-200,0],[200,0]],.8,'#fff3d6',.45);arc(0,0,90,0,TAU,2,'#86d3f2');world();return}
+  stars(early?190:130);
+  // The star's path: a great arc for each stage, drawn wider as the star grows.
+  [150,196,244,294].slice(0,stage+1).forEach((r,i)=>{arc(0,60,r,PI+.12,TAU-.12,.7,'#e8b88a',.3);for(let q=0;q<=24;q++){const a=PI+.12+(PI-.24)*q/24,e=q%6?3:7;line([[r*cos(a),60+r*sin(a)],[(r+e)*cos(a),60+(r+e)*sin(a)]],.6,'#e8b88a',.28)}});
+  line([[-200,0],[-R-10,0]],.8,'#e8b88a',.4);line([[R+10,0],[200,0]],.8,'#e8b88a',.4);
+  if(!danger){const G=g.createRadialGradient(0,0,R,0,0,R*(early?2.6:2));G.addColorStop(0,early?'#9cc4ff55':'#ff6a2455');G.addColorStop(1,'#00000000');g.fillStyle=G;g.fillRect(-260,-320,520,640)}
+  things(R);disc(0,0,R,'#07070b');
+  pixels((x,y,o)=>{const d=hypot(x,y)/R;if(d>1||y>0){o[3]=0;return}const n=fbm(x*.045+2,y*.06+6,5);sun(clamp((early?.1:.16)+(early?.55:.62)*d**3+(n-.47)*(early?.3:1.15)+(rnd()-.5)*.16),o)});
+  if(!danger)arc(0,0,R,PI,TAU,1.6,early?'#ffffff':'#ffd08a',.9);const core=early?21:35;g.save();g.beginPath();g.rect(-R,-R,2*R,R);g.clip();disc(0,0,danger?40:core,danger?'#ffe9cf':early?'#ffffff':'#ffd874');g.restore();
+  // Below the horizon the star is three lines of light, all the same length when full.
+  const Y=early?[24]:[17,40,63],x0=early?-14:-34,len=early?50:88;for(const y of early?[9,38,47]:[5,28.5,51.5,75,84]){const w=sqrt(max(0,R*R-y*y))-2;line([[-w,y],[w,y]],1,danger?'#6d2a20':early?'#ffe2a0':'#c8401f',.6)}
+  for(let f=0;f<N;f++){const y=Y[f],L=level[f],hue=T.hue[f],m=early?-31:-51;mark(f,m,y,early?10:8.8,hue);if(L){g.fillStyle=mix(hue,'#07070b',.82);g.fillRect(x0,y-5.5,len,11);g.fillStyle=hue;g.fillRect(x0,y-5.5,len*L,11)}else{g.strokeStyle=hue;g.lineWidth=1.3;g.strokeRect(x0,y-5,len,10)}line([[x0+len,y-8],[x0+len,y+8]],1.6,hue)}
+  if(!early){const e=x0+len*level[2];for(let i=0;i<7;i++){g.globalAlpha=.9-i*.11;g.fillStyle=T.hue[2];g.fillRect(e+3+i*5,63-4.5+i*.5,2.4,9-i)}g.globalAlpha=1;arch(.62,R+3,1.15,T.hue[2])}
+  if(danger)count(0,-19,36,'#2a0c0c');world()}
+addEventListener('resize',draw);draw();
+</script>
+</body>
+</html>

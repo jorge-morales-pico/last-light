@@ -1,0 +1,172 @@
+# Next phase: upgrades, landscape, galaxy
+
+A plan to react to. Nothing here is built, simulated or played yet. Numbers are starting points.
+
+## The short version
+
+| Step | What you'd play at the end of it |
+|---|---|
+| 1. Upgrades that fuse, and rerolls | The same run, but each one turns into a different machine |
+| 2. Landscape | Turn the phone and keep playing |
+| 3. Three star types | Pick a star with its own twist from a plain list |
+| 4. The galaxy | A map that joins those stars, remembers wins and opens new ones |
+| 5. Two stars at once | A separate experiment, added to the map if it's fun |
+
+Upgrades come first because the galaxy sends players into run after run. If runs feel alike, a map only makes that more obvious. Landscape comes second because the upgrade cards and the map both need to fit it.
+
+## 1. Upgrades
+
+### What's wrong now
+
+- A full run has 9 picks, from 3 vehicles and 13 upgrades. A winning run sees most of the list.
+- 7 of the 13 upgrades mostly make something bigger or faster. You can barely see them working.
+- Combinations already exist, but only as a hidden percentage. Nothing happens on screen when you complete one.
+- The first card is always a vehicle, which feeds the "too many comets" problem.
+
+### The idea: fusion
+
+Some pairs of upgrades **fuse** into a new, named one when you own both. The game stops for a beat, the two halves merge, a chord rings, and the star plays differently from then on. It's the game's own theme, so it needs little explaining.
+
+- If you own one half, the other half's card says what it makes: "Fuses with Convoy".
+- Each new fusion you discover is kept in a book you can open between runs.
+- Aim for one fusion in most runs and two in a good one.
+
+**The test for every upgrade:** could someone watching over your shoulder tell you have it? If not, it's cut or merged into another.
+
+### First set
+
+Four families, so that cards are easy to read and builds are easy to name.
+
+| Family | New upgrades | What you'd see |
+|---|---|---|
+| **Comets** | Convoy | Comets sharing a loop link up, and each one carries more |
+| | Split | A comet that crosses 3 clouds breaks in two for the rest of that lap |
+| | Boomerang | A comet with nothing left picks its own next loop, once per trip |
+| **Streams** | Siphon | A stream reaches through its cloud into the next one |
+| | Whirlpool | A cloud being poured drags its neighbors closer |
+| **Pulls** | Cluster | A pull brings every touching cloud of that fuel |
+| | Aftershock | A landing throws every comet forward half a lap |
+| **Star** | Solar sail | Wind speeds your comets up instead of spoiling their loops |
+| | Catalyst | Deliveries to your lowest fuel count double |
+
+Kept, because they change how you play: Mixed cargo, Shock wave, Overflow, Stormy star, Flare harvest, Last gasp.
+Retired or folded into the ones above: Bigger comets, Faster comets, Longer streams, Tailwind, Restless pulls, Bigger reserves, Flare riders.
+
+That makes 15 upgrades, all of them visible.
+
+### First fusions
+
+| Two halves | Fusion | Effect |
+|---|---|---|
+| Convoy + Split | **Meteor shower** | Split comets stay split while they share a loop |
+| Siphon + Whirlpool | **Accretion disk** | Clouds in reach spiral into a ring that feeds the star by itself |
+| Cluster + Aftershock | **Chain reaction** | Every landing has a chance to set off another pull |
+| Stormy star + Flare harvest | **Flare star** | A flaring fuel fills up instead of burning away |
+| Solar sail + Boomerang | **Slipstream** | Wind sends every waiting comet out by itself |
+
+Boomerang, Solar sail and their fusion also give idle comets something to do.
+
+### Rerolls
+
+- Start each run with 2. A reroll replaces all three cards and never shows a card you just turned down.
+- Earn 1 for finishing a stage without any fuel running empty, so good play buys choice.
+- After stage 2, at least one card always fits something you own. This keeps fusions within reach without handing them over.
+- Vehicles join the same pool, instead of always taking the first card.
+
+**Risk:** rerolls plus a guaranteed match could make every run the same best build.
+**Check:** simulate each family. No single fusion should appear in most wins, and no family should win more than about twice as often as another.
+
+## 2. Landscape
+
+### The finding
+
+The board is 336 by 480, so on its side it's 480 by 336. With the controls moved to the sides, it fits a sideways phone at almost the same size.
+
+| Screen | Board scale |
+|---|---|
+| Upright, 390 × 844 | 1.08 |
+| Sideways, full screen | about 1.04 |
+| Sideways with the browser's address bar | about 0.9 |
+| Sideways with today's layout unchanged | about 0.4 |
+
+So the board can **stay where it is on the glass** while the phone turns. Only the text, icons and buttons turn upright. The rules never know it happened, which means it works mid-run, is equally hard both ways, and the same seed still gives the same run.
+
+| | For | Against |
+|---|---|---|
+| **Upright** | One thumb. Quick to start. Room for cards under the star | Hand covers the lower clouds. Looks narrow on a computer |
+| **Sideways** | Two thumbs. Feels wider and more cinematic. Natural on computers and tablets | Needs two hands. Cards cover more of the board. The address bar takes height |
+
+**Recommendation:** support both and follow the phone. Design upright first. Pause for a moment when it turns, so nobody loses fuel while changing grip.
+
+A web page can't lock rotation on an iPhone. If accidental turning is annoying, add a "stay upright" setting that draws the game upright whatever the phone does.
+
+**Needs a real phone:** the address bar's true height, thumb reach at the sides, and the notch.
+
+## 3. Star types
+
+Each star has **one twist you can say in a sentence**. The rules already live in one block of numbers, so most twists are a small set of changed numbers.
+
+| Star | Twist | Rewards | Cost to build |
+|---|---|---|---|
+| **First light** | None. Today's game | Anything | Done |
+| **Cold reach** | Comets fly much slower but carry more | Planning, Convoy | Small |
+| **Windswept** | Wind from the start, and stronger | Solar sail, streams | Small |
+| **Blue giant** | Starts big and hungry. Short stages | Speed, pulls | Small |
+| **Red dwarf** | No stages. Constant flares. Last a set time | Flare harvest | Medium |
+| **The rival** | The rival star lives here, and only here | Pulls, speed | Small, needs fixing first |
+| **Twin stars** | Two stars to feed | Splitting attention | Large, see step 5 |
+
+Build Cold reach, Windswept and Blue giant first. They're cheap and feel far apart.
+
+This also gives the rival star a home. It crowded a normal run, but could carry one of its own.
+
+**Planets are parked.** Jorge found them too busy for too little payoff. If they come back, it should be one planet with one big, obvious reward.
+
+## 4. The galaxy
+
+### The goal
+
+You start with one star in a dark spiral. Every star you bring to supernova lights its place and scatters material that new stars form from. Light them all and the galaxy is complete. It's something you finish.
+
+Stars really do form from material that older stars made ([NASA Night Sky Network](https://nightsky.jpl.nasa.gov/docs/13lifecycleshandout.pdf), noted in `research.md`).
+
+### How it works
+
+- **A hand-made map of about 12 stars** that branches, so you can go around one you're stuck on. Edge stars have one twist. Stars near the center have two.
+- **Every run earns a score,** won or lost, from the fuel your star burned. Today only endless mode keeps score, so this needs adding.
+- **The score fills one progress bar.** Each time it fills, something new opens: a new upgrade for your pool or a new star on the map. Nothing to spend, no shop.
+- **Wins fill it much faster.** A win always fills the bar at least once, so winning opens something every time. Lose enough and everything still opens eventually.
+- **Only a win lights a star.** Losing opens doors, but finishing the galaxy takes a win on every star.
+- **Endless mode** records a best score on each star, as a reason to come back to lit ones.
+
+To tune by simulation and play: how many losses equal one win. Start at about three.
+
+**Kept from the original design:** unlocks add options, never permanent power. A first run and a fiftieth start equally strong. So getting further always means you got better.
+
+**Rough length:** a win takes about 8 minutes. If players win 1 run in 3 and losses last about 5, then 12 stars is around 3 to 4 hours. That's a guess to test.
+
+**Risk:** a growing pool makes each fusion harder to find. Rerolls and the matching card are there to offset it, so simulate a full pool, not only the starting one.
+
+### Other shapes considered
+
+- **An endless galaxy** where every run adds a star and you never finish. Simple and pretty, but there's no goal.
+- **A chain of stars in one sitting,** carrying upgrades forward. Exciting, but it makes runs very long.
+
+## 5. Two stars at once
+
+The biggest change: two sets of fuel, loops around either star, and half the room. Make a rough version on its own first, as with the earlier prototypes. If it isn't fun in a day of playing, drop it.
+
+## Also needed
+
+- **A fixed web address before step 4.** Progress is saved in the phone's browser and tied to the address. The Wi-Fi link can change, which would wipe the galaxy.
+- **The design docs still describe the old turn-based game.** Rewrite them once step 1 feels right, before turning the prototype into the real project.
+
+## Decided (2026-12-16)
+
+- The galaxy is something you finish.
+- Progress is a bar that fills with your score. Losses count, wins count for more.
+- Planets stay out: too busy, not enough payoff.
+
+## Still open
+
+- Is fusion the right center for upgrades?

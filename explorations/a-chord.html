@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last Light: A, Chord</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Everything is a string. A fuel is a pitch: the heavier the element, the shorter its wave. ?scene=early|late|danger|win|dark|card -->
+<style>
+:root{color-scheme:dark;--bg:#0c0b10;--ink:#f4efe6;--dim:#a8a3a6}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg)}
+main{position:relative;max-width:430px;height:100svh;max-height:900px;margin:auto;overflow:hidden;color:var(--ink);font:400 17px/1.35 Optima,Candara,"Avenir Next",system-ui,sans-serif}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#stage{position:absolute;top:26px;left:20px;margin:0;font-size:14px;color:var(--dim)}
+#ui{position:absolute;inset:auto 20px 22px;text-align:center}
+#ui p{margin:0 0 6px}h1{font-size:27px;line-height:1.2;font-weight:400;margin:0 0 4px}
+.row{display:flex;gap:14px;margin-top:6px}.col{flex-direction:column;gap:4px}
+button{flex:1;font:inherit;color:var(--dim);background:none;border:0;min-height:54px;padding:4px 4px 16px;cursor:pointer}
+button.on,.col button{color:var(--ink)}button small{display:block;font-size:13px;color:var(--dim)}
+button:focus-visible{outline:2px solid var(--ink)}
+i[data-f]{display:inline-block;width:34px;height:18px;vertical-align:-3px;margin-right:4px}
+</style>
+</head>
+<body>
+<main id="m"><canvas id="c" role="img" aria-label="Study of the Chord direction"></canvas><p id="stage"></p><div id="ui"></div></main>
+<script type="module">
+// ---- Shared by all three studies: scene, loops, controls ----
+const $=id=>document.getElementById(id),TAU=Math.PI*2,{sin,cos,hypot,exp,min,max,abs,sqrt,floor,round,atan2,PI}=Math;
+const scene=new URLSearchParams(location.search).get('scene')||'late',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const early=scene==='early',danger=scene==='danger',win=scene==='win',dark=scene==='dark',card=scene==='card';
+const N=early?1:3,K=early?1:.74,level=early?[.78]:danger?[.55,0,.3]:dark?[.3,0,.2]:[.82,.5,.66],health=min(...level),flare=early||dark?-1:2;
+const clouds=(early?[[-78,-178,0,.9],[58,170,0,.6],[122,-66,0,.75]]:[[84,-196,0,.85],[140,-84,1,.6],[-138,-52,2,.9],[-66,-190,2,.45],[22,122,1,.6],[-118,148,0,.7]]).map(([x,y,f,left])=>({x,y,f,left,d:hypot(x,y)}));
+const loops=(early?[[-78,-178,0,6,.3],[58,170,0,5.4,.72]]:[[140,-84,1,5,.66],[-66,-190,2,6,.74],[-118,148,0,5.6,.3],[112,176,-1,6.2,.62]]).map(([X,Y,f,secs,off])=>{
+  const d=hypot(X,Y),ux=X/d,uy=Y/d,n=early?22:17,a=(d+n)/2,c=(d-n)/2,b=sqrt(d*n)*1.1,M=360,P=[];let len=0;
+  for(let i=0;i<=M;i++){const e=i/M*TAU,p=c-a*cos(e),q=b*sin(e),x=p*ux-q*uy,y=p*uy+q*ux;if(i)len+=hypot(x-P[i-1].x,y-P[i-1].y);P.push({x,y,s:len})}
+  P.forEach((p,i)=>{const A=P[(i+M-1)%M],B=P[(i+1)%M],h=hypot(B.x-A.x,B.y-A.y);p.tx=(B.x-A.x)/h;p.ty=(B.y-A.y)/h});
+  return{f,P,len,at(t){const m=((t/secs+off)%1)*TAU;let e=m;for(let i=0;i<5;i++)e-=(e-.55*sin(e)-m)/(1-.55*cos(e));
+      const v=e/TAU*M,i=min(M-1,floor(v)),k=v-i,A=P[i],B=P[i+1];return{x:A.x+(B.x-A.x)*k,y:A.y+(B.y-A.y)*k,s:A.s+(B.s-A.s)*k,tx:A.tx,ty:A.ty,f:e>PI?f:-1}},
+    gap(p,q){return((p.s-q.s)%len+len*1.5)%len-len/2}}}); // distance along the loop, ahead (+) or behind (-) the comet
+const fall=t=>{const p=(t/3.4+.45)%1,d=178-112*p*p,a=.17;return{x:d*cos(a),y:d*sin(a),a,d}}; // the pulled cloud
+const tools=[['Comet',early?'2 flying':'4 flying'],['Stream',early?'later':'1 pouring'],['Pull',early?'later':'falling']];
+const row=(a,on)=>`<div class="row">${a.map((b,i)=>`<button class="${i===on?'on':''}">${b.map?b[0]+`<small>${b[1]}</small>`:b}</button>`).join('')}</div>`;
+$('stage').textContent=early?'Hydrogen stage':win?'Silicon stage':'Oxygen stage';
+$('ui').innerHTML=win?'<h1>You made a supernova</h1><p>It burned for 5:31. Its light goes on without it.</p>'+row(['Same start','New run'],1)
+  :dark?'<h1>The star went dark</h1><p>It went without helium for too long.</p>'+row(['Same start','New run'],1)
+  :card?'<h1>Oxygen stage</h1><p>The star burns faster. Choose one:</p>'+row([['Tailwind','Comets fly 25% faster'],['Bigger comets','Each trip carries 40% more'],['Longer streams','Streams reach 25% farther']],-1).replace('row','row col')
+  :`<p>${early?'<i data-f="0"></i>The star only needs hydrogen, for now.':danger?'<i data-f="1"></i>Out of helium. The star collapses in 3.':'<i data-f="2"></i>Carbon is flaring for 9 more seconds.'}</p>`+row(tools,0)+row(['Pause','1×','2×'],1);
+const c=$('c'),g=c.getContext('2d');let W,H,S,CX,CY,D,rects,glyphs;
+function size(){D=min(devicePixelRatio||1,2.5);W=c.clientWidth;H=c.clientHeight;c.width=W*D;c.height=H*D;S=W/390;CX=W/2;CY=H*.375;
+  const o=$('m').getBoundingClientRect(),box=e=>{const r=e.getBoundingClientRect();return{x:r.left-o.left,y:r.top-o.top,w:r.width,h:r.height,on:e.className==='on',f:+e.dataset.f}};
+  rects=[...document.querySelectorAll('button')].map(box);glyphs=[...document.querySelectorAll('i[data-f]')].map(box)}
+const sprites={};
+function glow(col,x,y,r,o=1){const s=sprites[col]??=(()=>{const s=document.createElement('canvas');s.width=s.height=128;const q=s.getContext('2d'),G=q.createRadialGradient(64,64,0,64,64,64);
+    [[0,'ff'],[.2,'a0'],[.45,'40'],[.7,'12'],[1,'00']].forEach(([a,h])=>G.addColorStop(a,col+h));q.fillStyle=G;q.fillRect(0,0,128,128);return s})();
+  g.globalAlpha=min(1,max(0,o));g.drawImage(s,x-r,y-r,2*r,2*r)}
+const ease=v=>1-(1-min(1,max(0,v)))**3,smooth=v=>{v=min(1,max(0,v));return v*v*(3-2*v)};
+
+// ---- Chord ----
+const HUE=['#ff7558','#ffd78c','#9bd9ff'],PALE='#f4efe6',HARM=[1,2,5],LOBES=[4,11,28],BEAT=[2.1,3.4,5.2],WAVE=[34,16,7.5];
+const RING=early?[42]:[20,36,53],AMP=early?15:8.2,STAR=RING[N-1];
+// A vibrating string, as a long exposure: the faint lines are everywhere it has been, the bright one is where it is now.
+function ringing(col,path,ph,o=1,w=1){
+  g.strokeStyle=col;g.lineWidth=.8;
+  for(const q of[-1,-.72,-.38,0,.38,.72,1]){g.globalAlpha=o*(abs(q)===1?.7:.26);path(q);g.stroke()}
+  g.lineWidth=7*w;g.globalAlpha=.09*o;path(.75);g.stroke();path(-.75);g.stroke();
+  g.lineWidth=1.9*w;g.globalAlpha=o;path(cos(ph));g.stroke()}
+const strand=(L,A,h,bend=0)=>q=>{g.beginPath();const n=h*12+10;for(let i=0;i<=n;i++){const u=i/n*2-1;g.lineTo(u*L,A*q*sin(h*PI*(u+1)/2)+bend*u*u)}};
+// A ring of the star sounds as far round as it is full. The rest of the string lies flat.
+const hoop=(R,A,m,L=1,noise=0,w=0)=>q=>{g.beginPath();const n=max(100,m*9);for(let i=0;i<=n;i++){const a=i/n*TAU,e=L>=.99?1:smooth(min(a,L*TAU-a)/.3),
+    r=R+A*q*e*sin(m*a/2)+noise*sin(a*7+w*19)*sin(a*3-w*13);g.lineTo(r*sin(a),-r*cos(a))}};
+const at=(x,y,a,fn)=>{g.save();g.translate(x,y);g.rotate(a);fn();g.restore()};
+
+function nova(age,w){const e=ease(age/3.2);
+  glow('#ff7558',0,0,430*e,.55);glow('#ffd78c',0,0,250*e,.8);
+  for(let i=17;i>=0;i--){const f=i%3,m=round(LOBES[f]*(.6+i*.09)),R=(16+i*17.5)*e,p=hoop(R,(6+i*.75)*e,m);
+    g.strokeStyle=HUE[f];const o=.95-i*.035;
+    g.globalAlpha=.45*o;g.lineWidth=1;p(1);g.stroke();p(-1);g.stroke();
+    g.globalAlpha=o;g.lineWidth=2;p(cos(w*1.1-i*.55));g.stroke()}
+  glow('#ffffff',0,0,90*e+30,1);
+  if(age<1.2&&!calm){g.globalAlpha=.4*(1-age/1.2);g.fillStyle='#fff';g.fillRect(-400,-500,800,1200)}}
+
+function board(t,w,out){
+  const hum=sqrt(health)*out;
+  glow('#ffb48a',0,0,early?270:250,.12+.42*hum);
+  if(flare>=0)glow(HUE[flare],0,0,150+8*sin(w*5),.34);
+  for(const l of loops){const q=l.at(t),dry=l.f<0,col=q.f<0?PALE:HUE[q.f],A=(q.f<0?10:8.5)*(early?1.25:1);
+    const env=d=>d>0?exp(-((d/6)**2)):exp(-((d/(dry?9:36))**2));
+    const off=p=>{if(dry||dark)return 0;const d=l.gap(p,q),e=env(d);return e<.02?0:A*e*(q.f<0?1:sin(d/WAVE[q.f]*TAU))};
+    g.strokeStyle='#cfc9cc';g.lineWidth=1;g.globalAlpha=(dry?.6:.36)*(.4+.6*out);g.setLineDash(dry?[2,7]:[]);
+    g.beginPath();for(const p of l.P){const o=off(p);g.lineTo(p.x-p.ty*o,p.y+p.tx*o)}g.stroke();g.setLineDash([]);
+    if(dark)continue;
+    if(!dry)glow(col,q.x,q.y,30*K+6,.6);
+    g.strokeStyle=col;let a=null;
+    for(const p of l.P){const d=l.gap(p,q),e=env(d),o=off(p),b=[p.x-p.ty*o,p.y+p.tx*o];
+      if(a&&e>.05){g.globalAlpha=min(1,e*1.2);g.lineWidth=1+1.9*e;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke()}a=b}}
+  // A cloud is a string ringing between two still ends. As it empties, it settles toward a straight line.
+  for(const o of clouds){const v=sqrt(o.left)*out;glow(HUE[o.f],o.x,o.y,56*K,.6*v);
+    at(o.x,o.y,atan2(o.y,o.x)+PI/2,()=>ringing(HUE[o.f],strand(32*K,17*K*v,HARM[o.f]),w*BEAT[o.f]+o.x,.35+.65*out))}
+  if(!early&&!dark){
+    const o=clouds[4],a=atan2(o.y,o.x),r0=STAR+8,r1=o.d-12; // the stream: a taut string with its wave running into the star
+    at(0,0,a,()=>{const p=k=>{g.beginPath();for(let i=0;i<=40;i++){const u=i/40;g.lineTo(r0+(r1-r0)*u,k*6*sin(u*PI)**.5*sin(u*(r1-r0)/WAVE[1]*TAU+w*9))}};
+      g.strokeStyle=HUE[1];for(const[k,al,wd]of[[1,.14,8],[-1,.4,1],[1,1,2.2]]){g.globalAlpha=al;g.lineWidth=wd;p(k);g.stroke()}});
+    const m=fall(t); // the pull: a whole string reeled in, its ends dragging behind
+    for(let j=5;j>=0;j--)at(m.x+cos(m.a)*j*j*2.6,m.y+sin(m.a)*j*j*2.6,m.a-PI/2,()=>{
+      if(!j){glow(HUE[0],0,0,46,.8);ringing(HUE[0],strand(25,11,1,9),w*7)}else{g.strokeStyle=HUE[0];g.globalAlpha=.55-j*.1;g.lineWidth=1;strand(25,11,1,9)(1);g.stroke();strand(25,11,1,9)(-1);g.stroke()}})}
+  // The star: one string per fuel, around a still point of light.
+  g.globalAlpha=1;g.globalCompositeOperation='source-over';glow(getBg,0,0,STAR+34,.8);g.globalCompositeOperation='lighter';
+  glow('#ffe3c4',0,0,(STAR*.5+30*hum)*(danger?1+.12*sin(w*13)*sin(w*5):1),(.25+.75*hum)*out);
+  for(let f=0;f<N;f++){const L=level[f]*out,hot=flare===f,noise=danger||dark?1.1*out:0;
+    g.strokeStyle=HUE[f];g.globalAlpha=.4*(.3+.7*out);g.lineWidth=1;hoop(RING[f],0,1)(0);g.stroke();
+    if(L<=.01){if(!dark){g.strokeStyle='#fff';g.globalAlpha=.45+.5*abs(sin(w*4));g.lineWidth=1.6;hoop(RING[f],0,1,1,.9,w)(0);g.stroke()}continue}
+    ringing(HUE[f],hoop(RING[f],AMP*(hot?1.5+.25*sin(w*11):1),LOBES[f],L,noise+(hot?.8:0),w),w*BEAT[f]*(hot?2:1));
+    if(hot)for(let j=0;j<3;j++){const p=(w*.55+j/3)%1;g.strokeStyle=HUE[f];g.globalAlpha=.6*(1-p)**2;g.lineWidth=1.2;hoop(RING[f]+6+42*p,AMP*1.2*(1-p),LOBES[f],L)(1);g.stroke()}}
+  if(danger){const p=(t/3)%1;g.strokeStyle='#fff';g.globalAlpha=.25+.6*p;g.lineWidth=1.5;g.beginPath();g.arc(0,0,92-80*p,0,TAU);g.stroke()}} // silence closing in
+const getBg='#0c0b10';
+
+function controls(w){
+  for(const r of rects){at(r.x+r.w/2,r.y+r.h-9,0,()=>{const L=r.w/2-4;if(r.on)ringing(PALE,strand(L,5.5,1),w*2);else{g.strokeStyle=PALE;g.globalAlpha=.3;g.lineWidth=1;strand(L,0,1)(0);g.stroke()}})}
+  for(const r of glyphs)at(r.x+r.w/2,r.y+r.h/2,0,()=>ringing(HUE[r.f],strand(15,7,HARM[r.f]),w*BEAT[r.f]));
+  const at5=early?.2:win?5:3.4,gap=8,u=(W-40-4*gap)/5;
+  for(let i=0;i<5;i++){const x=20+i*(u+gap),v=min(1,max(0,at5-i));g.strokeStyle=PALE;g.lineWidth=1;g.globalAlpha=.28;g.beginPath();g.moveTo(x,16);g.lineTo(x+u,16);g.stroke();
+    if(v)at(x+u*v/2,16,0,()=>{for(const q of[1,-1]){g.globalAlpha=.9;strand(u*v/2,2.6,max(1,round(5*v)))(q);g.stroke()}})}}
+
+let t0;
+function frame(ms){t0??=ms;const age=(ms-t0)/1000,t=age+5,w=calm?3.1:t;
+  g.setTransform(D,0,0,D,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle=getBg;g.fillRect(0,0,W,H);
+  g.globalCompositeOperation='lighter';g.lineJoin='round';
+  g.save();g.translate(CX,CY);g.scale(S,S);win?nova(calm?9:age,w):board(t,w,dark?1-ease((calm?9:age)/3):1);g.restore();
+  controls(w);requestAnimationFrame(frame)}
+size();addEventListener('resize',size);requestAnimationFrame(frame);
+</script>
+</body>
+</html>

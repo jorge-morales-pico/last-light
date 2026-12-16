@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last Light: D, Inlay</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Everything is one tile, the rhombus. The star is a pattern you keep laying while it keeps coming apart. ?scene=early|late|danger|aim|win|dark|card -->
+<style>
+:root{color-scheme:dark;--bg:#0c1020;--ink:#f7efdf;--dim:#a3a9bd}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg)}
+main{position:relative;max-width:430px;height:100svh;max-height:900px;margin:auto;overflow:hidden;color:var(--ink);font:500 16px/1.35 Futura,"Century Gothic","Avenir Next",system-ui,sans-serif}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#stage{position:absolute;top:26px;left:20px;margin:0;font-size:13px;color:var(--dim)}
+#ui{position:absolute;inset:auto 20px 22px;text-align:center}
+#ui p{margin:0 0 8px}h1{font-size:25px;line-height:1.2;font-weight:500;margin:0 0 4px}
+.row{display:flex;gap:8px;margin-top:8px}.col{flex-direction:column}
+button{flex:1;font:inherit;color:var(--ink);background:#1b2138;border:0;min-height:50px;padding:5px 6px;cursor:pointer;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%)}
+button small{display:block;font-size:12.5px;color:var(--dim)}button.on{background:var(--ink);color:#141a2e}button.on small{color:#4d5266}
+i[data-f]{display:inline-block;width:24px;height:22px;vertical-align:-5px;margin-right:4px}
+</style>
+</head>
+<body>
+<main id="m"><canvas id="c" role="img" aria-label="Study of the Inlay direction"></canvas><p id="stage"></p><div id="ui"></div></main>
+<script type="module">
+// ---- Shared by studies D, E and F: scene, loops, controls ----
+const $=id=>document.getElementById(id),TAU=Math.PI*2,{sin,cos,hypot,exp,min,max,abs,sqrt,floor,round,ceil,atan2,PI}=Math;
+const scene=new URLSearchParams(location.search).get('scene')||'late',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const early=scene==='early',danger=scene==='danger',win=scene==='win',dark=scene==='dark',card=scene==='card',aim=scene==='aim';
+const N=early?1:3,K=early?1:.78,level=early?[.78]:danger?[.5,0,.35]:dark?[.3,0,.2]:[.8,.25,.55],health=min(...level),flare=early||dark||aim?-1:2,warn=aim?0:-1,REACH=152;
+const clouds=(early?[[-78,-178,0,.9],[58,170,0,.6],[122,-66,0,.75]]:[[84,-196,0,.85],[140,-84,1,.6],[-138,-52,2,.9],[-66,-190,2,.45],[22,122,1,.7],[-118,148,0,.7]]).map(([x,y,f,left])=>({x,y,f,left,d:hypot(x,y)}));
+const loops=(early?[[-78,-178,0,6,.3],[58,170,0,5.4,.72]]:[[140,-84,1,5,.66],[-66,-190,2,6,.74],[-118,148,0,5.6,.3],aim?[-138,-52,2,6,0]:[112,176,-1,6.2,.62]]).map(([X,Y,f,secs,off])=>{
+  const d=hypot(X,Y),ux=X/d,uy=Y/d,n=early?22:17,a=(d+n)/2,c=(d-n)/2,b=sqrt(d*n)*1.1,M=360,P=[];let len=0;
+  for(let i=0;i<=M;i++){const e=i/M*TAU,p=c-a*cos(e),q=b*sin(e),x=p*ux-q*uy,y=p*uy+q*ux;if(i)len+=hypot(x-P[i-1].x,y-P[i-1].y);P.push({x,y,s:len})}
+  P.forEach((p,i)=>{const A=P[(i+M-1)%M],B=P[(i+1)%M];p.a=atan2(B.y-A.y,B.x-A.x)});
+  return{f,P,X,Y,tag:P[104],at(t){const m=((t/secs+off)%1)*TAU;let e=m;for(let i=0;i<5;i++)e-=(e-.55*sin(e)-m)/(1-.55*cos(e));
+    const v=e/TAU*M,i=min(M-1,floor(v)),k=v-i,A=P[i],B=P[i+1];return{x:A.x+(B.x-A.x)*k,y:A.y+(B.y-A.y)*k,a:A.a,f:e>PI?f:-1}}}});
+const drag=aim?loops.pop():null,fall=t=>{const p=(t/3.4+.45)%1,d=178-98*p*p,a=.17;return{x:d*cos(a),y:d*sin(a),a,d}};
+const tools=[['Comet',early?'2 flying':aim?'1 of 4 free':'4 flying'],['Stream',early?'later':'1 pouring'],['Pull',early?'later':'falling']];
+const row=(a,on)=>`<div class="row">${a.map((b,i)=>`<button class="${i===on?'on':''}">${b.map?b[0]+`<small>${b[1]}</small>`:b}</button>`).join('')}</div>`;
+$('stage').textContent=early?'Hydrogen stage':win?'':'Oxygen stage';
+$('ui').innerHTML=win?'<h1>You made a supernova</h1><p>It burned for 5:31. Its light goes on without it.</p>'+row(['Same start','New run'],1)
+  :dark?'<h1>The star went dark</h1><p>It went without helium for too long.</p>'+row(['Same start','New run'],1)
+  :card?'<h1>Oxygen stage</h1><p>The star burns faster. Choose one:</p>'+row([['Tailwind','Comets fly 25% faster'],['Bigger comets','Each trip carries 40% more'],['Longer streams','Streams reach 25% farther']],-1).replace('row','row col')
+  :`<p>${early?'<i data-f="0"></i>The star only needs hydrogen, for now.':danger?'<i data-f="1"></i>Out of helium. Feed it now.':aim?'Catches <i data-f="2"></i>carbon every 6 seconds.':'<i data-f="2"></i>Carbon is flaring for 9 more seconds.'}</p>`+row(tools,0)+row(['Pause','1×','2×'],1);
+const c=$('c'),g=c.getContext('2d');let W,H,S,CX,CY,D,glyphs;
+function size(){D=min(2.5,max(2,devicePixelRatio||1));W=c.clientWidth;H=c.clientHeight;c.width=W*D;c.height=H*D;S=W/390;CX=W/2;CY=H*.375;
+  const o=$('m').getBoundingClientRect();glyphs=[...document.querySelectorAll('i[data-f]')].map(e=>{const r=e.getBoundingClientRect();return{x:r.left-o.left+r.width/2,y:r.top-o.top+r.height/2,f:+e.dataset.f}})}
+const ease=v=>1-(1-min(1,max(0,v)))**3,clamp=v=>min(1,max(0,v)),mixed={};
+function mix(a,b,k){k=round(clamp(k)*24);const id=a+b+k;return mixed[id]??=(()=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return'#'+A.map((v,i)=>round(v+(B[i]-v)*k/24).toString(16).padStart(2,'0')).join('')})()}
+const sprites={};
+function glow(col,x,y,r,o=1){const s=sprites[col]??=(()=>{const s=document.createElement('canvas');s.width=s.height=128;const q=s.getContext('2d'),G=q.createRadialGradient(64,64,0,64,64,64);
+    [[0,'ff'],[.25,'99'],[.5,'3c'],[.75,'0e'],[1,'00']].forEach(([a,h])=>G.addColorStop(a,col+h));q.fillStyle=G;q.fillRect(0,0,128,128);return s})();
+  g.globalAlpha=clamp(o);g.drawImage(s,x-r,y-r,2*r,2*r);g.globalAlpha=1}
+const shape=(pts,col)=>{g.beginPath();for(const[x,y]of pts)g.lineTo(x,y);g.closePath();if(col){g.fillStyle=col;g.fill()}};
+const disc=(x,y,r,col)=>{g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=col;g.fill()};
+const trace=(l,col,w,o,dash=[])=>{g.strokeStyle=col;g.lineWidth=w;g.globalAlpha=o;g.setLineDash(dash);g.beginPath();for(const p of l.P)g.lineTo(p.x,p.y);g.stroke();g.setLineDash([]);g.globalAlpha=1};
+
+// ---- Inlay ----
+const BG='#0c1020',SOCKET='#1a2038',CREAM='#fff3dc';
+const TILE=[['#ff6f7d','#bb3f58'],['#ffcb5e','#c88a24'],['#86cdf5','#3f83bd']],PALE=[CREAM,'#c9bca4'],GONE=['#20284a','#20284a'];
+// A rosette of equal-sided rhombi: thin at the heart, square halfway, flat at the rim. The star is one of twelve columns, the supernova one of thirty.
+const R=early?60:76,HOME=[-PI/2,PI/6,5*PI/6];
+function rosette(n,R,k,a){const d=PI/n,q=k=>R*sin(k*d),at=(r,a)=>[r*cos(a),r*sin(a)];return[at(q(k-1),a),at(q(k),a-d),at(q(k+1),a),at(q(k),a+d)]}
+// Each fuel owns a third of the star and is laid from the heart outward.
+const order=HOME.map(h=>{const o=[];for(let k=1;k<6;k++)for(let j=0;j<12;j++){const a=j*PI/6+(k%2)*PI/12,rel=((a-h+PI/12)%TAU+TAU+PI)%TAU-PI-PI/12;if(early||rel>=-PI/3-.01&&rel<PI/3-.01)o.push({k,a,rel})}
+  return o.sort((p,q)=>p.k-q.k||abs(p.rel)-abs(q.rel))});
+// One rhombus, lit from the upper left and split along its ridge.
+function petal(x,y,a,L,wide,s,[lt,dk]){const ux=cos(a),uy=sin(a),mx=x+ux*L/2,my=y+uy*L/2,h=L/2*s,w=L*wide*s,A=[mx-ux*h,my-uy*h],B=[mx+ux*h,my+uy*h],P=[mx-uy*w,my+ux*w],Q=[mx+uy*w,my-ux*w],up=P[0]+P[1]<Q[0]+Q[1];
+  shape([A,P,B],up?lt:dk);shape([A,Q,B],up?dk:lt)}
+// Hydrogen is one tile, helium two, carbon six. Tiles leave one at a time as a cloud empties.
+const PETALS=[[[-PI/2,2.2,.3]],[[-PI/4,1.3,.37],[3*PI/4,1.3,.37]],[0,1,2,3,4,5].map(i=>[-PI/2+i*PI/3,1.16,.19])];
+function mark(f,x,y,r,left=1,tone=TILE[f],turn=0){const ps=PETALS[f],put=(p,s,t)=>petal(x-(f?0:cos(p[0]+turn)*r*1.15),y-(f?0:sin(p[0]+turn)*r*1.15),p[0]+turn,r*p[1],p[2],s,t);
+  if(left<1)for(const p of ps)put(p,.94,GONE);ps.forEach((p,i)=>{const s=clamp(left*ps.length-i);if(s>.02)put(p,.94*sqrt(s),tone)})}
+function tile(pts,s,f,tone){const mx=(pts[0][0]+pts[2][0])/2,my=(pts[0][1]+pts[2][1])/2,q=pts.map(([x,y])=>[mx+(x-mx)*s,my+(y-my)*s]);shape(q,tone[0]);
+  if(f===1)shape([q[0],q[2],q[3]],tone[1]);if(f===2){shape(q.map(([x,y])=>[mx+(x-mx)*.46,my+(y-my)*.46]),tone[1])}}
+const gon=(r,col)=>shape(Array.from({length:12},(_,i)=>[r*cos(i*PI/6),r*sin(i*PI/6)]),col);
+const BADGE=HOME.map(a=>[(R+15)*cos(a),(R+15)*sin(a)]);
+
+function star(t,w,out){
+  gon(R+6,'#090c19');
+  for(let f=0;f<N;f++){const O=order[f],L=level[f]*out*O.length,empty=L<.02&&!dark,hot=flare===f,shy=warn===f;
+    O.forEach(({k,a},at)=>{const P=rosette(12,R,k,a),s=clamp(L-at);
+      tile(P,.92,0,[empty?'#0f1325':SOCKET]);if(empty){g.strokeStyle=TILE[f][0];g.globalAlpha=.25+.65*abs(sin(w*3));g.lineWidth=1.1;g.stroke();g.globalAlpha=1} // bare sockets, outlined in the missing color
+      if(s>.03){const last=at>L-5&&(hot||shy),dx=last?1.2*sin(w*31+at*2):0;tile(dx?P.map(([x,y])=>[x+dx,y+dx*.5]):P,.92*sqrt(s),f,TILE[f])}});
+    if(shy){g.globalAlpha=.3+.7*abs(sin(w*4));g.strokeStyle=CREAM;g.lineWidth=3;g.beginPath();g.arc(0,0,R+5,HOME[f]+.24,HOME[f]+.98);g.stroke();g.beginPath();g.arc(0,0,R+5,HOME[f]-.98,HOME[f]-.24);g.stroke();g.globalAlpha=1}
+    if(hot)for(let i=0;i<9;i++){const p=(w*.42+i/9)%1,{a}=O[max(0,floor(L)-1-i%6)],d=R*(.72+.75*p),z=13*(1-p)+2,r=p*4+i;g.globalAlpha=1-p*p;petal(d*cos(a)-z/2*cos(r),d*sin(a)-z/2*sin(r),r,z,.34,1,TILE[f]);g.globalAlpha=1}} // a flare: tiles break off and leave
+  for(let f=0;f<N;f++){const[x,y]=BADGE[f];disc(x,y,12.5,BG);mark(f,x,y,10,1,dark?GONE:TILE[f])}
+  if(danger){gon(25,'#090c19');gon(22,CREAM);g.fillStyle='#141a2e';g.font='600 33px Futura,"Century Gothic",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(3-floor(t%3),0,1.5)}
+  else{gon(12,'#090c19');gon(9.5,mix('#5a5348',CREAM,dark?.2+.8*out:.35+.65*sqrt(health)))}}
+
+function comet(q,k=1){g.save();g.translate(q.x,q.y);g.rotate(q.a);g.scale(k,k);if(q.f>=0){g.save();g.translate(-13,0);g.rotate(-q.a);disc(0,0,9.5,BG);mark(q.f,0,0,8.5);g.restore()}
+  shape([[13,0],[-7,-8.5],[-2.5,0]],CREAM);shape([[13,0],[-7,8.5],[-2.5,0]],'#cbbd9f');g.restore()}
+
+function board(t,w,out){const hum=sqrt(health)*out;
+  g.globalCompositeOperation='lighter';glow('#7d6cc9',0,0,early?230:240,.07+.36*hum);glow('#ffd9a0',0,0,R*1.9,.04+.34*hum);g.globalCompositeOperation='source-over';
+  if(aim){g.strokeStyle=CREAM;g.globalAlpha=.5;g.lineWidth=1.2;g.setLineDash([5,7]);g.beginPath();g.arc(0,0,REACH,0,TAU);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+  for(const l of loops){const dry=l.f<0;dry?trace(l,'#8d95b3',1.4,.75*out+.1,[4,7]):trace(l,mix(TILE[l.f][0],'#8d95b3',.25),1.4,.62*out+.1)}
+  if(drag){trace(drag,TILE[2][0],7,.22);trace(drag,CREAM,2.2,1);const p=.5+.5*sin(w*5);g.strokeStyle=CREAM;g.lineWidth=2;g.beginPath();for(let i=0;i<=6;i++)g.lineTo(drag.X+(29+2*p)*cos(i*PI/3),drag.Y+(29+2*p)*sin(i*PI/3));g.stroke()}
+  for(const o of clouds)mark(o.f,o.x,o.y,28*K,o.left*(dark?out:1));
+  if(!dark)for(const l of loops){if(l.f<0){disc(l.X,l.Y,9,BG);petal(l.X,l.Y-11,PI/2,22,.28,1,['#6d7596','#6d7596']);petal(l.X,l.Y-11,PI/2,22,.28,.74,[BG,BG])}else{disc(l.tag.x,l.tag.y,8,BG);mark(l.f,l.tag.x,l.tag.y,6.5)}}
+  if(!early&&!dark){
+    const o=clouds[4],a=atan2(o.y,o.x),r0=R*.9,r1=o.d-16;for(let i=0;i<5;i++){const u=1-((w*.75+i/5)%1),r=r0+(r1-r0)*u;petal(r*cos(a),r*sin(a),a,11.5,.34,clamp(u*6),TILE[1])} // stream: tiles in single file
+    const m=fall(t);for(let j=3;j>0;j--){g.globalAlpha=.5-j*.13;mark(0,m.x+cos(m.a)*j*15,m.y+sin(m.a)*j*15,20,1,[TILE[0][1],TILE[0][1]],m.a+PI/2);g.globalAlpha=1}mark(0,m.x,m.y,21,1,TILE[0],m.a+PI/2)}
+  if(!dark)for(const l of loops){const q=l.at(t);l.f<0?(g.globalAlpha=.55,comet(q,.85),g.globalAlpha=1):comet(q,early?1.25:1)}
+  star(t,w,out)}
+
+// The pattern finishes itself, out past the edge of the screen.
+function nova(age,w){const e=ease(age/3.4),n=30,Z=470,turn=w*.02;g.globalCompositeOperation='lighter';glow('#ffcf8a',0,0,430*e,.55);g.globalCompositeOperation='source-over';
+  for(let k=1;k<14;k++){const d=Z*sin(k*PI/n),on=ease((e*620-d)/150);if(on<.02)continue;const wave=max(0,sin(d*.024-w*1.5))**3,near=clamp(1.1-d/170),far=clamp((d-230)/260),f=k%3,lit=near*.95+wave*.5;
+    const tone=TILE[f].map((h,i)=>mix(mix(h,BG,far*.5*(1-wave)),i?'#ffdcae':'#fffaf0',lit));
+    for(let j=0;j<n;j++){const a=(j+(k%2)/2)*TAU/n+turn,x=d*cos(a),y=d*sin(a);if(abs(x)<235&&y<345&&y>-350)tile(rosette(n,Z,k,a),.94*on,f,tone)}}
+  g.globalCompositeOperation='lighter';glow('#fff3dc',0,0,130*e+20,.8);g.globalCompositeOperation='source-over';gon((26+1.5*sin(w*1.5))*e+6,'#ffffff')
+  const G=g.createLinearGradient(0,235,0,335);G.addColorStop(0,BG+'00');G.addColorStop(1,BG);g.fillStyle=G;g.fillRect(-230,235,460,400)}
+
+let t0;
+function frame(ms){t0??=ms;const age=(ms-t0)/1000,t=age+5,w=calm?3.1:t,fade=calm?9:age;
+  g.setTransform(D,0,0,D,0,0);g.globalAlpha=1;g.fillStyle=BG;g.fillRect(0,0,W,H);
+  g.save();g.translate(CX,CY);g.scale(S,S);win?nova(fade,w):board(t,w,dark?1-ease(fade/3):1);g.restore();
+  for(const r of glyphs)mark(r.f,r.x,r.y,10);
+  const on=early?.2:win?5:3.4,u=(W-40)/30;if(!win)for(let i=0;i<30;i++)petal(20+i*u+(i%6)*-.6,15,0,u*.96,.3,1,i/6<on?PALE:['#2a3152','#2a3152']);
+  requestAnimationFrame(frame)}
+size();addEventListener('resize',size);requestAnimationFrame(frame);
+</script>
+</body>
+</html>

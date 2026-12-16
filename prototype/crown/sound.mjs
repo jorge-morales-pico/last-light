@@ -1,0 +1,211 @@
+// All sound is made here, live, with no audio files. It only listens to the game; it never changes it.
+// A slow chord sits under each stage. Every delivery rings one note: the fuel picks the instrument,
+// the size of the orbit picks the pitch (wider is lower). Many orbits together become a music box.
+
+export const SOUND = {
+  volume: 0.9,
+  boost: 2.6, // how hard the mix is pushed. The limiter after it stops it distorting
+  fade: 6, // seconds one chord takes to melt into the next
+  voices: 8, // most notes ringing at once
+  chords: [
+    ["D2", "A2", "E3", "F#3"], ["G2", "D3", "F#3", "B3"], ["B1", "F#2", "D3", "A3"],
+    ["D2", "A2", "F3", "C4"], ["Bb1", "F2", "D3", "A3"],
+  ],
+  // While a stage lasts, one voice at a time steps to a neighboring note and back. [voice, note]. The root stays put.
+  moves: [
+    [[2, "D3"], [3, "G3"], [1, "B2"]], [[2, "E3"], [3, "A3"], [1, "C#3"]], [[2, "E3"], [3, "B3"], [1, "G2"]],
+    [[2, "E3"], [3, "Bb3"], [1, "G2"]], [[2, "C3"], [3, "G3"], [1, "G2"]],
+  ],
+  every: [6.5, 6, 5.5, 4.8, 4], // seconds between those steps
+  planets: ["A4", "D4", "A3"], // the same ratios as their orbits: 6, 9 and 12 seconds
+  iron: [["A1", "E2", "Bb2", "D3"], ["A1", "E2", "Bb2", "Eb3"], ["A1", "F2", "B2", "Eb3"], ["A1", "G2", "C3", "E3"], ["A1", "G2", "C#3", "F3"], ["A1", "Bb2", "D3", "G3"], ["A1", "C3", "E3", "Bb3"], ["A1", "C#3", "G3", "Bb3"]],
+  nova: ["D1", "D2", "A2", "E3", "F#3", "D4"],
+  scale: ["D", "E", "F#", "A", "B"], // hydrogen to carbon
+  dark: ["D", "E", "F", "A", "C"], // oxygen onward
+};
+const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const hz = (name) => {
+  const [, letter, bend, octave] = name.match(/^([A-G])([#b]?)(\d)$/);
+  return 440 * 2 ** ((STEP[letter] + (bend === "#" ? 1 : bend === "b" ? -1 : 0) + 12 * (octave - 4) - 9) / 12);
+};
+
+/** Builds the instruments on an audio context and returns what the game can play. */
+export function makeSound(ctx) {
+  const S = SOUND, now = () => ctx.currentTime;
+  const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
+  const out = ctx.createDynamicsCompressor();
+  out.threshold.value = -14; out.ratio.value = 8; out.attack.value = 0.005; out.release.value = 0.3;
+  const master = gain(S.volume, ctx.destination);
+  const ceiling = ctx.createWaveShaper(); // rounds off the loudest peaks, so nothing crackles
+  ceiling.curve = Float32Array.from({ length: 2049 }, (_, i) => Math.tanh((i / 1024 - 1) * 3));
+  out.connect(gain(1 / 3, ceiling));
+  ceiling.connect(master);
+  const muffle = ctx.createBiquadFilter(); // closes while the game is paused
+  muffle.type = "lowpass"; muffle.frequency.value = 18000; muffle.connect(gain(S.boost, out));
+  const all = gain(1, muffle); // cut to nothing for the beat before a supernova
+
+  // One long, dark room for everything.
+  const noise = ctx.createBuffer(2, ctx.sampleRate * 2, ctx.sampleRate), room = ctx.createBuffer(2, ctx.sampleRate * 5, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const n = noise.getChannelData(c), r = room.getChannelData(c);
+    for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+    let smooth = 0;
+    for (let i = 0; i < r.length; i++) {
+      const t = i / r.length, dull = 0.5 * (1 - t) ** 2 + 0.04; // the tail gets darker as it fades
+      smooth += ((Math.random() * 2 - 1) - smooth) * dull;
+      r[i] = smooth * (1 - t) ** 3 * Math.min(1, i / 900);
+    }
+  }
+  const reverb = ctx.createConvolver(); reverb.buffer = room;
+  const wet = gain(0.9, all); reverb.connect(wet);
+  const dry = gain(0.8, all);
+  const bus = (send) => { const g = gain(1, dry); g.connect(gain(send, reverb)); return g; };
+  const padBus = bus(0.5), noteBus = bus(0.9), lowBus = bus(0.25);
+
+  const osc = (type, f, to, at, end, bend = 0) => {
+    const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = bend; o.connect(to); o.start(at); if (end) o.stop(end); return o;
+  };
+  const env = (to, at, peak, attack, decay) => {
+    const g = gain(0, to);
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(peak, at + attack); g.gain.exponentialRampToValueAtTime(0.0001, at + attack + decay);
+    return g;
+  };
+  const place = (to, x) => { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-0.8, Math.min(0.8, x)); p.connect(to); return p; };
+  const hiss = (to, at, length, type, from, till, q) => {
+    const b = ctx.createBufferSource(), f = ctx.createBiquadFilter(); b.buffer = noise; b.loop = true;
+    f.type = type; f.Q.value = q; f.frequency.setValueAtTime(from, at); f.frequency.exponentialRampToValueAtTime(till, at + length);
+    b.connect(f); f.connect(to); b.start(at); b.stop(at + length + 0.2);
+  };
+
+  // ---- The chord under everything ----
+  const tone = ctx.createBiquadFilter(); tone.type = "lowpass"; tone.frequency.value = 1100; tone.Q.value = 0.4;
+  const padLevel = gain(1, padBus); tone.connect(padLevel);
+  const drift = gain(170, tone.frequency); osc("sine", 0.045, drift, now()); // slow breathing
+  let pad = null, named = "", step = 0, moveAt = 0;
+  // Firefox can't report a fading volume, so each voice remembers its own fade.
+  function hush(v, fade) {
+    const at = now(), level = v.peak * Math.max(0, Math.min(1, (at - v.from) / v.fade));
+    v.g.gain.cancelScheduledValues(at); v.g.gain.setValueAtTime(level, at); v.g.gain.linearRampToValueAtTime(0, at + fade);
+    v.os.forEach((o) => o.stop(at + fade + 0.1));
+  }
+  function voice(i, name, fade) {
+    const old = pad.voices[i]; if (old?.name === name) return; if (old) hush(old, fade);
+    const at = now(), f = hz(name), peak = i ? 0.5 : 0.3, g = gain(0, place(pad.g, (i % 2 ? 1 : -1) * i * 0.16));
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(peak, at + fade);
+    pad.voices[i] = { name, g, peak, from: at, fade, os: [ // small speakers can't play low notes, so add them again higher up
+      osc("sawtooth", f, g, at, 0, -6), osc("sawtooth", f * 1.0005, g, at, 0, 7),
+      osc("triangle", f * 2, gain(i ? 0.5 : 1.5, g), at), osc("sine", f * 4, gain(i ? 0.16 : 0.5, g), at)] };
+  }
+  function chord(notes, fade = S.fade, level = 0.17) {
+    pad ??= { g: gain(level, tone), voices: [] };
+    notes.forEach((n, i) => voice(i, n, fade));
+    pad.voices.splice(notes.length).forEach((v) => hush(v, fade));
+  }
+  const up = (name, by = 1) => name.replace(/\d/, (d) => Number(d) + by);
+  // Two voices take turns stepping away and coming home. Every second round the top note lifts an octave,
+  // and every fourth round the two top notes do.
+  function wander(stage) {
+    const home = S.chords[stage], round = Math.floor(step / 4), k = step % 4, m = S.moves[stage];
+    const [v, n] = m[(round + (k % 2)) % 3], lift = round % 4 === 3 ? 2 : round % 2;
+    voice(v, k < 2 ? up(n, v > 3 - lift ? 1 : 0) : up(home[v], k === 2 && v > 3 - lift ? 1 : 0), 1.4);
+    if (k === 0) for (let i = 4 - lift; i < 4; i++) if (i !== v) voice(i, up(home[i]), 2.2);
+    if (k === 3) home.forEach((h, i) => voice(i, h, 2.2));
+    step++;
+  }
+
+  // ---- One note per delivery ----
+  let ringing = [];
+  const pitch = (fuel, far, stage) => { const scale = stage > 2 ? S.dark : S.scale, up = Math.round((1 - Math.max(0, Math.min(1, far))) * (scale.length * 1.6)); return hz(scale[up % scale.length] + ([5, 4, 3][fuel] + Math.floor(up / scale.length))); };
+  function note(fuel, far, stage, x = 0, tune = 0) {
+    const at = now() + 0.01; ringing = ringing.filter((t) => t > at); if (ringing.length >= S.voices) return; ringing.push(at + 1.4);
+    const f = pitch(fuel, far, stage);
+    const v = 0.34 / Math.sqrt(1 + ringing.length * 0.5), to = place(noteBus, x);
+    if (tune) osc("sine", f * 2, env(to, at + 0.06, v * 0.5, 0.01, 1.5), at + 0.06, at + 1.8);
+    if (fuel === 0) { // glass
+      osc("sine", f, env(to, at, v, 0.005, 1.8), at, at + 2); osc("sine", f * 2, env(to, at, v * 0.22, 0.004, 0.9), at, at + 1.2); osc("sine", f * 5.4, env(to, at, v * 0.05, 0.002, 0.18), at, at + 0.3);
+    } else if (fuel === 1) { // breath
+      const w = ctx.createBiquadFilter(); w.type = "lowpass"; w.frequency.value = f * 3; const g = env(to, at, v * 1.25, 0.08, 1.3); w.connect(g);
+      osc("triangle", f, w, at, at + 1.6, -5); osc("triangle", f, w, at, at + 1.6, 6); hiss(env(to, at, v * 0.1, 0.06, 0.4), at, 0.5, "bandpass", f * 2, f * 2.2, 2);
+    } else { // struck metal
+      const o = ctx.createOscillator(), depth = env(o.frequency, at, f * 1.5, 0.002, 0.7); o.frequency.value = f; o.connect(env(to, at, v * 1.1, 0.004, 2.4)); osc("sine", f * 3.5, depth, at, at + 2.6); o.start(at); o.stop(at + 2.7);
+    }
+  }
+
+  // ---- A stream pouring: filtered air that comes and goes ----
+  const air = gain(0, lowBus), airTone = ctx.createBiquadFilter(), airSource = ctx.createBufferSource();
+  airTone.type = "bandpass"; airTone.frequency.value = 520; airTone.Q.value = 1.1; airSource.buffer = noise; airSource.loop = true; airSource.connect(airTone); airTone.connect(air); airSource.start();
+  // ---- The finale's rising wind ----
+  const wind = gain(0, padBus), windTone = ctx.createBiquadFilter(), windSource = ctx.createBufferSource();
+  windTone.type = "bandpass"; windTone.frequency.value = 300; windTone.Q.value = 2.2; windSource.buffer = noise; windSource.loop = true; windSource.connect(windTone); windTone.connect(wind); windSource.start();
+
+  // ---- The rival star: two bowed notes rubbing against each other, louder as it nears ----
+  const bow = gain(0, padBus), bowPan = place(bow, 0), bowTone = ctx.createBiquadFilter(); bowTone.type = "lowpass"; bowTone.frequency.value = 620; bowTone.connect(bowPan);
+  let bowing = null, sipAt = 0;
+
+  const thump = (at, f, loud) => { osc("sine", f, env(lowBus, at, loud, 0.008, 0.26), at, at + 0.4); osc("sine", f * 2, env(lowBus, at, loud * 0.5, 0.006, 0.16), at, at + 0.3); };
+  const ease = (p, v, over = 0.4) => p.setTargetAtTime(v, now(), over);
+  let beat = 0, over = false;
+
+  return {
+    ctx, master, note,
+    /** A comet picks up fuel: a quick sip sliding up toward the note it will ring when it gets home. */
+    sip(fuel, far, stage, x) {
+      const at = Math.max(now(), sipAt) + 0.005; if (at > now() + 0.2) return; sipAt = at + 0.05;
+      const f = pitch(fuel, far, stage) * (fuel === 0 ? 1 : 2), to = place(noteBus, x), o = osc("triangle", f * 0.66, env(to, at, 0.17, 0.012, 0.15), at, at + 0.2);
+      o.frequency.exponentialRampToValueAtTime(f, at + 0.09); hiss(env(to, at, 0.1, 0.01, 0.08), at, 0.1, "bandpass", f * 1.5, f * 3, 1.2);
+    },
+    /** A planet enters its bright arc: a soft bowl. All of them at once adds one more note on top. */
+    beat(planet, together) {
+      const at = now(), f = hz(S.planets[planet]);
+      for (const [m, v, d] of [[1, 0.2, 2.6], [2.01, 0.07, 1.6], [2.98, 0.035, 0.9]]) osc("sine", f * m, env(noteBus, at, v, 0.03, d), at, at + d + 0.2);
+      if (together) osc("sine", hz("D5"), env(noteBus, at + 0.12, 0.12, 0.05, 3), at + 0.12, at + 3.4);
+    },
+    gust() { const at = now(); for (const [x, d] of [[-0.6, 0], [0.6, 0.35]]) { const g = env(place(padBus, x), at + d, 0.5, 1.3, 2.9); hiss(g, at + d, 2, "bandpass", 300, 1200, 0.9); hiss(g, at + d + 2, 2.2, "bandpass", 1200, 300, 0.9); } },
+    mute(off) { ease(master.gain, off ? 0 : S.volume, 0.05); },
+    pause(on) { ease(muffle.frequency, on ? 420 : 18000, 0.15); },
+    launch(far, x, stage) { // every tap answers: a breath of air and a soft pluck at the orbit's own pitch
+      const at = now(), to = place(noteBus, x), scale = stage > 2 ? S.dark : S.scale, up = Math.round((1 - Math.max(0, Math.min(1, far))) * 8), f = hz(scale[up % 5] + (4 + Math.floor(up / 5)));
+      hiss(env(to, at, 0.12, 0.05, 0.45), at, 0.5, "bandpass", 500, 2400 - 1200 * far, 1.6); osc("triangle", f, env(to, at, 0.16, 0.004, 0.5), at, at + 0.7);
+    },
+    pick() { const at = now(); ["A4", "E5"].forEach((n, i) => osc("sine", hz(n), env(noteBus, at + i * 0.07, 0.2, 0.005, 0.9), at + i * 0.07, at + 1.2)); },
+    land(lost) { const at = now(), o = osc("sine", 120, env(lowBus, at, 0.6, 0.01, 1.1), at, at + 1.3); o.frequency.exponentialRampToValueAtTime(42, at + 0.6); const p = osc("triangle", 240, env(lowBus, at, 0.22, 0.01, 0.5), at, at + 0.7); p.frequency.exponentialRampToValueAtTime(90, at + 0.4); hiss(env(lowBus, at, lost ? 0.16 : 0.09, 0.01, 0.6), at, 0.7, "lowpass", 900, 160, 0.5); },
+    // Two close notes, rising. They beat against each other.
+    flare(warn) { const at = now(), g = gain(0, noteBus); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.055, at + warn); g.gain.linearRampToValueAtTime(0, at + warn + 0.5); for (const f of [hz("A4"), hz("A4") * 1.013]) { const o = osc("triangle", f, g, at, at + warn + 0.6); o.frequency.linearRampToValueAtTime(f * 1.335, at + warn); } },
+    swell() { const at = now(); hiss(env(padBus, at, 0.12, 0.9, 2.6), at, 3.4, "bandpass", 180, 1500, 0.8); thump(at + 0.85, 62, 0.5); },
+    /** Called every frame with what's true right now. */
+    live({ stage, iron, low, empty, pouring, orbits, quiet, rival, hush: dip }) {
+      if (over) return;
+      const key = iron > 0 ? `iron${Math.min(S.iron.length - 1, Math.floor(iron * S.iron.length))}` : `stage${stage}`;
+      if (key !== named) {
+        chord(iron > 0 ? S.iron[Number(key.slice(4))] : S.chords[stage], iron > 0 ? 1.5 : named ? S.fade : 1.2);
+        named = key; step = 0; moveAt = now() + S.every[stage] + 2;
+      } else if (!iron && now() > moveAt) { wander(stage); moveAt = now() + S.every[stage]; }
+      if (rival && !bowing) bowing = [["Eb3", 0], ["Eb3", 1.5], ["Bb2", 0.6]].map(([n, off]) => osc("sawtooth", hz(n) + off, gain(0.33, bowTone), now()));
+      if (!rival && bowing) { const gone = bowing; bowing = null; gone.forEach((o) => o.stop(now() + 2.5)); }
+      ease(bow.gain, rival && !quiet ? 0.1 + 0.34 * rival.near : 0, 0.5); if (rival) ease(bowPan.pan, Math.max(-0.8, Math.min(0.8, rival.x)), 0.3);
+      ease(tone.frequency, 950 + 110 * stage + 60 * Math.min(8, orbits) + 2600 * iron ** 2, 0.8);
+      ease(padLevel.gain, ((quiet ? 0.6 : 1) + 0.9 * iron) * (dip ? 0.45 : 1), 0.8);
+      ease(air.gain, quiet ? 0 : Math.min(0.16, pouring * 0.07), 0.25);
+      ease(wind.gain, quiet ? 0 : 0.3 * iron ** 1.5, 0.4); ease(windTone.frequency, 260 + 2400 * iron ** 2, 0.4);
+      if (!quiet && (low || empty) && now() > beat) { beat = now() + 60 / (empty ? 110 : 55); thump(now() + 0.01, 90, empty ? 0.5 : 0.3); thump(now() + 0.17, 80, empty ? 0.34 : 0.2); }
+    },
+    supernova(silence) {
+      over = true; const at = now(), boom = at + silence;
+      all.gain.cancelScheduledValues(at); all.gain.setValueAtTime(1, at); all.gain.linearRampToValueAtTime(0, at + 0.22); all.gain.setValueAtTime(0, boom - 0.02); all.gain.linearRampToValueAtTime(1, boom);
+      air.gain.cancelScheduledValues(at); wind.gain.cancelScheduledValues(at); ease(air.gain, 0, 0.05); ease(wind.gain, 0, 0.05);
+      ease(bow.gain, 0, 0.05); if (pad) { pad.voices.forEach((v) => hush(v, 0.3)); pad = null; }
+      tone.frequency.cancelScheduledValues(at); tone.frequency.setValueAtTime(4200, boom); tone.frequency.setTargetAtTime(1100, boom + 0.3, 2.6); padLevel.gain.cancelScheduledValues(at); padLevel.gain.setValueAtTime(1, boom);
+      const sub = osc("sine", 110, env(lowBus, boom, 0.9, 0.01, 2.6), boom, boom + 3); sub.frequency.exponentialRampToValueAtTime(32, boom + 1.4);
+      hiss(env(lowBus, boom, 0.5, 0.01, 3.2), boom, 3.4, "lowpass", 5000, 120, 0.4);
+      setTimeout(() => { if (over) chord(S.nova, 0.25, 0.22); }, silence * 1000);
+      ["D5", "A5", "F#5", "E5", "D6", "A5"].forEach((n, i) => osc("sine", hz(n), env(noteBus, boom + 1.2 + i * 0.42, 0.1, 0.01, 2.6), boom + 1.2 + i * 0.42, boom + 4.5 + i * 0.42));
+    },
+    dark() { // the chord sags, dims and leaves one low note
+      over = true; const at = now(); for (const g of [air.gain, wind.gain]) { g.cancelScheduledValues(at); ease(g, 0, 0.2); }
+      ease(bow.gain, 0, 0.3); if (pad) { pad.voices.forEach((v) => { v.os.forEach((o) => { o.detune.setValueAtTime(0, at); o.detune.linearRampToValueAtTime(-500, at + 3); }); hush(v, 4); }); pad = null; }
+      tone.frequency.cancelScheduledValues(at); tone.frequency.setTargetAtTime(160, at, 1.2); thump(at, 70, 0.7); named = "";
+      osc("sine", hz("D3"), env(padBus, at + 2.4, 0.12, 1.4, 5), at + 2.4, at + 9);
+    },
+    again() { over = false; named = ""; },
+  };
+}

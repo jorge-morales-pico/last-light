@@ -1,0 +1,98 @@
+# Research: how real stars live and die
+
+What the science says, where it comes from, and what the game does with it. Gathered December 2026.
+
+**How far to trust this:** most points come from search excerpts of the sources below, not full readings. That's enough to inspire rules. Read the source before putting a fact in front of players.
+
+## In the prototype
+
+### Fuel stages get drastically shorter
+In a star of 25 solar masses, hydrogen lasts about 7 million years, helium 500,000, carbon 600, neon 1 year, oxygen 180 days and silicon 1 day. Sources differ a little on silicon, up to about 5 days.
+- **Game:** stages of 5, 3, 2, 1 and 1 years. Neon is left out.
+- **Sources:** [Nucleosynthesis basics (arXiv)](https://arxiv.org/pdf/astro-ph/9802077), [Silicon-burning process (Wikipedia)](https://en.wikipedia.org/wiki/Silicon-burning_process)
+
+### Mass decides the ending, and early
+Stars under roughly 8 solar masses stop after helium and become white dwarfs. Heavier ones go on to burn carbon.
+- **Game:** the mass check falls at the end of helium, and the goal is mass 8.
+- **Source:** [Laboratory measurements in nuclear astrophysics (arXiv)](https://arxiv.org/pdf/nucl-th/9405020)
+
+### Heavier stars live shorter lives
+A star's brightness climbs much faster than its mass, so its fuel runs out sooner.
+- **Game:** burn rises with mass^1.2. The real effect is far steeper. This value keeps runs playable.
+- **Source:** [Stars (NASA WMAP)](https://map.gsfc.nasa.gov/universe/rel_stars.html)
+
+### Swollen stars swallow close planets, while the rest drift outward
+Aging stars engulf planets close in. They also lose mass, which loosens their grip and widens the orbits of planets that survive.
+- **Game:** the Turn closes the inner orbit, and Shed moves planets outward.
+- **Simplified:** real stars don't choose when to lose mass.
+- **Sources:** [Imaging planets around nearby white dwarfs (arXiv)](https://arxiv.org/pdf/astro-ph/0202194), [Giant branch planetary systems (arXiv)](https://arxiv.org/pdf/2405.09399)
+
+### Invented for the game
+- **Lineups feeding the star.** Planets don't fuel stars. Multiplying masses nods to gravity, which depends on the product of two masses.
+- **Growing a star from mass 2 to 8.** Real stars can gain mass from a companion star. Planets are far too small to matter.
+- **The thaw.** A swollen star does warm distant, icy worlds, but the triple value is a game rule.
+
+## For upgrades and crises
+
+### Old stars can be rejuvenated
+"Blue stragglers" look younger than the stars around them. Many gained fresh fuel from a companion star, or formed when two stars merged.
+- **Game:** Hydrogen-rich bodies that extend a stage.
+- **Sources:** [University of Wisconsin–Madison](https://news.wisc.edu/?p=16637), [Stellar mergers (arXiv)](https://arxiv.org/pdf/2502.00111)
+
+### Huge stars can nearly explode and survive
+In the 1840s Eta Carinae threw off an estimated 10 to 45 solar masses and is still there. Some evidence suggests two earlier eruptions, in the 1200s and 1500s.
+- **Game:** the Great Eruption crisis.
+- **Sources:** [Chandra, 2023](https://chandra.si.edu/press/23_releases/press_092623.html), [Physics Today](https://physicstoday.aip.org/news/supernova-impostor-pegged-as-repeat-offender)
+
+### Some stars skip the explosion
+M31-2014-DS1, a massive star in Andromeda, brightened, faded and vanished. Astronomers think it collapsed straight into a black hole.
+- **Game:** the failed supernova ending.
+- **Simplified:** whether a star explodes depends on how strong the shock in its core is, not only on mass.
+- **Sources:** [Simons Foundation, February 2026](https://www.simonsfoundation.org/2026/02/12/caught-in-the-act), [Live Science](https://www.livescience.com/space/black-holes/scientists-may-have-seen-a-star-collapse-directly-into-a-black-hole-without-exploding-first)
+
+### A dying star sends a warning
+Stars burning silicon give off neutrinos that detectors could pick up. For a star as close as Betelgeuse, Japan's Super-Kamiokande could give up to about nine hours' notice. This hasn't been observed yet.
+- **Game:** the Neutrino alert moon.
+- **Source:** [Pre-supernova alert system (arXiv)](https://arxiv.org/pdf/2205.09881)
+
+## For endless mode
+
+### Pulsars slow down, and can be spun back up
+New pulsars slow with age. Gas from a companion can spin an old one up to hundreds of turns a second. "Starquakes" can briefly speed one up too.
+- **Game:** the beam slows each year, and feeding restores it. Starquakes could be a lucky event.
+- **Source:** [NASA Scientific Visualization Studio](https://svs.gsfc.nasa.gov/cgi-bin/details.cgi?aid=10144)
+
+### Planets rarely survive a supernova
+An explosion in a system with one star would probably unbind its planets. Yet the first planets found outside our solar system orbit a pulsar, PSR 1257+12.
+- **Game:** endless mode starts with debris, not your full system.
+- **Source:** [The PSR 1257+12 system (arXiv)](https://arxiv.org/pdf/astro-ph/0012042)
+
+### Neutron stars have a limit
+A leftover core under about two to three solar masses settles as a neutron star. Above that, it becomes a black hole.
+- **Game:** feed the pulsar too much and it collapses.
+- **Source:** [Lawrence Berkeley National Laboratory](https://www2.lbl.gov/abc/wallchart/chapters/10/2.html)
+
+## For star types and progression
+
+### Red dwarfs last trillions of years, but flare
+They mix their fuel and use nearly all of it. Barnard's Star, about 10 billion years old, still seems to flare about a quarter of the time.
+- **Game:** an endurance star with no stages.
+- **Sources:** [Space.com](https://space.com/23772-red-dwarf-stars.html), [NASA](https://www.nasa.gov/image-article/assessing-habitability-of-planets-around-old-red-dwarfs/)
+
+### White dwarfs can come back with a bang
+One that pulls in gas from a companion can ignite carbon explosively as it nears 1.4 solar masses. That's a Type Ia supernova.
+- **Game:** the Binary star's one-time comeback.
+- **Source:** [Chandra](https://chandra.cfa.harvard.edu/edu/formal/snr/bg3.html)
+
+### Stars recycle
+Elements made in stars return to space and go into new ones.
+- **Game:** what you unlock between runs.
+- **Source:** [NASA Night Sky Network](https://nightsky.jpl.nasa.gov/docs/13lifecycleshandout.pdf)
+
+## Still to look into
+
+- Magnetars, as a rarer endless mode
+- Kilonovas (colliding neutron stars) and where gold comes from
+- Stars so heavy they blow apart completely and leave nothing behind
+- Wandering planets passing through, as a source of surprise bodies
+- Orbital resonance, and why some systems stay stable for billions of years

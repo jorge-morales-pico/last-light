@@ -1,0 +1,497 @@
+// "Crown": a star that really grows, a sky that widens a lot, two more comets every stage,
+// a frantic last act while the core turns to iron, and an endless mode after a supernova.
+// Stellar wind blows all the fuel outward.
+// Switched off for now: planets that keep a beat, and a rival star that steals fuel (see planets and rival in RULES).
+// Not the contract; that is still docs/game-design.md and reference/rules.mjs.
+// A comet flies a loop and scoops a little from every cloud it passes, and comes home
+// once its loop has nothing left. A stream pours one
+// nearby cloud straight in. A pull drops a whole cloud in at once, then rests.
+// Let a layer of the star stay empty and it collapses.
+// Positions are measured from the star, in board units. The state is changed in place.
+
+export const RULES = {
+  difficulty: 1, // the one dial: every fuel burns this many times as fast
+  tick: 1 / 30, // seconds per step, so the same seed and moves always give the same run
+  halfWidth: 168, // the board at the start, measured from the star
+  halfHeight: 240,
+  nearest: 0.56, // how close a comet passes to the star's center, as a share of its radius
+  clear: 58, // a loop reaches at least this far past the star's edge. Grows with the clouds
+  tug: 1.5, // how much faster comets fly in a wider sky. 1.5 keeps laps about as long in every stage
+  pace: 0.015, // lap time = pace * (loop size) ^ 1.5, as real orbits do
+  cloudSize: 17,
+  cloudGas: 5,
+  firstGas: 5, // the first clouds run dry early, to teach moving a loop
+  cloudGap: 52, // clouds keep this far apart
+  layer: 10, // gas a full layer holds
+  start: 8,
+  grace: 8, // seconds a layer can stay empty before the star collapses. Won back at the same rate
+  comets: 2,
+  bulge: 0.9, // seconds the star takes to swell when a stage begins
+  widen: 3.6, // seconds until the view has pulled back to match
+  swell: 0.6, // how much of the widening the star and clouds keep up with
+  stream: { reach: 112, flow: 0.95, speed: 130 }, // reach from the star's edge, gas a second, how fast it extends
+  pull: { speed: 45, rest: 10 }, // how fast a cloud falls, seconds of rest after it lands
+  // What each stage adds, and what choosing one more of something gives.
+  brings: [{}, { comet: 2, stream: 1 }, { comet: 2, pull: 1 }, { comet: 2 }, { comet: 2 }],
+  gives: { comet: 1, stream: 1, pull: 1 },
+  haul: 1, // gas taken from each cloud on each pass
+  fuels: 3,
+  // view: how wide the sky is. star: its radius. clouds: how many of each fuel the sky aims for.
+  // every: seconds between new clouds.
+  stages: [
+    { name: "Hydrogen", seconds: 50, fuels: 1, burn: 0.17, view: 1, star: 39, clouds: 3, every: 3 },
+    { name: "Helium", seconds: 75, fuels: 2, burn: 0.2, view: 1.45, star: 71, clouds: 3, every: 2.4 },
+    { name: "Carbon", seconds: 85, fuels: 3, burn: 0.3, view: 2.1, star: 118, clouds: 3, every: 2 },
+    { name: "Oxygen", seconds: 90, fuels: 3, burn: 0.46, view: 2.9, star: 188, clouds: 3, every: 1.8 },
+    { name: "Silicon", seconds: 110, fuels: 3, burn: 0.7, view: 4, star: 292, clouds: 4, every: 1.6 },
+  ],
+  // The end of the last stage: the core turns to iron, and everything speeds up until it blows.
+  iron: { lasts: 35, burn: 0.7, speed: 0.5, flareEvery: 7, warn: 3, flares: 5 },
+  // periods: seconds per orbit, in simple ratios so the planets keep meeting. arcs: the share of each orbit that's bright.
+  // more: extra fuel a comet carries for each planet in its arc when it left. out: how far past the star the first
+  // one circles. gaps: how much wider each next orbit is, as the periods demand. arrive: the stage each turns up in, halfway.
+  planets: { periods: [6, 9, 12], arcs: [0.333, 0.278, 0.25], more: 0.5, out: 52, gaps: [1, 1.31, 1.587], arrive: [] }, // arrive was [1, 3, 4]. Switched off for now
+  hazards: { from: 2, first: 25, every: [0, 0, 30, 26, 22], iron: 10, endless: 18 }, // seconds between them
+  rival: { on: false, warn: 5, lasts: 20, reach: 90, flow: 0.5, off: 0.64 }, // off: how far out it passes, as a share of the board
+  wind: { from: 3, warn: 4, lasts: 4, push: 17 }, // how fast it blows fuel outward
+  flare: { from: 1, every: 34, oftenEvery: 12, times: 2.2, warn: 8, lasts: 14 },
+  endless: { climb: 0.009, points: 10 }, // how much faster the star burns each second, score for each unit of fuel burned
+  shock: 8, // seconds streams run faster after a pull lands
+};
+
+// once: can only be taken one time. needs: only offered once you own that vehicle.
+// pairs: upgrades that make each other stronger.
+export const GIFTS = {
+  comet: { name: "Another comet", text: "Loops through many clouds" },
+  stream: { name: "Another stream", text: "Pours in a nearby cloud", needs: "stream" },
+  pull: { name: "Another pull", text: "Drops in a whole cloud at once", needs: "pull" },
+
+  haul: { name: "Bigger comets", text: "Comets scoop more from each cloud", once: true, pairs: ["mixed", "riders"] },
+  swift: { name: "Faster comets", text: "Comets finish laps sooner", once: true, pairs: ["haul", "mixed"] },
+  mixed: { name: "Mixed cargo", text: "Extra fuel from laps through 2 or more clouds", once: true, pairs: ["haul", "swift"] },
+  reach: { name: "Longer streams", text: "Streams reach farther", once: true, needs: "stream", pairs: ["tailwind", "shock"] },
+  tailwind: { name: "Tailwind", text: "Comets fly faster while streams pour", once: true, needs: "stream", pairs: ["reach", "haul"] },
+  rest: { name: "Restless pulls", text: "Pulls are ready again sooner", once: true, needs: "pull", pairs: ["shock", "overflow"] },
+  shock: { name: "Shock wave", text: "After a pull lands, streams pour much faster", once: true, needs: "pull", pairs: ["rest", "reach"] },
+  deep: { name: "Bigger reserves", text: "The star holds 50% more of every fuel", once: true, pairs: ["harvest"] },
+  overflow: { name: "Overflow", text: "Fuel that doesn't fit goes to your lowest", once: true, later: true, pairs: ["rest", "harvest"] },
+  riders: { name: "Flare riders", text: "Comets fly much faster during flares", once: true, flares: true, pairs: ["often", "harvest"] },
+  often: { name: "Stormy star", text: "Far more flares. Risky on its own", once: true, flares: true, pairs: ["riders", "harvest"] },
+  harvest: { name: "Flare harvest", text: "Flaring fuels gain extra from every delivery", once: true, flares: true, pairs: ["often", "riders", "overflow"] },
+  gasp: { name: "Last gasp", text: "Everything doubles in speed while a fuel is empty", once: true, pairs: [] },
+};
+
+// [what an upgrade adds alone, what each partner you own adds on top]. 0.5 means half as much again.
+export const POWER = {
+  haul: [0.3, 0.3], swift: [0.15, 0.2], mixed: [0.25, 0.25],
+  reach: [0.4, 0.15], tailwind: [0.2, 0.15], shock: [1, 0.75],
+  rest: [0.4, 0.4], riders: [1, 0.4], harvest: [0.5, 0.5],
+};
+
+// Small seeded generator, so the same seed always gives the same run.
+function random(s) {
+  const n = (s.seed = (s.seed + 0x6d2b79f5) | 0);
+  let t = Math.imul(n ^ (n >>> 15), 1 | n);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+/** How big the star and clouds are drawn, next to the start. They grow slower than the sky. */
+export const sizeAt = (view, R = RULES) => view ** R.swell;
+
+/** The closest a loop's end or a cloud can sit to the star. */
+export const rim = (s, R = RULES) => s.star + R.clear * sizeAt(s.view, R);
+
+/** The loop whose far end is at (x, y), kept on the board. The star sits at one focus. */
+export function loopTo(s, x, y, R = RULES) {
+  const { view } = s;
+  let far = Math.hypot(x, y) || 1;
+  const ux = x / far, uy = y / far;
+  far = Math.min(Math.max(far, rim(s, R)),
+    (R.halfWidth * view) / Math.max(Math.abs(ux), 1e-6),
+    (R.halfHeight * view) / Math.max(Math.abs(uy), 1e-6));
+  const near = s.star * R.nearest, size = (far + near) / 2;
+  return { x: ux * far, y: uy * far, far, size, e: (far - near) / (far + near), ux, uy };
+}
+
+/** Where a comet is at a share of its lap. 0 is at the star, 0.5 at the far end. */
+export function along(loop, lap) {
+  const M = (lap % 1) * 2 * Math.PI;
+  let E = M + loop.e * Math.sin(M);
+  for (let i = 0; i < 6; i++) E -= (E - loop.e * Math.sin(E) - M) / (1 - loop.e * Math.cos(E));
+  const near = loop.size * (Math.cos(E) - loop.e);
+  const side = loop.size * Math.sqrt(1 - loop.e ** 2) * Math.sin(E);
+  return [-loop.ux * near - loop.uy * side, -loop.uy * near + loop.ux * side];
+}
+
+/** Points along a loop, evenly spread around its curve. */
+export const outline = (loop, n = 64) => Array.from({ length: n }, (_, i) => {
+  const E = (i / n) * 2 * Math.PI;
+  const near = loop.size * (Math.cos(E) - loop.e);
+  const side = loop.size * Math.sqrt(1 - loop.e ** 2) * Math.sin(E);
+  return [-loop.ux * near - loop.uy * side, -loop.uy * near + loop.ux * side];
+});
+
+/** The clouds a loop passes through. */
+export function crosses(loop, clouds, view = 1, R = RULES) {
+  const points = outline(loop);
+  return clouds.filter((c) => points.some(([x, y]) => Math.hypot(x - c.x, y - c.y) < R.cloudSize * sizeAt(view, R)));
+}
+
+export const stageOf = (s, R = RULES) => R.stages[s.stage];
+export const has = (s, gift) => s.gifts.includes(gift);
+/** How many upgrades you own that work with this one. */
+export const partners = (s, gift) =>
+  s.gifts.filter((g) => g !== gift && (GIFTS[gift].pairs?.includes(g) || GIFTS[g].pairs?.includes(gift))).length;
+/** What an upgrade adds right now, in percent, for those where a number helps. */
+export const strength = (s, gift) =>
+  POWER[gift] ? Math.round(100 * (POWER[gift][0] + POWER[gift][1] * partners(s, gift))) : null;
+/** An upgrade's bonus: its own share, plus more for each partner. 0 if you don't own it. */
+const bonus = (s, gift) => (has(s, gift) ? POWER[gift][0] + POWER[gift][1] * partners(s, gift) : 0);
+/** How far into the iron act the star is: 0 before it, 1 at the supernova. */
+export const ironOf = (s, R = RULES) =>
+  s.endless !== null || s.stage < R.stages.length - 1 ? 0
+    : Math.max(0, Math.min(1, 1 - (stageOf(s, R).seconds - s.stageTime) / R.iron.lasts));
+/** Where a planet is in its orbit, from 0 to 1. 0 is the middle of its bright arc. */
+export const turnOf = (s, i, R = RULES) => (s.beat / R.planets.periods[i]) % 1;
+export const inArc = (s, i, R = RULES) => Math.abs(((turnOf(s, i, R) + 0.5) % 1) - 0.5) < R.planets.arcs[i] / 2;
+/** How many planets are in their arcs right now. */
+export const inTune = (s, R = RULES) => Array.from({ length: s.planets }, (_, i) => inArc(s, i, R)).filter(Boolean).length;
+export const orbitOf = (s, i, R = RULES) => (s.star + R.planets.out * sizeAt(s.view, R)) * R.planets.gaps[i];
+export const rivalReach = (s, R = RULES) => R.rival.reach * sizeAt(s.view, R);
+export const flaring = (s) => !!s.flare && s.flare.wait <= 0;
+export const reachOf = (s, R = RULES) =>
+  s.star + R.stream.reach * sizeAt(s.view, R) * (1 + bonus(s, "reach"));
+
+// Everything that speeds a vehicle up, multiplied together.
+const gasping = (s) => (has(s, "gasp") && s.layers.some((v, f) => f < stageOf(s).fuels && v <= 0) ? 2 : 1);
+export const cometSpeed = (s, R = RULES) => gasping(s) * (1 + R.iron.speed * ironOf(s, R)) *
+  (1 + bonus(s, "swift")) *
+  (flaring(s) ? 1 + bonus(s, "riders") : 1) *
+  (1 + bonus(s, "tailwind") * s.streams.filter((v) => v.pouring).length);
+export const haulOf = (s, R = RULES) => R.haul * (1 + bonus(s, "haul"));
+export const streamFlow = (s, R = RULES) => R.stream.flow * gasping(s) * (s.shock > 0 ? 1 + bonus(s, "shock") : 1);
+
+// A bigger star pulls harder, so laps of the same length get quicker as the sky widens.
+export const lapTime = (s, loop, R = RULES) =>
+  (R.pace * loop.size ** 1.5) / s.view ** R.tug / cometSpeed(s, R);
+
+/** How fast one fuel burns right now, in gas per second. */
+export const burnOf = (s, fuel, R = RULES) =>
+  fuel >= stageOf(s, R).fuels ? 0
+    : R.difficulty * stageOf(s, R).burn * (1 + R.endless.climb * (s.endless ?? 0)) * (1 + R.iron.burn * ironOf(s, R)) * (s.flare?.fuel === fuel && s.flare.wait <= 0 ? R.flare.times : 1);
+
+function addCloud(s, fuel, R) {
+  for (let i = 0; i < 60; i++) {
+    const { view, star } = stageOf(s, R), size = sizeAt(view, R), from = star + (R.clear + 8) * size;
+    const x = (random(s) * 2 - 1) * (R.halfWidth * view - R.cloudSize * size);
+    const y = (random(s) * 2 - 1) * (R.halfHeight * view - R.cloudSize * size);
+    if (Math.hypot(x, y) < from) continue;
+    if (s.clouds.some((c) => Math.hypot(c.x - x, c.y - y) < R.cloudGap * size)) continue;
+    const gas = R.cloudGas * view ** 0.25; // farther clouds are richer
+    s.clouds.push({ id: s.nextId++, x, y, fuel, gas, full: gas });
+    return;
+  }
+}
+
+export function newRun(seed = 1, R = RULES) {
+  const s = {
+    seed, time: 0, stage: 0, stageTime: 0, nextId: 1,
+    layers: Array.from({ length: R.fuels }, () => R.start),
+    empty: Array(R.fuels).fill(0), // how close each layer is to collapse, in seconds
+    layer: R.layer, view: 1, star: R.stages[0].star, shock: 0,
+    endless: null, score: 0, // seconds into endless mode, or null
+    clouds: [], cloudWait: R.stages[0].every, streams: [], pulls: [],
+    comets: Array.from({ length: R.comets }, newComet),
+    flare: null, flareIn: R.flare.every * 0.6, halfway: false, iron: false,
+    planets: 0, beat: R.planets.periods[0] / 2, rival: null, wind: null, hazardIn: R.hazards.first, hazards: 0,
+    offer: null, gifts: [], ending: null, lost: null,
+  };
+  for (let i = 0; i < R.stages[0].clouds; i++) addCloud(s, 0, R);
+  for (const c of s.clouds) c.gas = R.firstGas;
+  return s;
+}
+
+const newComet = () => ({ loop: null, lap: 0, cargo: [], seen: [], tune: 0 });
+
+/** Send a comet around a new loop, or bring it home with null. It starts again from the star. */
+export function setLoop(s, comet, loop) {
+  Object.assign(s.comets[comet], { loop, lap: 0, cargo: [], seen: [], tune: loop ? inTune(s) : 0 });
+}
+
+/** How far a cloud is from the star. */
+export const away = (cloud) => Math.hypot(cloud.x, cloud.y);
+
+/** Pour a cloud into the star. A free stream goes first, or else the one with least left to pour. */
+export function pour(s, cloud, R = RULES) {
+  if (!s.streams.length || away(cloud) > reachOf(s, R)) return false;
+  if (s.streams.some((v) => v.cloud === cloud.id)) return false;
+  const left = (v) => s.clouds.find((c) => c.id === v.cloud)?.gas ?? -1;
+  const v = [...s.streams].sort((a, b) => left(a) - left(b))[0];
+  Object.assign(v, { cloud: cloud.id, length: 0, pouring: false });
+  return true;
+}
+
+/** Drop a whole cloud into the star. Nothing else can use it once it falls. */
+export function pull(s, cloud) {
+  const v = s.pulls.find((p) => !p.cloud && p.rest <= 0);
+  if (!v) return false;
+  v.cloud = cloud;
+  s.clouds = s.clouds.filter((c) => c !== cloud);
+  return true;
+}
+
+function addVehicles(s, kinds) {
+  for (let i = 0; i < (kinds.comet ?? 0); i++) s.comets.push(newComet());
+  for (let i = 0; i < (kinds.stream ?? 0); i++) s.streams.push({ cloud: null, length: 0, pouring: false });
+  for (let i = 0; i < (kinds.pull ?? 0); i++) s.pulls.push({ cloud: null, rest: 0 });
+}
+
+export function take(s, gift, R = RULES) {
+  if (!s.offer?.includes(gift)) throw new Error("Not on offer.");
+  if (R.gives[gift]) addVehicles(s, { [gift]: R.gives[gift] });
+  if (gift === "deep") {
+    s.layers = s.layers.map((v) => v + s.layer / 2); // the new room comes filled
+    s.layer *= 1.5;
+  }
+  s.gifts.push(gift);
+  s.offer = null;
+}
+
+/** After a supernova, keep the same star and loadout burning for a score. Nothing more is offered. */
+export function keepBurning(s) {
+  if (s.ending !== "supernova") throw new Error("Only after a supernova.");
+  s.ending = null;
+  s.endless = 0;
+  s.score = 0;
+}
+
+/** Adds gas to a layer. Returns how much didn't fit anywhere. */
+function feed(s, fuel, gas, R) {
+  if (flaring(s) && s.flare.fuel === fuel) gas *= 1 + bonus(s, "harvest");
+  const fill = (f) => {
+    const got = Math.min(s.layer - s.layers[f], gas);
+    s.layers[f] += got;
+    gas -= got;
+  };
+  fill(fuel);
+  if (gas > 0 && has(s, "overflow")) {
+    const used = [...Array(stageOf(s, R).fuels).keys()];
+    fill(used.reduce((a, b) => (s.layers[b] < s.layers[a] ? b : a)));
+  }
+  return gas;
+}
+
+/** Offers one vehicle and two upgrades. */
+function offer(s) {
+  const owned = { stream: s.streams.length, pull: s.pulls.length };
+  const open = Object.keys(GIFTS).filter((g) => {
+    const { once, needs, flares, later } = GIFTS[g];
+    return !(once && has(s, g)) && (!needs || owned[needs]) && !((flares || later) && s.stage < RULES.flare.from);
+  });
+  const pick = (list) => list.splice(Math.floor(random(s) * list.length), 1)[0];
+  const upgrades = open.filter((g) => GIFTS[g].once);
+  s.offer = [pick(open.filter((g) => !GIFTS[g].once)), pick(upgrades), pick(upgrades)].filter(Boolean);
+}
+
+/** One small step of time. Returns what happened, for drawing and sound. */
+export function step(s, R = RULES) {
+  const events = [];
+  if (s.ending || s.offer) return events;
+  const dt = R.tick;
+  s.time += dt;
+  s.stageTime += dt;
+  s.shock = Math.max(0, s.shock - dt);
+  const was = R.stages[Math.max(0, s.stage - 1)], size = sizeAt(s.view, R), grown = Math.min(1, s.stageTime / R.widen);
+  const smooth = (t, over) => { const v = Math.max(0, Math.min(1, t / over)); return v * v * (3 - 2 * v); };
+  s.view = was.view + (stageOf(s, R).view - was.view) * smooth(s.stageTime - R.bulge, R.widen - R.bulge);
+  s.star = was.star + (stageOf(s, R).star - was.star) * smooth(s.stageTime, R.bulge);
+  if (s.endless !== null) s.endless += dt;
+
+  // The star swells first, then the view pulls back. A growing star pushes nearby clouds outward, and its comets' loops grow with it.
+  if (grown < 1) {
+    for (const c of s.clouds) {
+      const push = Math.max(1, rim(s, R) / away(c));
+      c.x *= push;
+      c.y *= push;
+    }
+    for (const c of s.comets) if (c.loop) c.loop = loopTo(s, c.loop.x, c.loop.y, R);
+  }
+
+  // Planets keep the beat.
+  const before = Array.from({ length: s.planets }, (_, i) => inArc(s, i, R));
+  s.beat += dt * (1 + R.iron.speed * ironOf(s, R));
+  before.forEach((was, i) => { if (!was && inArc(s, i, R)) events.push({ type: "beat", planet: i }); });
+
+  // Now and then a rival star or a gust of wind. Always announced first.
+  if (s.stage >= (R.rival.on ? R.hazards.from : R.wind.from) && s.stageTime > 10 && !s.rival && !s.wind && (s.hazardIn -= dt) <= 0) {
+    s.hazardIn = (s.endless !== null ? R.hazards.endless : ironOf(s, R) > 0 ? R.hazards.iron : R.hazards.every[s.stage]) * (0.8 + 0.4 * random(s));
+    const windy = !R.rival.on || s.stage >= R.wind.from && (s.hazards === 1 || (s.hazards > 1 && random(s) < 0.5));
+    s.hazards += 1;
+    if (windy) s.wind = { wait: R.wind.warn, left: R.wind.lasts };
+    else s.rival = { wait: R.rival.warn, at: 0, upright: random(s) < 0.5, side: random(s) < 0.5 ? -1 : 1, way: random(s) < 0.5 ? -1 : 1, x: 0, y: 0, taking: [] };
+    events.push({ type: windy ? "wind" : "rival" });
+  }
+  if (s.rival) {
+    const v = s.rival;
+    if (v.wait > 0) v.wait -= dt;
+    else v.at += dt / R.rival.lasts;
+    const span = v.upright ? 1.8 : 1.25, on = v.way * span * (v.at * 2 - 1), off = v.side * R.rival.off * (1 + 0.12 * on);
+    [v.x, v.y] = v.upright ? [off * R.halfWidth * s.view, on * R.halfHeight * s.view] : [on * R.halfWidth * s.view, off * R.halfHeight * s.view];
+    v.taking = v.wait > 0 ? [] : s.clouds.filter((c) => Math.hypot(c.x - v.x, c.y - v.y) < rivalReach(s, R));
+    for (const c of v.taking) c.gas = Math.max(0, c.gas - R.rival.flow * dt);
+    if (v.at >= 1) s.rival = null;
+  }
+  if (s.wind) {
+    if (s.wind.wait > 0) {
+      if ((s.wind.wait -= dt) <= 0) events.push({ type: "gust" });
+    } else {
+      for (const c of s.clouds) {
+        const push = 1 + (R.wind.push * size * dt) / away(c);
+        if (Math.abs(c.x * push) < R.halfWidth * s.view - R.cloudSize * size && Math.abs(c.y * push) < R.halfHeight * s.view - R.cloudSize * size) {
+          c.x *= push;
+          c.y *= push;
+        }
+      }
+      if ((s.wind.left -= dt) <= 0) s.wind = null;
+    }
+  }
+
+  // Comets fly, scoop and deliver.
+  const scoop = haulOf(s, R);
+  for (const c of s.comets) {
+    if (!c.loop) continue;
+    c.lap += dt / lapTime(s, c.loop, R);
+    if (c.lap >= 1) {
+      c.lap -= 1;
+      const more = c.cargo.length > 1 ? 1 + bonus(s, "mixed") : 1;
+      for (const { fuel, gas } of c.cargo) feed(s, fuel, gas * more, R);
+      if (c.cargo.length) events.push({ type: "deliver", cargo: c.cargo, loop: c.loop, tune: c.tune });
+      c.cargo = [];
+      c.seen = [];
+      if (!crosses(c.loop, s.clouds, s.view, R).length) { // nothing left out there, so wait at the star
+        c.loop = null;
+        events.push({ type: "home" });
+        continue;
+      }
+    }
+    const [x, y] = along(c.loop, c.lap);
+    for (const cloud of s.clouds) {
+      if (c.seen.includes(cloud.id) || Math.hypot(x - cloud.x, y - cloud.y) >= R.cloudSize * size) continue;
+      c.seen.push(cloud.id);
+      const got = Math.min(scoop * (1 + R.planets.more * c.tune), cloud.gas);
+      cloud.gas -= got;
+      c.cargo.push({ fuel: cloud.fuel, gas: got });
+      events.push({ type: "scoop", fuel: cloud.fuel, loop: c.loop, tune: c.tune });
+    }
+  }
+
+  // Streams reach out, then pour until their cloud is gone.
+  const flow = streamFlow(s, R);
+  for (const v of s.streams) {
+    v.pouring = false;
+    const cloud = s.clouds.find((c) => c.id === v.cloud && c.gas > 0);
+    if (!cloud) {
+      v.cloud = null;
+      continue;
+    }
+    if (away(cloud) > reachOf(s, R) * 1.05) { // blown out of reach
+      v.cloud = null;
+      continue;
+    }
+    v.length = Math.min(away(cloud), v.length + R.stream.speed * size * dt);
+    if (v.length < away(cloud)) continue;
+    v.pouring = true;
+    const got = Math.min(cloud.gas, flow * dt);
+    cloud.gas -= got;
+    feed(s, cloud.fuel, got, R);
+  }
+  s.clouds = s.clouds.filter((c) => c.gas > 0.01);
+
+  // Pulled clouds fall straight in. What doesn't fit is lost.
+  for (const v of s.pulls) {
+    if (!v.cloud) {
+      v.rest = Math.max(0, v.rest - dt);
+      continue;
+    }
+    const d = away(v.cloud), next = Math.max(0, d - R.pull.speed * size * gasping(s) * dt);
+    v.cloud.x *= next / d;
+    v.cloud.y *= next / d;
+    if (next > s.star * 0.8) continue;
+    const lost = feed(s, v.cloud.fuel, v.cloud.gas, R);
+    if (has(s, "shock")) s.shock = R.shock;
+    events.push({ type: "land", fuel: v.cloud.fuel, lost });
+    v.cloud = null;
+    v.rest = R.pull.rest / (1 + bonus(s, "rest"));
+  }
+
+  // New clouds drift in, of whichever fuel is scarcest.
+  s.cloudWait -= dt;
+  if (s.cloudWait <= 0) {
+    s.cloudWait = stageOf(s, R).every;
+    const count = (fuel) => s.clouds.filter((c) => c.fuel === fuel).length;
+    const fuel = [...Array(stageOf(s, R).fuels).keys()].sort((a, b) => count(a) - count(b))[0];
+    if (count(fuel) < stageOf(s, R).clouds) addCloud(s, fuel, R);
+  }
+
+  // The last act begins.
+  if (!s.iron && ironOf(s, R) > 0) {
+    s.iron = true;
+    s.flareIn = Math.min(s.flareIn, 2);
+    events.push({ type: "iron" });
+  }
+
+  // A flare makes one layer burn much faster for a while. It's always announced first.
+  if (!s.flare && s.stage >= R.flare.from && (s.flareIn -= dt) <= 0) {
+    const iron = ironOf(s, R) > 0;
+    s.flareIn = (iron ? R.iron.flareEvery : has(s, "often") ? R.flare.oftenEvery : R.flare.every) * (0.8 + 0.4 * random(s));
+    s.flare = {
+      fuel: Math.floor(random(s) * stageOf(s, R).fuels), wait: iron ? R.iron.warn : R.flare.warn, left: iron ? R.iron.flares : R.flare.lasts,
+    };
+    events.push({ type: "flare" });
+  }
+  if (s.flare) {
+    if (s.flare.wait > 0) s.flare.wait -= dt;
+    else if ((s.flare.left -= dt) <= 0) s.flare = null;
+  }
+
+  // The star burns every layer in use.
+  for (let fuel = 0; fuel < stageOf(s, R).fuels; fuel++) {
+    const burned = Math.min(s.layers[fuel], burnOf(s, fuel, R) * dt);
+    s.layers[fuel] -= burned;
+    if (s.endless !== null) s.score += burned * R.endless.points;
+    s.empty[fuel] = Math.max(0, s.empty[fuel] + (s.layers[fuel] > 0 ? -dt : dt));
+    if (s.empty[fuel] >= R.grace) {
+      s.ending = "collapse";
+      s.lost = fuel;
+      return events;
+    }
+  }
+
+  // Halfway through a stage, choose an upgrade.
+  if (!s.halfway && s.stageTime >= (stageOf(s, R).seconds - (s.stage === R.stages.length - 1 ? R.iron.lasts : 0)) / 2) {
+    s.halfway = true;
+    const planet = R.planets.arrive.includes(s.stage);
+    if (planet) s.planets += 1;
+    offer(s);
+    events.push({ type: "halfway", planet });
+    return events;
+  }
+
+  // The next stage brings a vehicle, a wider sky, another choice, and often a new fuel.
+  if (s.endless === null && s.stageTime >= stageOf(s, R).seconds) {
+    if (s.stage === R.stages.length - 1) {
+      s.ending = "supernova";
+      return events;
+    }
+    s.stage += 1;
+    s.stageTime = 0;
+    s.halfway = false;
+    const count = (fuel) => s.clouds.filter((c) => c.fuel === fuel).length;
+    for (let fuel = 0; fuel < stageOf(s, R).fuels; fuel++) if (!count(fuel)) addCloud(s, fuel, R);
+    addVehicles(s, R.brings[s.stage]);
+    offer(s);
+    events.push({ type: "stage" });
+  }
+  return events;
+}

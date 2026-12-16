@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last Light: E, Umbra</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- One lamp on a dark floor. Everything else is solid, and throws a shadow away from it. ?scene=early|late|danger|aim|win|dark|card -->
+<style>
+:root{color-scheme:dark;--bg:#0f0d10;--ink:#f5ead8;--dim:#aca296}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg)}
+main{position:relative;max-width:430px;height:100svh;max-height:900px;margin:auto;overflow:hidden;color:var(--ink);font:400 17px/1.35 Optima,Candara,"Avenir Next",system-ui,sans-serif}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#stage{position:absolute;top:26px;left:20px;margin:0;font-size:14px;color:var(--dim)}
+#ui{position:absolute;inset:auto 20px 24px;text-align:center}
+#ui p{margin:0 0 8px}h1{font-size:27px;line-height:1.2;font-weight:400;margin:0 0 4px}
+.row{display:flex;gap:10px;margin-top:10px}.col{flex-direction:column}
+button{flex:1;font:inherit;color:var(--ink);background:#262126;border:0;border-radius:3px;min-height:50px;padding:5px 6px;cursor:pointer;box-shadow:0 5px 0 #060507}
+button small{display:block;font-size:13px;color:var(--dim)}button.on{background:#e9d6b4;color:#241a14;box-shadow:inset 0 2px 0 #fff6e2,0 5px 0 #060507}button.on small{color:#5d4d3c}
+i[data-f]{display:inline-block;width:24px;height:22px;vertical-align:-5px;margin-right:4px}
+</style>
+</head>
+<body>
+<main id="m"><canvas id="c" role="img" aria-label="Study of the Umbra direction"></canvas><p id="stage"></p><div id="ui"></div></main>
+<script type="module">
+// ---- Shared by studies D, E and F: scene, loops, controls ----
+const $=id=>document.getElementById(id),TAU=Math.PI*2,{sin,cos,hypot,exp,min,max,abs,sqrt,floor,round,ceil,atan2,PI}=Math;
+const scene=new URLSearchParams(location.search).get('scene')||'late',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const early=scene==='early',danger=scene==='danger',win=scene==='win',dark=scene==='dark',card=scene==='card',aim=scene==='aim';
+const N=early?1:3,K=early?1:.78,level=early?[.78]:danger?[.5,0,.35]:dark?[.3,0,.2]:[.8,.25,.55],health=min(...level),flare=early||dark||aim?-1:2,warn=aim?0:-1,REACH=152;
+const clouds=(early?[[-78,-178,0,.9],[58,170,0,.6],[122,-66,0,.75]]:[[84,-196,0,.85],[140,-84,1,.6],[-138,-52,2,.9],[-66,-190,2,.45],[22,122,1,.7],[-118,148,0,.7]]).map(([x,y,f,left])=>({x,y,f,left,d:hypot(x,y)}));
+const loops=(early?[[-78,-178,0,6,.3],[58,170,0,5.4,.72]]:[[140,-84,1,5,.66],[-66,-190,2,6,.74],[-118,148,0,5.6,.3],aim?[-138,-52,2,6,0]:[112,176,-1,6.2,.62]]).map(([X,Y,f,secs,off])=>{
+  const d=hypot(X,Y),ux=X/d,uy=Y/d,n=early?22:17,a=(d+n)/2,c=(d-n)/2,b=sqrt(d*n)*1.1,M=360,P=[];let len=0;
+  for(let i=0;i<=M;i++){const e=i/M*TAU,p=c-a*cos(e),q=b*sin(e),x=p*ux-q*uy,y=p*uy+q*ux;if(i)len+=hypot(x-P[i-1].x,y-P[i-1].y);P.push({x,y,s:len})}
+  P.forEach((p,i)=>{const A=P[(i+M-1)%M],B=P[(i+1)%M];p.a=atan2(B.y-A.y,B.x-A.x)});
+  return{f,P,X,Y,tag:P[104],at(t){const m=((t/secs+off)%1)*TAU;let e=m;for(let i=0;i<5;i++)e-=(e-.55*sin(e)-m)/(1-.55*cos(e));
+    const v=e/TAU*M,i=min(M-1,floor(v)),k=v-i,A=P[i],B=P[i+1];return{x:A.x+(B.x-A.x)*k,y:A.y+(B.y-A.y)*k,a:A.a,f:e>PI?f:-1}}}});
+const drag=aim?loops.pop():null,fall=t=>{const p=(t/3.4+.45)%1,d=178-98*p*p,a=.17;return{x:d*cos(a),y:d*sin(a),a,d}};
+const tools=[['Comet',early?'2 flying':aim?'1 of 4 free':'4 flying'],['Stream',early?'later':'1 pouring'],['Pull',early?'later':'falling']];
+const row=(a,on)=>`<div class="row">${a.map((b,i)=>`<button class="${i===on?'on':''}">${b.map?b[0]+`<small>${b[1]}</small>`:b}</button>`).join('')}</div>`;
+$('stage').textContent=early?'Hydrogen stage':win?'':'Oxygen stage';
+$('ui').innerHTML=win?'<h1>You made a supernova</h1><p>It burned for 5:31. Its light goes on without it.</p>'+row(['Same start','New run'],1)
+  :dark?'<h1>The star went dark</h1><p>It went without helium for too long.</p>'+row(['Same start','New run'],1)
+  :card?'<h1>Oxygen stage</h1><p>The star burns faster. Choose one:</p>'+row([['Tailwind','Comets fly 25% faster'],['Bigger comets','Each trip carries 40% more'],['Longer streams','Streams reach 25% farther']],-1).replace('row','row col')
+  :`<p>${early?'<i data-f="0"></i>The star only needs hydrogen, for now.':danger?'<i data-f="1"></i>Out of helium. Feed it now.':aim?'Catches <i data-f="2"></i>carbon every 6 seconds.':'<i data-f="2"></i>Carbon is flaring for 9 more seconds.'}</p>`+row(tools,0)+row(['Pause','1×','2×'],1);
+const c=$('c'),g=c.getContext('2d');let W,H,S,CX,CY,D,glyphs;
+function size(){D=min(2.5,max(2,devicePixelRatio||1));W=c.clientWidth;H=c.clientHeight;c.width=W*D;c.height=H*D;S=W/390;CX=W/2;CY=H*.375;
+  const o=$('m').getBoundingClientRect();glyphs=[...document.querySelectorAll('i[data-f]')].map(e=>{const r=e.getBoundingClientRect();return{x:r.left-o.left+r.width/2,y:r.top-o.top+r.height/2,f:+e.dataset.f}})}
+const ease=v=>1-(1-min(1,max(0,v)))**3,clamp=v=>min(1,max(0,v)),mixed={};
+function mix(a,b,k){k=round(clamp(k)*24);const id=a+b+k;return mixed[id]??=(()=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return'#'+A.map((v,i)=>round(v+(B[i]-v)*k/24).toString(16).padStart(2,'0')).join('')})()}
+const shape=(pts,col)=>{g.beginPath();for(const[x,y]of pts)g.lineTo(x,y);g.closePath();if(col){g.fillStyle=col;g.fill()}};
+const disc=(x,y,r,col)=>{g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=col;g.fill()};
+const trace=(l,col,w,o,dash=[])=>{g.strokeStyle=col;g.lineWidth=w;g.globalAlpha=o;g.setLineDash(dash);g.beginPath();for(const p of l.P)g.lineTo(p.x,p.y);g.stroke();g.setLineDash([]);g.globalAlpha=1};
+
+// ---- Umbra ----
+const BG='#0f0d10',CREAM='#fff0d2',STONE=['#e07b5f','#e8c26a','#6cb7a4'],DEEP=['#7c3a30','#86662a','#2c6259'];
+const RING=early?[[38,11,9.4]]:[[28,10,7.6],[48,11,6.6],[68,20,6.6]],STAR=early?50:77; // radius, how many stand when full, size
+let shade,lamp=1;
+const regular=(x,y,r,n,turn=0,wob=0)=>Array.from({length:n},(_,i)=>{const a=turn+i/n*TAU,q=r*(1+wob*sin(i*2.6+1));return[x+q*cos(a),y+q*sin(a)]});
+const slab=(x,y,a,l,w)=>[[-l,-w],[l,-w],[l,w],[-l,w]].map(([p,q])=>[x+p*cos(a)-q*sin(a),y+p*sin(a)+q*cos(a)]);
+// Hydrogen is one boulder, helium two slabs, carbon six pillars. The floor shows one shadow, two, or a comb of them.
+function stones(f,x,y,r,a){return f===0?[regular(x,y,r*.94,7,a,.09)]:f===1?[-1,1].map(s=>slab(x-sin(a)*s*r*.5,y+cos(a)*s*r*.5,a,r*.9,r*.3)):[0,1,2,3,4,5].map(i=>regular(x+cos(a+i*PI/3)*r*.7,y+sin(a+i*PI/3)*r*.7,r*.3,6,a))}
+function shadow(pts,long){const far=pts.map(([x,y])=>{const d=hypot(x,y)||1,k=1+long/d;return[x*k,y*k]});g.fillStyle=shade;
+  pts.forEach((p,i)=>{const j=(i+1)%pts.length;g.beginPath();g.moveTo(...p);g.lineTo(...pts[j]);g.lineTo(...far[j]);g.lineTo(...far[i]);g.fill()})}
+function solid(pts,top,edge,w=1.8){shape(pts,top);g.strokeStyle=edge;g.lineWidth=w;g.lineCap='round';g.beginPath();let mx=0,my=0;for(const[x,y]of pts){mx+=x/pts.length;my+=y/pts.length}
+  pts.forEach(([x,y],i)=>{const[u,v]=pts[(i+1)%pts.length],nx=(x+u)/2-mx,ny=(y+v)/2-my;if(nx*mx+ny*my<-.15*hypot(nx,ny)*hypot(mx,my)){g.moveTo(x,y);g.lineTo(u,v)}});g.stroke()} // only faces toward the lamp catch it
+function pile(f,x,y,r,a,long,o=1){const s=stones(f,x,y,r,a);if(long>0)for(const p of s)shadow(p,long);for(const p of s)solid(p,mix(BG,mix(DEEP[f],STONE[f],.55+.3*lamp),o),mix(BG,mix(STONE[f],CREAM,.75),o),r>10?2.2:1.3)}
+const mark=(f,x,y,r)=>{for(const p of stones(f,x,y,r,-PI/2))shape(p,STONE[f])};
+
+function star(t,w,out){
+  // Its own plate, so no loop or shadow ever crosses the gauge. The grooves show where a full ring would stand.
+  const base=k=>mix('#24222b',k,danger?.12:dark?.1+.5*out:.35+.65*sqrt(health));disc(0,0,STAR+7,'#17131a');const P=g.createRadialGradient(0,0,0,0,0,STAR+4);P.addColorStop(0,base('#dba873'));P.addColorStop(.45,base('#8d664f'));P.addColorStop(1,base('#58403d'));disc(0,0,STAR+4,P);
+  for(let f=0;f<N;f++){g.strokeStyle='#17131a';g.globalAlpha=.32;g.lineWidth=f===1?13:f?9:11;g.beginPath();g.arc(0,0,RING[f][0],0,TAU);g.stroke();g.globalAlpha=1}
+  for(let f=0;f<N;f++){const[r,n,z]=RING[f],L=level[f]*out*n,hot=flare===f,shy=warn===f,bare=L<.02;
+    for(let i=0;i<n;i++){const a=-PI/2+(i+.5)/n*TAU,s=clamp(L-i),last=hot&&i>L-5,j=shy||last?.9*sin(w*33+i*2.4):0,x=(r+j)*cos(a),y=(r+j)*sin(a);
+      const pts=k=>f===1?[-1,1].map(q=>slab(x-sin(a)*q*4.6*k,y+cos(a)*q*4.6*k,a,z*k,3*k)):[regular(x,y,z*k,f?6:7,a,f?0:.07)];
+      if(s<1&&!bare)disc(r*cos(a),r*sin(a),1.5,mix(BG,STONE[f],.45)); // where one stood
+      if(s>.05)for(const p of pts(.55+.45*s)){shadow(p,f===2?9:5);solid(p,mix(DEEP[f],STONE[f],.5+.5*lamp),mix(STONE[f],CREAM,.8),1.4)}}
+    if(bare&&!dark){g.strokeStyle=STONE[f];g.globalAlpha=.35+.5*abs(sin(w*3));g.lineWidth=1.4;g.beginPath();g.arc(0,0,r,0,TAU);g.stroke();g.globalAlpha=1}
+    if(shy)for(const q of[-1,1]){g.strokeStyle=CREAM;g.globalAlpha=.3+.7*abs(sin(w*4));g.lineWidth=1.8;g.beginPath();g.arc(0,0,r+q*9.6,0,TAU);g.stroke();g.globalAlpha=1}
+    if(hot)for(let i=0;i<11;i++){const p=(w*.4+i*.618)%1,a=-PI/2+((i*.618)%1)*level[f]*TAU,d=r+4+46*p,pp=regular(d*cos(a),d*sin(a),z*(1-p*.75),6,a+p*4);g.globalAlpha=1-p*p;shadow(pp,9);solid(pp,DEEP[f],STONE[f],1.2);g.globalAlpha=1}}
+  const h=danger?17:dark?2.5+8*out:(early?15:8)+7*sqrt(health);disc(0,0,h,dark&&out<.1?'#ff9c5e':CREAM);
+  if(danger){g.fillStyle='#241a14';g.font='600 27px Optima,Candara,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(3-floor(t%3),0,1.5)}}
+
+const tri=(q,col,edge,k)=>{const c1=cos(q.a),s1=sin(q.a),P=[[12,0],[3,-6.5],[-8,-5],[-8,5],[3,6.5]].map(([x,y])=>[q.x+(x*c1-y*s1)*k,q.y+(x*s1+y*c1)*k]);shadow(P,26);solid(P,col,edge,1.6)};
+function comet(q,k){if(q.f>=0){const x=q.x-cos(q.a)*16*k,y=q.y-sin(q.a)*16*k;pile(q.f,x,y,9.5*k,q.a,0)}tri(q,'#cdbfa6',CREAM,k)}
+
+function floorLight(hum,R=330){const G=g.createRadialGradient(0,0,0,0,0,R);const o=danger?.1:.2+.8*sqrt(hum);
+  [[0,'#e2b47c'],[.2,'#a87d5c'],[.42,'#765850'],[.68,'#483942'],[1,BG]].forEach(([s,h])=>G.addColorStop(s,mix('#2a2832',h,s===1?1:o)));g.fillStyle=G;g.fillRect(-260,-420,520,1000)}
+function board(t,w,out){const hum=sqrt(health)*out*(danger?1:1+.015*sin(w*2));lamp=clamp(.25+hum);
+  floorLight(hum);shade=g.createRadialGradient(0,0,0,0,0,290);shade.addColorStop(0,'#3b2a32');shade.addColorStop(.3,danger?'#17151c':'#30242d');shade.addColorStop(.65,danger?'#16141b':'#281f29');shade.addColorStop(1,'rgb(15 13 16/0)');if(danger)shade.addColorStop(.1,'#17151c');
+  if(aim){g.strokeStyle=CREAM;g.globalAlpha=.55;g.lineWidth=1.2;g.setLineDash([5,7]);g.beginPath();g.arc(0,0,REACH,0,TAU);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+  for(const l of loops)l.f<0?trace(l,'#b9aea4',1.5,.65*out+.1,[4,7]):trace(l,mix(STONE[l.f],'#b9aea4',.2),1.5,.6*out+.1);
+  if(drag){trace(drag,STONE[2],8,.22);trace(drag,CREAM,2.2,1)}
+  for(const o of clouds)pile(o.f,o.x,o.y,23*K*(.82+.18*o.left),atan2(o.y,o.x),dark?70*(1-out)+30:(8+44*o.left)*(o.f===2?.62:1),dark?.25+.75*out:1); // the fuller the cloud, the longer its shadow
+  if(drag){g.strokeStyle=CREAM;g.lineWidth=2;g.beginPath();g.arc(drag.X,drag.Y,28+2*sin(w*5),0,TAU);g.stroke()}
+  if(!dark)for(const l of loops){if(l.f<0){disc(l.X,l.Y,9,'#1a171b');g.strokeStyle='#b9aea4';g.lineWidth=1.6;g.beginPath();g.arc(l.X,l.Y,8,0,TAU);g.stroke()}else{disc(l.tag.x,l.tag.y,8.5,'#171317');mark(l.f,l.tag.x,l.tag.y,6)}}
+  if(!early&&!dark){
+    const o=clouds[4],a=atan2(o.y,o.x),r0=STAR+2,r1=o.d-20;for(let i=0;i<4;i++){const u=1-((w*.8+i/4)%1),r=r0+(r1-r0)*u;for(const s of[-1,1]){const p=slab(r*cos(a)-sin(a)*s*5,r*sin(a)+cos(a)*s*5,a,3.6,2.8);solid(p,STONE[1],CREAM,1)}} // stream: a double file of small slabs
+    const m=fall(t);for(let j=1;j<4;j++){g.globalAlpha=.4-j*.1;const r=m.d+j*15;shape(regular(r*cos(m.a),r*sin(m.a),16-j*2,7,m.a+w,.09),DEEP[0]);g.globalAlpha=1}pile(0,m.x,m.y,18,m.a+w*1.5,60)}
+  if(!dark)for(const l of loops){const q=l.at(t);if(l.f<0){g.globalAlpha=.6;comet(q,.85);g.globalAlpha=1}else comet(q,early?1.25:1)}
+  star(t,w,out)}
+
+// The lamp goes up like daylight. Ring after ring of stones is caught standing, then falls outward.
+function nova(age,w){const e=ease(age/3.4),R=90+620*e;const G=g.createRadialGradient(0,0,0,0,0,R);
+  [[0,'#ffffff'],[.12,'#fff4d8'],[.3,'#ffd898'],[.5,'#f2a066'],[.72,'#a9584f'],[1,'#2a1c25']].forEach(([s,h])=>G.addColorStop(s,h));g.fillStyle=G;g.fillRect(-260,-420,520,1000);
+  const put=[];for(let i=0;i<15;i++){const r=62+i*25+i*i*.5,f=i%3,n=round(TAU*r/(f===0?30:f===1?34:19)),up=ease((R-r*1.15)/160);if(up<.02)continue;const down=ease((age-1.6-i*.16)/1.1)*(.82+.18*sin(w*1.3-i*.5));
+    for(let k=0;k<n;k++){const a=(k+(i%2)/2)/n*TAU,x=r*cos(a),y=r*sin(a);if(abs(x)>225||y>350||y<-350)continue;put.push([f,x,y,a,up,down,r])}}
+  g.fillStyle='rgb(46 18 34/.62)';g.beginPath();for(const[f,x,y,a,up,down,r]of put){const z=(f===0?9:f===1?10:5)*up,l=26+34*(1-down)+r*.06,ux=cos(a),uy=sin(a);g.moveTo(x-uy*z,y+ux*z);g.lineTo(x+uy*z,y-ux*z);g.lineTo(x+ux*l+uy*z*1.15,y+uy*l-ux*z*1.15);g.lineTo(x+ux*l-uy*z*1.15,y+uy*l+ux*z*1.15);g.closePath()}g.fill();
+  for(const[f,x,y,a,up,down]of put){const z=8.5*up,l=z*(.8+.75*down);for(const p of f===0?[slab(x+cos(a)*l*.4,y+sin(a)*l*.4,a,l,z)]:f===1?[-1,1].map(q=>slab(x-sin(a)*q*6*up+cos(a)*l*.4,y+cos(a)*q*6*up+sin(a)*l*.4,a,l,3.6*up)):[slab(x+cos(a)*l*.4,y+sin(a)*l*.4,a,l,4.6*up)]){
+      shape(p,STONE[f]);g.strokeStyle='#fffaf0';g.lineWidth=2.2;g.beginPath();g.moveTo(...p[0]);g.lineTo(...p[3]);g.stroke()}}
+  disc(0,0,30+10*e+1.5*sin(w*2),'#ffffff');
+  const V=g.createLinearGradient(0,225,0,335);V.addColorStop(0,BG+'00');V.addColorStop(1,BG);g.fillStyle=V;g.fillRect(-260,225,520,500)}
+
+let t0;
+function frame(ms){t0??=ms;const age=(ms-t0)/1000,t=age+5,w=calm?3.1:t,fade=calm?9:age;
+  g.setTransform(D,0,0,D,0,0);g.globalAlpha=1;g.fillStyle=BG;g.fillRect(0,0,W,H);
+  g.save();g.translate(CX,CY);g.scale(S,S);win?nova(fade,w):board(t,w,dark?1-ease(fade/3):1);g.restore();
+  for(const r of glyphs)mark(r.f,r.x,r.y,9.5);
+  const on=early?.2:win?5:3.4,u=(W-40)/32;if(!win)for(let i=0;i<5;i++)for(let j=0;j<6;j++){const lit=i+j/6<on;g.fillStyle=lit?'#e9d6b4':'#2d272c';g.fillRect(20+(i*6.5+j)*u,13,u-2.5,5)}
+  requestAnimationFrame(frame)}
+size();addEventListener('resize',size);requestAnimationFrame(frame);
+</script>
+</body>
+</html>
