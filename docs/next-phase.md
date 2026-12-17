@@ -10,7 +10,7 @@ He played about six stars and sent notes. Everything here is built. Where it dif
 | Overflow | Was: everything that doesn't fit goes to the lowest fuel. Now: half of it turns into the next fuel, hydrogen to helium and helium to carbon. Carbon has nowhere to go |
 | Too many rerolls | Two for the whole run. Clean stages no longer earn any. Before, 2 to 6 |
 | Something for resting comets | **Night watch:** each one gathers .05 gas a second for the lowest fuel, up to 8 comets |
-| Do comets carry more than one fuel? | Yes, one load from every cloud on the loop. Each load is now a bead behind the comet, bigger when it's a bigger load |
+| Do comets carry more than one fuel? | Yes, one load from every cloud on the loop. The comet stands for the first unit of fuel, and each unit above that is a dot trailing behind it |
 | Frozen gale too close to Cold reach | Its wind now blows in circles (`swirl`) and carries the fuel around the star. Loops stay out as nets, and a tap aims ahead of the cloud |
 | A background for each star | See Skies in `art-direction.md` |
 | Story | Says what burning is, why ash is left, why it burns too, and what iron means. Iron has its own beat, which returning players see once |

@@ -380,12 +380,14 @@ function drawCloud(c,on){const r=22*kc,x=c.x*u,y=c.y*u,left=c.gas/c.full;if(!bor
   if(on)arc(x,y,r*1.55,0,TAU,2.5,'#ffffff')}
 function drawComet(c,fast,o=1,z0=1){const full=c.cargo.length,hit=full?c.cargo.at(-1).fuel:fuelOf(c.loop,onLoop(c.loop)),col=hit==null?'#dbe2f2':HUE[hit],q=(.45*U/1.083+k*.6)*z0,n=z0<1?10:22,gap=.27/22;let P=[];
   for(let j=0;j<=n;j++){const at=c.lap-j*gap;if(at<0)break;let[x,y]=along(c.loop,at);x*=u;y*=u;if(c.lane){const[e,d]=along(c.loop,at+.004),m=hypot(e*u-x,d*u-y)||1,w=c.lane*13*q/z0*min(1,(s.time-c.since)/1.2)*min(1,(1-c.lap)*6);[x,y]=[x-(d*u-y)/m*w,y+(e*u-x)/m*w]}P.push([x,y])}
-  const side=(j,z)=>{const a=P[j],b=P[j+1]||a,e=P[j-1]||a,dx=e[0]-b[0],dy=e[1]-b[1],d=hypot(dx,dy)||1,w=((full?3:2)*(1-j/n)**1.6+.6)*q*z;return[a[0]-dy/d*w,a[1]+dx/d*w]};
+  const side=(j,z)=>{const a=P[j],b=P[j+1]||a,e=P[j-1]||a,dx=e[0]-b[0],dy=e[1]-b[1],d=hypot(dx,dy)||1,w=((full?4.4:2)*(1-j/n)**1.6+.6)*q*z;return[a[0]-dy/d*w,a[1]+dx/d*w]};
   for(let j=0;j<P.length-1;j++){g.globalAlpha=.9*(1-j/n)**1.2*o;g.fillStyle=col;g.beginPath();for(const p of[side(j,1),side(j+1,1),side(j+1,-1),side(j,-1)])g.lineTo(p[0],p[1]);g.fill()}g.globalAlpha=1;
-  const[x,y]=P[0];rings(x,y,9*q,c.tune,o);if(fast&&!c.tune)arc(x,y,10*q,0,TAU,1.2,'#ffffff',.7);disc(x,y,4.8*q,TAG);disc(x,y,3.6*q,'#f1f4ff',o);
-  // What it carries follows it, one bead for each cloud it visited. A bigger bead is a bigger load.
-  let j=0,run=0,want=4*q;for(const b of c.cargo.slice(0,6)){const z=clamp(3.6*sqrt(b.gas),2.4,6.2)*q*(z0<1?1.25:1);want+=z+1.2*q;while(j<P.length-1&&run+hypot(P[j+1][0]-P[j][0],P[j+1][1]-P[j][1])<want){run+=hypot(P[j+1][0]-P[j][0],P[j+1][1]-P[j][1]);j++}
-    const A=P[j],B=P[j+1]??A,f=B===A?0:(want-run)/(hypot(B[0]-A[0],B[1]-A[1])||1),bx=lerp(A[0],B[0],f),by=lerp(A[1],B[1],f);disc(bx,by,z+1.3*q,TAG,o);disc(bx,by,z,HUE[b.fuel],o);want+=z+1.2*q}}
+  const[x,y]=P[0];rings(x,y,9*q,c.tune,o);if(fast&&!c.tune)arc(x,y,10*q,0,TAU,1.2,'#ffffff',.7);disc(x,y,(full?6.6:4.6)*q,TAG);disc(x,y,(full?5.4:3.5)*q,full?col:'#f1f4ff',o);if(full)disc(x,y,2.2*q,TAG);
+  // The comet itself is the first unit of fuel. Each one more is a dot behind it, in that fuel's color, newest first.
+  const load=c.cargo.reduce((v,b)=>v+b.gas,0),units=min(8,round(load));let j=0,run=0,want=6.5*q;
+  for(let i=1;i<units;i++){let at=i+.5,m=c.cargo.length-1;while(m>0&&at>c.cargo[m].gas)at-=c.cargo[m--].gas;want+=(i>1?6.4:4.6)*q;
+    while(j<P.length-2&&run+hypot(P[j+1][0]-P[j][0],P[j+1][1]-P[j][1])<want){run+=hypot(P[j+1][0]-P[j][0],P[j+1][1]-P[j][1]);j++}
+    const A=P[j],B=P[j+1]??A,f=clamp((want-run)/(hypot(B[0]-A[0],B[1]-A[1])||1)),bx=lerp(A[0],B[0],f),by=lerp(A[1],B[1],f);disc(bx,by,3.7*q,TAG,o);disc(bx,by,2.5*q,HUE[c.cargo[m].fuel],o)}}
 function arch(a,r,z,col,o=1){g.save();g.rotate(a);g.translate(r,0);g.scale(z,z);for(const[q,w,e]of[[1,4,1],[.58,2.4,.85],[1.42,1.3,.6]]){g.globalAlpha=e*o;g.lineWidth=w;g.strokeStyle=col;g.lineCap='round';g.beginPath();g.moveTo(0,-11*q);g.bezierCurveTo(30*q,-19*q,34*q,13*q,0,10*q);g.stroke()}g.restore();g.globalAlpha=1}
 
 let flick=0,churn=0,churned=0; // churn: the surface's own clock. It runs faster as the core turns to iron
