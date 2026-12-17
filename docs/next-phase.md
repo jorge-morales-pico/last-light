@@ -51,20 +51,22 @@ On First light, picking upgrades at random wins 28%, 43% and 48%, and sending co
 
 A new player sees one dark star, a line of story and "Light it". The rest of the galaxy stays out of sight until the first run ends. The first run is a real one, on a sky picked for teaching (seed 18). Nothing about the rules changes.
 
-| When | The lesson | The clock |
+| When | The lesson | Time |
 |---|---|---|
 | At the start | Tap a cloud to send a comet | Waits |
-| 2.5 seconds in | Drag one loop past two clouds | Waits |
-| First delivery | The ring is the fuel it has left | Runs |
-| First upgrade | It lasts the whole run, and more will come | Waits, as on any card |
-| A cloud runs dry | Drag a loop to fresh fuel | Runs |
+| First delivery | The ring is the star's fuel | Runs. The first comet flies at double time, so this comes in about 4 seconds |
+| 3.5 seconds later | One loop can pass two clouds | Waits |
+| First upgrade | It lasts the whole run. Burn through five stages to light the star | Waits, as on any card |
+| A cloud runs dry | Drag a loop to fresh fuel | Waits |
 | Helium | Send a comet to the new fuel | Waits |
 | Helium, 12 seconds in | Use the stream | Waits |
 | Carbon | Use the pull | Waits |
 | First ending | Win or lose, points open the next thing | |
 | First new star | Tap any star on the map to choose it | |
 
-Each lesson ends when the player does it, so no one can get stuck. "Skip lessons" is there whenever the clock waits. A lesson someone hasn't reached comes up in a later run. Anyone who played before this existed never sees them.
+A lesson ends when the player does it. The loop lesson also lets a player through after three tries, if the loop passes one cloud. "Skip lessons" is there whenever time waits. Other hints stay quiet until a stage's lessons are done, and the first upgrade card leaves out fusions. A lesson someone hasn't reached comes up in a later run. Anyone who played before this existed never sees them, unless they press "Play the lessons again".
+
+For everyone, not only new players: letting go of a loop that passes no cloud no longer sends the comet. It stays where it was.
 
 # The plan
 

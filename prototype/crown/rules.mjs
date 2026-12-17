@@ -118,7 +118,7 @@ export const GIFTS = {
   harvest: { name: "Flare harvest", text: "Flaring fuels gain extra from every delivery", once: true, flares: true, pairs: ["overflow"] },
   overflow: { name: "Overflow", text: "Fuel that doesn't fit goes to your lowest", once: true, later: true, pairs: ["cluster", "harvest"] },
   catalyst: { name: "Catalyst", text: "Your lowest fuel gains extra from everything", once: true, later: true, pairs: ["overflow"] },
-  gasp: { name: "Last gasp", text: "Everything doubles in speed while a fuel is empty", once: true, pairs: [] },
+  gasp: { name: "Last gasp", text: "Comets, streams and pulls double in speed while a fuel is empty", once: true, pairs: [] },
 };
 
 // Own both halves and they fuse.
