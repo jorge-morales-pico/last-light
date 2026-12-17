@@ -19,7 +19,7 @@ Nothing is tuned until this is done.
 Fix what the play-through turns up, before adding anything.
 
 - **Difficulty.** `RULES.difficulty` is the one dial. The wider siphon made random picks win more often.
-- **The stars.** Twin stars is the hardest in simulation for players who act every 5 seconds (30% wins). Any star that feels like "First light, but harder" needs a stronger twist or a cut.
+- **The stars.** In simulation, for players who act every 5 seconds, Twin stars is the hardest star with one twist (30% wins), and the stars near the center with two twists go as low as 23%. Any star that feels like "First light, but harder" needs a stronger twist or a cut.
 - **Upgrades.** Cut or rework the ones never picked.
 - **Small leftovers.** The pause and speed buttons, Reroll, and the star turning gold are never explained. The siphon is slow to show after a tap. On the smallest phones, "Paused" can cover a cloud.
 
