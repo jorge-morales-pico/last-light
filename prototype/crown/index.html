@@ -198,7 +198,7 @@ main.wide{max-width:none;--side:max(20px,env(safe-area-inset-left),env(safe-area
 // Not the contract; that is still docs/game-design.md and reference/rules.mjs.
 // A comet flies a loop and scoops a little from every cloud it passes, and comes home
 // once its loop has nothing left. A stream pours one
-// nearby cloud straight in. A pull drops a whole cloud in at once, then rests.
+// nearby cloud straight in (players see "Siphon"). A pull ("Freefall") drops a whole cloud in at once, then rests.
 // Let a layer of the star stay empty and it collapses.
 // Some upgrades are halves of a pair. Own both and they fuse into something new.
 // Positions are measured from the star, in board units. The state is changed in place.
@@ -295,30 +295,30 @@ function useTwists(twists = []) {
 // pairs: upgrades that make each other stronger.
 const GIFTS = {
   comet: { name: "Another comet", text: "One more to send around the clouds" },
-  stream: { name: "Another stream", text: "One more to pour in nearby clouds", needs: "stream" },
-  pull: { name: "Another pull", text: "One more to drop in whole clouds", needs: "pull" },
+  stream: { name: "Another siphon", text: "One more to pour in nearby clouds", needs: "stream" },
+  pull: { name: "Another freefall", text: "One more to drop in whole clouds", needs: "pull" },
 
   convoy: { name: "Convoy", text: "Comets sharing a loop each carry more", once: true, pairs: ["mixed"] },
   split: { name: "Split", text: "Comets break in two after crossing 2 clouds", once: true, pairs: ["mixed"] },
   mixed: { name: "Mixed cargo", text: "Extra fuel from laps through 2 or more clouds", once: true, pairs: ["convoy", "split"] },
   boom: { name: "Boomerang", text: "Comets with nothing left find one more loop themselves", once: true, pairs: [] },
   sail: { name: "Solar sail", text: "Wind comes often, speeds up comets and leaves fuel alone", once: true, later: true, pairs: [] },
-  siphon: { name: "Siphon", text: "Streams also pour a second cloud, which counts double", once: true, needs: "stream", pairs: ["after"] },
-  whirl: { name: "Whirlpool", text: "Streams reach farther and drag clouds closer", once: true, needs: "stream", pairs: ["after"] },
-  cluster: { name: "Cluster", text: "Each pull drops in a second cloud too", once: true, needs: "pull", pairs: ["overflow"] },
-  after: { name: "Aftershock", text: "Comets and streams rush after a pull lands", once: true, needs: "pull", pairs: ["siphon", "whirl"] },
+  siphon: { name: "Twin siphon", text: "Siphons also pour a second cloud, which counts double", once: true, needs: "stream", pairs: ["after"] },
+  whirl: { name: "Whirlpool", text: "Siphons reach farther and drag clouds closer", once: true, needs: "stream", pairs: ["after"] },
+  cluster: { name: "Cluster", text: "Each freefall drops in a second cloud too", once: true, needs: "pull", pairs: ["overflow"] },
+  after: { name: "Aftershock", text: "Comets and siphons rush after a freefall lands", once: true, needs: "pull", pairs: ["siphon", "whirl"] },
   often: { name: "Stormy star", text: "Far more flares. Risky on its own", once: true, flares: true, pairs: [] },
   harvest: { name: "Flare harvest", text: "Flaring fuels gain extra from every delivery", once: true, flares: true, pairs: ["overflow"] },
   overflow: { name: "Overflow", text: "Fuel that doesn't fit goes to your lowest", once: true, later: true, pairs: ["cluster", "harvest"] },
   catalyst: { name: "Catalyst", text: "Your lowest fuel gains extra from everything", once: true, later: true, pairs: ["overflow"] },
-  gasp: { name: "Last gasp", text: "Comets, streams and pulls double in speed while a fuel is empty", once: true, pairs: [] },
+  gasp: { name: "Last gasp", text: "Comets, siphons and freefalls double in speed while a fuel is empty", once: true, pairs: [] },
 };
 
 // Own both halves and they fuse.
 const FUSIONS = {
   meteor: { name: "Meteor shower", text: "Faster comets split at every cloud and use less fuel", of: ["convoy", "split"] },
   disk: { name: "Accretion disk", text: "Pour one cloud and its neighbors follow it into a ring that feeds the star", of: ["siphon", "whirl"] },
-  chain: { name: "Chain reaction", text: "Pulls bring an extra cloud and rest for 12 seconds", of: ["cluster", "after"] },
+  chain: { name: "Chain reaction", text: "Freefalls bring an extra cloud and rest for 12 seconds", of: ["cluster", "after"] },
   flare: { name: "Flare star", text: "Flares fill their fuel instead of burning it", of: ["often", "harvest"] },
   slip: { name: "Slipstream", text: "Wind sends waiting comets out by itself", of: ["sail", "boom"] },
 };
@@ -1348,7 +1348,7 @@ const sharp=(w,h)=>min(2,max(1.5,devicePixelRatio||1),sqrt(6e6/(w*h)));
 function sizeBoard(){facing();const w=board.clientWidth,h=board.clientHeight;if(!w||!h)return false;if(w===W&&h===H&&D===sharp(w,h))return true;
   W=w;H=h;D=sharp(w,h);board.width=W*D;board.height=H*D;if(wide){const side=$('hud').offsetLeft+92;baseU=min((H-18)/336,(W-2*side)/480);baseY=H/2}else{const top=88,low=H-112;baseU=min(W/360,(low-top)/480);baseY=(top+low)/2}CX=W/2;makeSky();return true}
 
-const KINDS=['comet','stream','pull'],NAME={comet:'Comet',stream:'Stream',pull:'Pull'};
+const KINDS=['comet','stream','pull'],NAME={comet:'Comet',stream:'Siphon',pull:'Freefall'};
 const ready=q=>q==='comet'?s.comets.filter(c=>!c.loop).length:q==='stream'?s.streams.filter(v=>!v.cloud).length:s.pulls.filter(p=>!p.cloud&&p.rest<=0).length;
 const total=q=>q==='comet'?s.comets.length:q==='stream'?s.streams.length:s.pulls.length;
 const shapes=new WeakMap(),curve=l=>{if(!shapes.has(l))shapes.set(l,outline(l,96));return shapes.get(l)},onLoop=l=>crosses(l,s.clouds,s.view);
@@ -1529,7 +1529,7 @@ function advise(){
   if(fusing)return T-fusing.at>1.2?`<span class="big">${FUSIONS[fusing.id].name}</span><small>${FUSIONS[fusing.id].text}</small>`:'';
   if(drag?.loop){const c=onLoop(drag.loop);if(nearMate(drag.loop.x,drag.loop.y))return'Feed the second star';return drag.home?'Let go to bring it home':c.length?[...new Set(c.map(x=>x.fuel))].map(f=>tag(f,1)).join(' ')+(inTune(s)?'<small>In tune, so it will carry more</small>':''):'Nothing on this loop'}
   if(drag?.tool&&drag.tool!=='comet'&&drag.cloud){const c=drag.cloud;
-    if(drag.tool==='stream')return away(c)>reachOf(s)?'Too far for a stream':s.streams.some(v=>v.cloud===c.id)?'Already pouring':`Pour in this ${tag(c.fuel)}`;
+    if(drag.tool==='stream')return away(c)>reachOf(s)?'Too far for a siphon':s.streams.some(v=>v.cloud===c.id)?'Already pouring':`Pour in this ${tag(c.fuel)}`;
     const room=s.layer-s.layers[c.fuel]+burnOf(s,c.fuel)*away(c)/(R.pull.speed*sizeAt(s.view));return c.gas>room+1?`Only part of this ${tag(c.fuel)} will fit`:`Drop in this ${tag(c.fuel)}`}
   if(s.ending||s.offer&&!held)return'';
   if(paused)return`Paused${build().length?`<small>${build().join(', ')}</small>`:''}${begun?`<small>Ending the run keeps ${points(s.endless===null?s.total:s.score)} ${floor(s.endless===null?s.total:s.score)===1?"point":"points"}${s.endless===null?', but counts as a loss':''}</small>`:''}`;
@@ -1548,14 +1548,14 @@ function advise(){
   if(tip&&T-tipAt<tipFor)return tip;
   if(!begun&&s.mate)return'Keep both stars burning<small>Tap the small one to send it a comet</small>';
   if(!begun)return'Keep the star burning<small>Drag from it through some fuel, or tap the fuel</small>';
-  if(drag?.none)return tool==='pull'?'The pull is resting':'Every comet is out. Drag a loop\'s end to move it';
+  if(drag?.none)return tool==='pull'?'Freefall is resting':'Every comet is out. Drag a loop\'s end to move it';
   if(tool==='stream')return hint('stream','Tap a cloud inside the dotted circle',3);
-  if(tool==='pull')return ready('pull')?hint('pull','Tap any cloud',3):'The pull is resting';
+  if(tool==='pull')return ready('pull')?hint('pull','Tap any cloud',3):'Freefall is resting';
   if(s.planets&&inTune(s)&&ready('comet')&&((told.tune??0)<4||hinting==='tune'))return hint('tune','In tune!<small>Comets sent now carry more</small>',4);
   if(has(s,'disk')&&reserve.some(v=>v>3)&&(told.ring??0)<2||hinting==='ring'&&reserve.some(v=>v>1))return hint('ring','The ring is your reserve<small>It tops up the star by itself</small>',2);
   if(s.flare?.wait>0&&has(s,'flare'))return`${tag(s.flare.fuel,1)} is about to flare<small>It will fill up</small>`;
   if(s.flare?.wait>0)return`${tag(s.flare.fuel,1)} is about to flare${(told.flare??0)<2||hinting==='flare'?hint('flare','<small>It will burn much faster</small>'):''}`;
-  for(const[q,i,does]of[['stream',1,'a nearby cloud'],['pull',2,'any cloud']])if(s.stage===i&&knows(q)&&!used[q]&&ready(q)&&s.stageTime>2)return`Try the ${q}<small>Tap ${NAME[q]}, then ${does}</small>`;
+  for(const[q,i,does]of[['stream',1,'a nearby cloud'],['pull',2,'any cloud']])if(s.stage===i&&knows(q)&&!used[q]&&ready(q)&&s.stageTime>2)return`Try ${NAME[q]}<small>Tap ${NAME[q]}, then ${does}</small>`;
   if(s.stage===1&&!due()&&s.comets.filter(c=>!c.loop).length>1)return hint('hold','Hold a cloud to send several comets',2);
   if(s.stage===0&&knows('stages')&&s.comets.some(c=>!c.loop))return hint('idle','Send another comet',2);
   if(s.endless!==null&&s.endless<6)return'Every bit of fuel burned is score';
@@ -1577,7 +1577,7 @@ function card(title,text,picks,huge=false){if(T-tipAt>=tipFor)tip='';if($('card'
   const r=$('reroll');r.hidden=!s.offer;r.disabled=!s.rerolls;r.innerHTML=`Reroll<b>${s.rerolls}</b>`;r.setAttribute('aria-label',`Swap these cards for new ones. ${s.rerolls} left`);r.onclick=()=>{if(!early()&&reroll(s)){wake();audio?.pick();card(title,text,offers())}};
   $('picks').replaceChildren(...picks.map(({name,sub,run,pair,cls,art})=>{const b=document.createElement('button');b.type='button';b.className=cls||'';b.innerHTML=`<span><b>${name}</b>${sub?`<span>${sub}</span>`:''}${pair?`<em>${pair}</em>`:''}</span>${art||''}`;b.onclick=()=>{if(early())return;$('card').hidden=true;$('foot').hidden=false;wake();audio?.pick();tipAt=T;run()};return b}))}
 
-const count=(n,q)=>n===1?`a ${q}`:`${n} ${q}s`,gains=b=>KINDS.filter(q=>b[q]).map(q=>count(b[q],q)).join(' and ');
+const count=(n,q)=>n===1?`a ${q}`:`${n} ${q}s`,gains=b=>KINDS.filter(q=>b[q]).map(q=>count(b[q],NAME[q].toLowerCase())).join(' and ');
 const SILENCE=.95,SHOW={supernova:5.1,collapse:2.2}; // seconds an ending plays before its panel
 let ended=null;
 /** The first time a half disc is on a card, say what it is. */
@@ -1686,8 +1686,8 @@ function teach(){
   if(s.stage===1&&t>4){const he=closest(s.clouds.filter(c=>c.fuel===1));
     if(!knows('halves'))return{id:'halves',halt:true,next:true,text:beat('Now the ring has two halves',`One for ${tag(0)}, one for ${tag(1)}. Keep both burning`)};
     if(!knows('helium')&&he&&idle)return{id:'helium',halt:true,cloud:he,text:`Bring it some ${tag(1)}<small>Send a comet to a cloud of it</small>`};
-    if(!knows('stream')&&t>12)return tool4('stream',1,['gravity','Gravity can help you too','A stream pulls in a close cloud, with no comet needed'],['Tap the ringed cloud','Streams only reach as far as the dotted circle'])}
-  if(s.stage===2&&t>6&&!knows('pull'))return tool4('pull',2,['drop','Gravity is stronger now','A pull drops in a whole cloud at once. Then it has to rest'],['Tap any cloud','The ringed one is what it needs most']);
+    if(!knows('stream')&&t>12)return tool4('stream',1,['gravity','Gravity can help you too','A siphon drinks in a close cloud, with no comet needed'],['Tap the ringed cloud','A siphon only reaches as far as the dotted circle'])}
+  if(s.stage===2&&t>6&&!knows('pull'))return tool4('pull',2,['drop','Gravity is stronger now','Freefall drops in a whole cloud at once. Then it has to rest'],['Tap any cloud','The ringed one is what it needs most']);
   // Shown on the loop with the least left on it, once there's fuel no comet is visiting.
   if(!knows('move')&&!idle&&!due()&&(s.stage?t>6:t>31)){const to=pairLoop(true)??closest(s.clouds.filter(c=>!s.comets.some(o=>onLoop(o.loop).includes(c))));
     if(to)return{id:'move',halt:true,from:leanest().loop,loop:to,text:'Clouds run dry<small>Drag the far end of a loop to fresh fuel</small>'}}
@@ -1857,7 +1857,7 @@ const send=(i,c)=>fly(i,loopTo(s,c.x,c.y),c===s.mate);
 board.addEventListener('pointermove',e=>{if(!e.isPrimary||!drag||drag.none||drag.held)return;const[x,y]=where(e);
   if(drag.tool){drag.cloud=cloudAt(x,y);return}
   if(!drag.loop&&hypot(x-drag.from[0],y-drag.from[1])<8/u)return;drag.home=hypot(x,y)<s.star+6/u;drag.loop=loopTo(s,x,y)});
-function useTool(q,c){if(q==='stream'&&away(c)>reachOf(s))note('Too far for a stream',2);else if(q==='stream'?pour(s,c):pull(s,c)){tool='comet';used[q]=1;learn(q)}}
+function useTool(q,c){if(q==='stream'&&away(c)>reachOf(s))note('Too far for a siphon',2);else if(q==='stream'?pour(s,c):pull(s,c)){tool='comet';used[q]=1;learn(q)}}
 function fly(i,l,mate=false){const moved=!!s.comets[i].loop;if(lesson?.id==='drag'&&choice==null&&onLoop(l).length<2&&++tries<3)return;taught(l,moved);setLoop(s,i,l,mate);if(s.comets[i].pending)note("New route after delivery",2);const was=begun;begun=true;if(!was)controls();audio?.launch(l.far/(R.halfHeight*s.view),l.x/(R.halfWidth*s.view),s.stage)}
 board.addEventListener('pointerup',e=>{
   if(!e.isPrimary)return;

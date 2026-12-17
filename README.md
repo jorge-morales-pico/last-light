@@ -2,7 +2,7 @@
 
 A minimalist roguelite about keeping a star alight. Made for phones, played in real time.
 
-Send comets, streams and pulls to gather fuel. Keep every layer of your star burning through five stages, from hydrogen to silicon, until it goes supernova.
+Send comets, siphons and freefalls to gather fuel. Keep every layer of your star burning through five stages, from hydrogen to silicon, until it goes supernova.
 
 ## Play it
 

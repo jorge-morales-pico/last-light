@@ -5,7 +5,7 @@
 // Not the contract; that is still docs/game-design.md and reference/rules.mjs.
 // A comet flies a loop and scoops a little from every cloud it passes, and comes home
 // once its loop has nothing left. A stream pours one
-// nearby cloud straight in. A pull drops a whole cloud in at once, then rests.
+// nearby cloud straight in (players see "Siphon"). A pull ("Freefall") drops a whole cloud in at once, then rests.
 // Let a layer of the star stay empty and it collapses.
 // Some upgrades are halves of a pair. Own both and they fuse into something new.
 // Positions are measured from the star, in board units. The state is changed in place.
@@ -102,30 +102,30 @@ export function useTwists(twists = []) {
 // pairs: upgrades that make each other stronger.
 export const GIFTS = {
   comet: { name: "Another comet", text: "One more to send around the clouds" },
-  stream: { name: "Another stream", text: "One more to pour in nearby clouds", needs: "stream" },
-  pull: { name: "Another pull", text: "One more to drop in whole clouds", needs: "pull" },
+  stream: { name: "Another siphon", text: "One more to pour in nearby clouds", needs: "stream" },
+  pull: { name: "Another freefall", text: "One more to drop in whole clouds", needs: "pull" },
 
   convoy: { name: "Convoy", text: "Comets sharing a loop each carry more", once: true, pairs: ["mixed"] },
   split: { name: "Split", text: "Comets break in two after crossing 2 clouds", once: true, pairs: ["mixed"] },
   mixed: { name: "Mixed cargo", text: "Extra fuel from laps through 2 or more clouds", once: true, pairs: ["convoy", "split"] },
   boom: { name: "Boomerang", text: "Comets with nothing left find one more loop themselves", once: true, pairs: [] },
   sail: { name: "Solar sail", text: "Wind comes often, speeds up comets and leaves fuel alone", once: true, later: true, pairs: [] },
-  siphon: { name: "Siphon", text: "Streams also pour a second cloud, which counts double", once: true, needs: "stream", pairs: ["after"] },
-  whirl: { name: "Whirlpool", text: "Streams reach farther and drag clouds closer", once: true, needs: "stream", pairs: ["after"] },
-  cluster: { name: "Cluster", text: "Each pull drops in a second cloud too", once: true, needs: "pull", pairs: ["overflow"] },
-  after: { name: "Aftershock", text: "Comets and streams rush after a pull lands", once: true, needs: "pull", pairs: ["siphon", "whirl"] },
+  siphon: { name: "Twin siphon", text: "Siphons also pour a second cloud, which counts double", once: true, needs: "stream", pairs: ["after"] },
+  whirl: { name: "Whirlpool", text: "Siphons reach farther and drag clouds closer", once: true, needs: "stream", pairs: ["after"] },
+  cluster: { name: "Cluster", text: "Each freefall drops in a second cloud too", once: true, needs: "pull", pairs: ["overflow"] },
+  after: { name: "Aftershock", text: "Comets and siphons rush after a freefall lands", once: true, needs: "pull", pairs: ["siphon", "whirl"] },
   often: { name: "Stormy star", text: "Far more flares. Risky on its own", once: true, flares: true, pairs: [] },
   harvest: { name: "Flare harvest", text: "Flaring fuels gain extra from every delivery", once: true, flares: true, pairs: ["overflow"] },
   overflow: { name: "Overflow", text: "Fuel that doesn't fit goes to your lowest", once: true, later: true, pairs: ["cluster", "harvest"] },
   catalyst: { name: "Catalyst", text: "Your lowest fuel gains extra from everything", once: true, later: true, pairs: ["overflow"] },
-  gasp: { name: "Last gasp", text: "Comets, streams and pulls double in speed while a fuel is empty", once: true, pairs: [] },
+  gasp: { name: "Last gasp", text: "Comets, siphons and freefalls double in speed while a fuel is empty", once: true, pairs: [] },
 };
 
 // Own both halves and they fuse.
 export const FUSIONS = {
   meteor: { name: "Meteor shower", text: "Faster comets split at every cloud and use less fuel", of: ["convoy", "split"] },
   disk: { name: "Accretion disk", text: "Pour one cloud and its neighbors follow it into a ring that feeds the star", of: ["siphon", "whirl"] },
-  chain: { name: "Chain reaction", text: "Pulls bring an extra cloud and rest for 12 seconds", of: ["cluster", "after"] },
+  chain: { name: "Chain reaction", text: "Freefalls bring an extra cloud and rest for 12 seconds", of: ["cluster", "after"] },
   flare: { name: "Flare star", text: "Flares fill their fuel instead of burning it", of: ["often", "harvest"] },
   slip: { name: "Slipstream", text: "Wind sends waiting comets out by itself", of: ["sail", "boom"] },
 };
