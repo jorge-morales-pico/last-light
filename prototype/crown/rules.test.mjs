@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RULES, stageBurn, burnOf, take, newRun, useTwists, loopTo, setLoop, step, turnBoard, sendToMate } from './rules.mjs';
+import { RULES, stageBurn, burnOf, take, newRun, useTwists, loopTo, setLoop, step, turnBoard, sendToMate, pour, reachOf, sizeAt } from './rules.mjs';
 
 function loaded() {
   useTwists();
@@ -125,4 +125,12 @@ test('early flares build toward full strength in Oxygen', () => {
     s.stageTime = 50;
     assert.ok(Math.abs(burnOf(s, 0) - RULES.stages[stage].burn * factor) < 1e-9);
   }
+});
+
+test('a siphon takes a cloud as soon as any part of it is in range', () => {
+  const s = newRun(3), edge = reachOf(s) + RULES.stream.touch * sizeAt(s.view);
+  s.streams.push({cloud: null, length: 0, pouring: false});
+  s.clouds = [{id: 901, x: edge - 1, y: 0, fuel: 0, gas: 5, full: 5}, {id: 902, x: 0, y: edge + 1, fuel: 0, gas: 5, full: 5}];
+  assert.equal(pour(s, s.clouds[1]), false);
+  assert.equal(pour(s, s.clouds[0]), true);
 });

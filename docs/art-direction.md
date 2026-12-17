@@ -52,8 +52,9 @@ Everything in the game is a solid shape with a piece missing: the ring around a 
 - Choosing a star swings the beam to it in 420 ms while the big star changes.
 - Starting a run moves the big star from the corner to the middle in 900 ms. The menu leaves and the clouds arrive. It should feel like one shot, not a change of page.
 - A star you have just lit catches fire on the map, and its small crown settles.
-- The crown moves all the time, slowly. Nothing else on the menu does.
-- With reduced motion, everything changes at once and the crown holds still.
+- The crown and the star's surface move all the time, slowly. Nothing else on the menu does.
+- The star's layers drift past each other, every other one in the opposite direction, and the grain between them simmers. The colors and the hard grain never change, so any still frame looks like the original picture. It quickens only as the core turns to iron.
+- With reduced motion, everything changes at once and the crown and the star hold still.
 
 ## What to avoid
 

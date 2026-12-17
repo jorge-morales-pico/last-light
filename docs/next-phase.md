@@ -74,6 +74,23 @@ For everyone, not only new players: letting go of a loop that passes no cloud no
 
 Names changed on 2026-12-16: the tools players see as **Siphon** and **Freefall** are `stream` and `pull` in the code, and streams and pulls in the plan below. The Siphon upgrade became **Twin siphon**.
 
+**The siphon reaches any cloud it touches.** A cloud counts as in range when any part of it is on or inside the dotted circle. Before, its middle had to be inside. The same simulated players on First light, 60 runs each, before and after:
+
+| Player | Before | After |
+|---|---|---|
+| Every 5 s, random upgrades | 25% | 32% |
+| Every 5 s, builds combinations | 62% | 80% |
+| Every 3 s, random upgrades | 40% | 47% |
+| Every 3 s, builds combinations | 80% | 77% |
+| Every 1.2 s, random upgrades | 48% | 60% |
+| Every 1.2 s, builds combinations | 90% | 95% |
+| Every 3 s, disk build | 22% | 37% |
+| Every 1.2 s, disk build | 42% | 58% |
+
+With 60 runs, any single number can be off by about 10 points. The other stars in the table above were not run again.
+
+**Clouds are drawn smaller early on:** 70% of their old size in Hydrogen, growing to full size by Oxygen. Only the picture changed. Comets collect from as far away as before, and the area you can tap is the same.
+
 # The plan
 
 ## The short version

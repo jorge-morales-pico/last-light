@@ -1,7 +1,7 @@
 // Plays many real-time runs with bots that differ in how often they act and how well they aim.
 // Run:  node prototype/crown/simulate.mjs [runs]
 import {
-  RULES as R, GIFTS, newRun, step, setLoop, take, loopTo, crosses, lapTime, stageOf, stageBurn, flareFactor, pour, pull, away, reachOf, haulOf, keepBurning, ironOf, reroll, fits, fusionOf, has, useTwists, TWISTS, sendToMate,
+  RULES as R, GIFTS, newRun, step, setLoop, take, loopTo, crosses, lapTime, stageOf, stageBurn, flareFactor, pour, pull, away, inReach, haulOf, keepBurning, ironOf, reroll, fits, fusionOf, has, useTwists, TWISTS, sendToMate,
 } from "./rules.mjs";
 
 const args = process.argv.slice(2);
@@ -61,7 +61,7 @@ function help(s) {
   const order = [...Array(stageOf(s).fuels).keys()].sort((a, b) => s.layers[a] - s.layers[b]);
   for (const f of order) {
     const mine = s.clouds.filter((c) => c.fuel === f).sort((a, b) => b.gas - a.gas);
-    const near = mine.find((c) => away(c) <= reachOf(s));
+    const near = mine.find((c) => inReach(s, c));
     const stored = held(s, f), enough = has(s, "disk") && (stored > s.layer * 0.8 || s.layers[f] + stored > s.layer * 1.2);
     if (near && !enough && s.streams.some((v) => !v.cloud) && pour(s, near)) return true;
     if (mine[0] && s.layer - s.layers[f] > mine[0].gas * 0.6 && pull(s, mine[0])) return true;

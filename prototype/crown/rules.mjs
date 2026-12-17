@@ -30,7 +30,7 @@ export const RULES = {
   bulge: 0.9, // seconds the star takes to swell when a stage begins
   widen: 3.6, // seconds until the view has pulled back to match
   swell: 0.6, // how much of the widening the star and clouds keep up with
-  stream: { reach: 112, flow: 0.95, speed: 130 }, // reach from the star's edge, gas a second, how fast it extends
+  stream: { reach: 112, touch: 23, flow: 0.95, speed: 130 }, // reach from the star's edge, how far a cloud spreads from its middle, gas a second, how fast it extends
   pull: { speed: 45, rest: 10 }, // how fast a cloud falls, seconds of rest after it lands
   // What each stage adds, and what choosing one more of something gives.
   brings: [{}, { comet: 2, stream: 1 }, { comet: 2, pull: 1 }, { comet: 2 }, { comet: 2 }],
@@ -235,6 +235,9 @@ export const flaring = (s) => !!s.flare && s.flare.wait <= 0;
 export const reachOf = (s, R = RULES) =>
   s.star + R.stream.reach * sizeAt(s.view, R) * (has(s, "whirl") ? 1 + R.whirl.far : 1);
 
+/** A siphon can take a cloud if any part of it is in range. */
+export const inReach = (s, cloud, R = RULES) => away(cloud) - R.stream.touch * sizeAt(s.view, R) <= reachOf(s, R);
+
 // Everything that speeds a vehicle up, multiplied together.
 const gasping = (s) => (has(s, "gasp") && s.layers.some((v, f) => f < stageOf(s).fuels && v <= 0) ? 2 : 1);
 export const cometSpeed = (s, R = RULES) => gasping(s) * (has(s, "meteor") ? R.meteor.speed : 1) * (1 + R.iron.speed * ironOf(s, R)) *
@@ -369,7 +372,7 @@ export const away = (cloud) => Math.hypot(cloud.x, cloud.y);
 
 /** Pour a cloud into the star. A free stream goes first, or else the one with least left to pour. */
 export function pour(s, cloud, R = RULES) {
-  if (!s.streams.length || away(cloud) > reachOf(s, R)) return false;
+  if (!s.streams.length || !inReach(s, cloud, R)) return false;
   if (s.streams.some((v) => v.cloud === cloud.id)) return false;
   const left = (v) => s.clouds.find((c) => c.id === v.cloud)?.gas ?? -1;
   const v = [...s.streams].sort((a, b) => left(a) - left(b))[0];
@@ -651,7 +654,7 @@ export function step(s, R = RULES) {
       v.cloud = null;
       continue;
     }
-    if (away(cloud) > reachOf(s, R) * 1.05) { // blown out of reach
+    if (away(cloud) - R.stream.touch * size > reachOf(s, R) * 1.05) { // blown out of reach
       v.cloud = null;
       continue;
     }
@@ -687,7 +690,7 @@ export function step(s, R = RULES) {
         ?? s.clouds.filter((c) => c !== cloud && c.gas > 0 && !taken(c) && apart(c, cloud) < R.siphon.reach * size).sort((a, b) => apart(a, cloud) - apart(b, cloud))[0];
       v.next = next?.id ?? null;
       if (next) draw(next, R.siphon.flow, R.siphon.rich);
-      if (cloud.gas <= 0.01 && next && away(next) <= reachOf(s, R)) v.cloud = next.id; // move on to it
+      if (cloud.gas <= 0.01 && next && inReach(s, next, R)) v.cloud = next.id; // move on to it
     }
   }
   s.clouds = s.clouds.filter((c) => c.gas > 0.01);
