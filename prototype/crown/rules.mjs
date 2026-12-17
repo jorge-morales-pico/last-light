@@ -101,9 +101,9 @@ export function useTwists(twists = []) {
 // once: can only be taken one time. needs: only offered once you own that vehicle.
 // pairs: upgrades that make each other stronger.
 export const GIFTS = {
-  comet: { name: "Another comet", text: "Loops through many clouds" },
-  stream: { name: "Another stream", text: "Pours in a nearby cloud", needs: "stream" },
-  pull: { name: "Another pull", text: "Drops in a whole cloud at once", needs: "pull" },
+  comet: { name: "Another comet", text: "One more to send around the clouds" },
+  stream: { name: "Another stream", text: "One more to pour in nearby clouds", needs: "stream" },
+  pull: { name: "Another pull", text: "One more to drop in whole clouds", needs: "pull" },
 
   convoy: { name: "Convoy", text: "Comets sharing a loop each carry more", once: true, pairs: ["mixed"] },
   split: { name: "Split", text: "Comets break in two after crossing 2 clouds", once: true, pairs: ["mixed"] },

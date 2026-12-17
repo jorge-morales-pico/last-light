@@ -33,7 +33,7 @@ Everything in the game is a solid shape with a piece missing: the ring around a 
 
 ## Type
 
-- **Sirin Stencil** (400, its only weight) for names, sheet titles, endings and the word on the big star. Never below 22px, where the cuts close up.
+- **Sirin Stencil** (400, its only weight; the game uses a trimmed copy called Last Light Stencil) for names, sheet titles, endings and the word on the big star. Never below 22px, where the cuts close up.
 - **Alegreya Sans** (500 and 700) for everything else. It's drawn with the same kind of pen, so the two sound like one voice. It runs small, so nothing goes below 15px, which looks about like 13px in most fonts.
 - Anything that counts up is in Alegreya Sans with `lining-nums tabular-nums`. Sirin's digits have different widths and would jitter.
 - Sentence case everywhere. No spaced-out capitals, no monospace, no labels above headings.

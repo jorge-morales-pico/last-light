@@ -47,6 +47,25 @@ On First light, picking upgrades at random wins 28%, 43% and 48%, and sending co
 
 ---
 
+## The first run
+
+A new player sees one dark star, a line of story and "Light it". The rest of the galaxy stays out of sight until the first run ends. The first run is a real one, on a sky picked for teaching (seed 18). Nothing about the rules changes.
+
+| When | The lesson | The clock |
+|---|---|---|
+| At the start | Tap a cloud to send a comet | Waits |
+| 2.5 seconds in | Drag one loop past two clouds | Waits |
+| First delivery | The ring is the fuel it has left | Runs |
+| First upgrade | It lasts the whole run, and more will come | Waits, as on any card |
+| A cloud runs dry | Drag a loop to fresh fuel | Runs |
+| Helium | Send a comet to the new fuel | Waits |
+| Helium, 12 seconds in | Use the stream | Waits |
+| Carbon | Use the pull | Waits |
+| First ending | Win or lose, points open the next thing | |
+| First new star | Tap any star on the map to choose it | |
+
+Each lesson ends when the player does it, so no one can get stuck. "Skip lessons" is there whenever the clock waits. A lesson someone hasn't reached comes up in a later run. Anyone who played before this existed never sees them.
+
 # The plan
 
 ## The short version
