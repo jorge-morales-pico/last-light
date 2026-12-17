@@ -31,6 +31,72 @@ Everything in the game is a solid shape with a piece missing: the ring around a 
 - Words are cream, and explanations are a duller sand. Orange isn't a general accent: it means hydrogen, or the edge of a star waiting to be lit.
 - Glow belongs to fire. It's never put on words, buttons or panels.
 
+## Skies
+
+Proposed on 2026-12-17. Not built or judged on a phone yet. In a run, this replaces "warm" in the first line of Color. The menu keeps `#060304`.
+
+Each star has its own ground, its own dust and one huge dark shape, and the shape acts out the star's twist. Wind streams, ice has straight edges, an empty sea has a horizon. Every shape is at least half a screen across and cut off by the glass, so it can't be taken for a cloud or a loop.
+
+**Limits.** These are relative luminance, as in WCAG:
+
+| Part | Limit | Why |
+|---|---|---|
+| Ground | .004 | Still reads as black |
+| Shape | .020 | As visible as the shed layers were in the first version |
+| Shed layers | .023 | Hydrogen orange, the darkest fuel, keeps at least 5:1 |
+
+**Rules**
+
+- Two flat tones per shape, lit at the edge and darker inside, changed over with the same hard grain as the star.
+- No outlines, glow, gradients or see-through overlaps. The edges are slightly torn. This is the one exception to "curved edges are drawn as curves": only the board is crisp, so the sky stays behind it.
+- The shape barely shrinks as the view pulls back. The dust rushes past it, which is what makes it feel far away.
+- From the Carbon stage on, the shed layers hide most of the sky on a phone. They take the sky's colors, and on three stars its edge, so the star keeps its identity to the end.
+
+### Values
+
+Lengths are in `m`, the shorter side of the screen, measured from the star. Angles are in degrees. y points down. Colors in a pair are lit, then shade.
+
+`n` multiplies today's 340 scattered dots and `core` multiplies the 150 near the star. Shed tones are far, mid, near: Carbon uses mid, Oxygen uses mid and near, Silicon uses all three.
+
+```js
+const SKIES=[
+ /* First light  */{base:'#060304',dust:['#fff0cc','#f2dcc0','#eba33e'],n:1.3,core:1,river:-35,shed:['#24080c','#360b0e','#4a110f']},
+ /* Cold reach   */{base:'#03060c',dust:['#dbe8f5','#8fa9c4'],n:.6,core:.5,kind:'shore',turn:150,edge:'facet',at:[[.42,'#10243a','#081423'],[.80,'#0b1a2c','#060f1b']],rock:[1.2,140],shed:['#0b1a2c','#10243a','#142a42'],rim:'facet'},
+ /* Windswept    */{base:'#0a0603',dust:['#e8cdb4','#b98a6c'],n:1.2,core:.6,dash:'out',blow:120,kind:'stream',arms:0,twist:0,cut:.25,from:[.45,.85],tone:['#36201c','#1a100e'],rock:[1.5,90],shed:['#20130f','#2f1b17','#3a2320']},
+ /* Restless     */{base:'#0a0304',dust:['#ffcf9a','#e0683a','#a53a24'],n:1,core:1.4,kind:'shore',turn:-20,edge:'crest',amp:.34,freq:8,at:[[.70,'#2c0d08','#160604'],[.92,'#45140a','#220a06']],rock:[2,40],shed:['#2c0d08','#3d1209','#4c1609'],rim:'crest'},
+ /* Blue giant   */{base:'#03050e',dust:['#eaf2ff','#9db8e8'],n:.8,core:.8,kind:'halo',at:[[0,0,1.20,'#080f22','#04070f'],[0,0,.90,'#0c1736','#060b1c'],[0,0,.60,'#101f4a','#080f26']],spin:.0015,shed:['#0a1430','#101f48','#152656']},
+ /* Twin stars   */{base:'#060405',dust:['#f2dcc0','#a9c0cf'],n:.8,core:.8,kind:'shore',turn:-60,edge:'seam',at:[[.035,'#32150d','#1a0b07'],[.035,'#0f2130','#08121b','flip']],rock:[2.5,110],shed:['#10222f','#3a1710','#14293a']},
+ /* Empty sea    */{base:'#020807',dust:['#cfe3d8','#86a89c'],n:.15,core:.15,kind:'shore',turn:0,edge:'calm',at:[[.50,'#0c2a24','#06140f'],[.86,'#081d19','#05100d']],rock:[.8,160],shed:['#081d19','#0c2822','#102f28']},
+ /* Frozen gale  */{base:'#05080a',dust:['#e6eef2','#9fb2bc'],n:1.2,core:.6,dash:'round',kind:'stream',arms:2,twist:9,cut:.35,from:[.30,.42],tone:['#1c272e','#0e1418'],spin:.012,shed:['#12191d','#192329','#1f2b32']},
+ /* Wild giant   */{base:'#080306',dust:['#ffd9b0','#d8704a','#8ea4d8'],n:1,core:1.2,kind:'halo',at:[[0,0,.98,'#0e1a3c','#070d1e'],[0,0,.56,'#3a1216','#1c090c','crest']],spin:.003,shed:['#0c1736','#36101a','#4a1418'],rim:'crest'},
+ /* Far twins    */{base:'#030304',dust:['#f2dcc0','#a9bcd8'],n:.15,core:.15,kind:'halo',at:[[.62,-1.12,.72,'#38200f','#1a0f08'],[-.62,1.12,.72,'#16243c','#0a111d']],rock:[1.5,150],shed:['#16243c','#38200f','#1a2940']},
+ /* Drifting sea */{base:'#060705',dust:['#dcd9b4','#9a9a6c'],n:.25,core:.2,dash:-24,kind:'shore',turn:-24,edge:'crest',amp:.07,freq:5,at:[[.10,'#15170b','#0c0d07'],[.42,'#1d1f0e','#0f1008'],[.74,'#25280f','#131508']],slide:[.06,120],shed:['#15170b','#1d1f0e','#272a12']},
+ /* The heart    */{base:'#0b0603',dust:['#fff0cc','#f0c070','#c98a3a'],n:1.6,core:2.5,kind:'stream',arms:2,twist:3.2,cut:.30,from:[.18,.35],tone:['#33220a','#1a1006'],spin:.004,shed:['#1c1306','#2c1c08','#392509']}];
+```
+
+### The three recipes
+
+Each one is a pixel function for `bake`. `px` is canvas pixels per `m`. `grain`, `wave`, `fbm`, `ease` and `rgb` already exist.
+
+```js
+const EDGE={calm:(p,n)=>.012*sin(2.1*p+n)+.006*sin(5.3*p+2*n),seam:p=>.10*sin(3.2*p),
+  facet:(p,n)=>{const j=floor(p/.34),f=p/.34-j;return lerp(hash(j,n+40),hash(j+1,n+40),f)*.22-.11},
+  crest:(p,n,K)=>-K.amp*(1-abs(sin(K.freq*p+.9*sin(2*p+n)+n)))**1.6};
+const torn=(a,n)=>1+.22*(1-abs(sin(4.5*a+.5*sin(2*a)+n)))**1.6;
+function skyPixel(K,px){const L=K.at?.map(l=>l.map(v=>/^#/.test(v)?rgb(v):v)),tone=K.tone?.map(rgb),c=cos((K.turn??0)*PI/180),e=sin((K.turn??0)*PI/180);
+  return(x,y,o)=>{x/=px;y/=px;const z=rnd()-.5;let C=null;
+    if(K.kind==='shore'){const p=x*c+y*e,q=y*c-x*e;
+      L.forEach(([off,lit,shade,flip],n)=>{const k=K.edge==='seam'?0:n,t=(q-EDGE[K.edge](p,k,K))*(flip?-1:1)-off+z*.012;if(t>0)C=grain(min(1,t/.45),z,[lit,shade])})}
+    else if(K.kind==='halo')L.forEach(([cx,cy,r,lit,shade,edge],n)=>{const a=atan2(y-cy,x-cx),t=r*(edge?torn(a,n):wave(a,n,1))-hypot(x-cx,y-cy)+z*.012;if(t>0)C=grain(min(1,t/(.5*r)),z,[lit,shade])});
+    else{const d=max(.01,hypot(x,y)),a=atan2(y,x),w=fbm(cos(a)*3+5,sin(a)*3+d*1.5,3)-.44;
+      const s=K.arms?cos(K.arms*a+K.twist*log(d)+w*1.6):.55*cos(5*a+.7)+.45*cos(8*a+2.1)+w*.6,t=s-K.cut-1.3*(1-ease(K.from[0],K.from[1],d))+z*.06;if(t>0)C=grain(min(1,t/(1-K.cut)),z,tone)}
+    if(C){o[0]=C[0];o[1]=C[1];o[2]=C[2];o[3]=255}else o[3]=0}}
+```
+
+### Motion
+
+Everything uses the run's own clock, so it stops on pause. `spin` is radians a second. `rock` is degrees each way, then seconds for a full swing. `slide` is `m` each way along the shape's edge, then seconds. `blow` is how many seconds the dust takes to spread to 1.9 times its size, forever. With reduced motion the clock is held at 0, and every sky has to read as a still picture.
+
 ## Type
 
 - **Sirin Stencil** (400, its only weight; the game uses a trimmed copy called Last Light Stencil) for names, sheet titles, endings and the word on the big star. Never below 22px, where the cuts close up.

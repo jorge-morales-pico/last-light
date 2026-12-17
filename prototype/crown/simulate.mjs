@@ -1,7 +1,7 @@
 // Plays many real-time runs with bots that differ in how often they act and how well they aim.
 // Run:  node prototype/crown/simulate.mjs [runs]
 import {
-  RULES as R, GIFTS, newRun, step, setLoop, take, loopTo, crosses, lapTime, stageOf, stageBurn, flareFactor, pour, pull, away, inReach, haulOf, keepBurning, ironOf, reroll, fits, fusionOf, has, useTwists, TWISTS, sendToMate,
+  RULES as R, GIFTS, newRun, step, setLoop, take, loopTo, crosses, lapTime, stageOf, stageBurn, flareFactor, pour, pull, away, inReach, aimAt, haulOf, keepBurning, ironOf, reroll, fits, fusionOf, has, useTwists, TWISTS, sendToMate,
 } from "./rules.mjs";
 
 const args = process.argv.slice(2);
@@ -74,7 +74,7 @@ function act(s, oneCloud) {
   const now = s.comets.map((c) => (c.loop ? gives(s, c.loop, crosses(c.loop, s.clouds, s.view)) : [0, 0, 0]));
   const ring = [0, 1, 2].map((f) => Math.min(held(s, f) / 12, s.disk.filter((c) => c.fuel === f).length * R.disk.flow));
   const base = lack(s, add(ring, now.reduce(add)));
-  const tips = [...tipsAt(s), ...s.clouds.map((c) => loopTo(s, c.x, c.y))];
+  const tips = [...tipsAt(s), ...s.clouds.map((c) => aimAt(s, c))];
   const options = tips.map((loop) => {
     let hit = crosses(loop, s.clouds, s.view);
     if (oneCloud) hit = hit.slice(0, 1);
@@ -97,7 +97,7 @@ function drift(s) {
   const i = s.comets.findIndex((c) => !c.loop || !crosses(c.loop, s.clouds, s.view).length);
   if (i < 0 || !s.clouds.length) return false;
   const c = s.clouds[Math.floor(s.time * 997) % s.clouds.length];
-  setLoop(s, i, loopTo(s, c.x, c.y));
+  setLoop(s, i, aimAt(s, c));
   return true;
 }
 
@@ -155,6 +155,8 @@ const bots = {
   "sharp, wind build": { every: 3, ...hunt("sail", "boom", "comet") },
   "expert, flare build": { every: 1.2, ...hunt("often", "harvest", "overflow") },
   "expert, wind build": { every: 1.2, ...hunt("sail", "boom", "comet") },
+  "sharp, watch build": { every: 3, ...hunt("watch", "catalyst", "comet") },
+  "sharp, overflow": { every: 3, ...hunt("overflow", "stream", "pull") },
   "sharp, only adds vehicles": { every: 3, ...hunt("comet", "stream", "pull") },
 };
 console.log("bot".padEnd(38) + "supernova  seconds  score  collapses by stage   moves/min by stage");

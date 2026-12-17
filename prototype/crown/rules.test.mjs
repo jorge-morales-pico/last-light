@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RULES, stageBurn, burnOf, take, newRun, useTwists, loopTo, setLoop, step, turnBoard, sendToMate, pour, reachOf, sizeAt } from './rules.mjs';
+import { RULES, stageBurn, burnOf, take, newRun, useTwists, loopTo, setLoop, step, turnBoard, sendToMate, pour, reachOf, sizeAt, reroll, GIFTS, aimAt, along, crosses } from './rules.mjs';
 
 function loaded() {
   useTwists();
@@ -133,4 +133,67 @@ test('a siphon takes a cloud as soon as any part of it is in range', () => {
   s.clouds = [{id: 901, x: edge - 1, y: 0, fuel: 0, gas: 5, full: 5}, {id: 902, x: 0, y: edge + 1, fuel: 0, gas: 5, full: 5}];
   assert.equal(pour(s, s.clouds[1]), false);
   assert.equal(pour(s, s.clouds[0]), true);
+});
+
+test('there are always three cards, even with almost everything owned and after a reroll', () => {
+  useTwists();
+  const s = newRun(4);
+  Object.assign(s, { stage: 3, stageTime: RULES.stages[3].seconds / 2, rerolls: 2 });
+  s.gifts = Object.keys(GIFTS).filter((g) => GIFTS[g].once);
+  s.streams.push({cloud: null, length: 0, pouring: false});
+  s.pulls.push({cloud: null, rest: 0});
+  s.layers.fill(9);
+  step(s);
+  assert.equal(s.offer.length, 3);
+  reroll(s);
+  assert.equal(s.offer.length, 3);
+});
+
+/** Runs a quiet star at this stage, and returns how much each layer changed in one step. */
+const changes = (s) => { const was = [...s.layers]; step(s); return s.layers.map((v, i) => v - was[i]); };
+
+test('Overflow turns only the next fuel, and only half', () => {
+  useTwists();
+  const s = newRun(1);
+  Object.assign(s, { stage: 2, stageTime: 20, clouds: [], gifts: ['overflow'] });
+  s.layers = [10, 5, 5];
+  s.falling = [{x: 1, y: 0, fuel: 0, gas: 2, links: -1}];
+  const [, helium, carbon] = changes(s);
+  assert.ok(helium > 0.9 && helium < 1.05);
+  assert.ok(carbon < 0);
+});
+
+test('with Flare star a flare fills its fuel, and without it a flare burns it', () => {
+  for (const owned of [true, false]) {
+    useTwists();
+    const s = newRun(1);
+    Object.assign(s, { stage: 3, stageTime: 30, clouds: [], flare: {fuel: 1, wait: 0, left: 10}, fused: owned ? ['flare'] : [] });
+    s.layers = [5, 5, 5];
+    const [plain, flaring] = changes(s);
+    assert.ok(plain < 0);
+    assert.equal(flaring > 0, owned);
+    if (!owned) assert.ok(flaring < plain);
+  }
+});
+
+test('Night watch feeds the lowest fuel from resting comets only', () => {
+  useTwists();
+  const s = newRun(1);
+  s.gifts.push('watch');
+  const rest = changes(s)[0];
+  for (let i = 0; i < s.comets.length; i++) setLoop(s, i, loopTo(s, 0, 150));
+  assert.ok(rest > changes(s)[0]);
+});
+
+test('on a circling star, fuel stays on the board and a sent comet meets its cloud', () => {
+  useTwists(['swirl']);
+  const s = newRun(6), c = s.clouds[0];
+  setLoop(s, 0, aimAt(s, c));
+  for (let i = 0; i < 900; i++) {
+    step(s);
+    for (const o of s.clouds) assert.ok(Math.abs(o.x) <= RULES.halfWidth * s.view && Math.abs(o.y) <= RULES.halfHeight * s.view);
+    if (s.comets[0].cargo.length) break;
+  }
+  assert.ok(s.comets[0].cargo.length);
+  useTwists();
 });
