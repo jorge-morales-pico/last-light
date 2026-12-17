@@ -122,7 +122,7 @@ export const GIFTS = {
   after: { name: "Aftershock", text: "Comets and siphons rush after a freefall lands.", once: true, needs: "pull", pairs: ["siphon", "whirl"] },
   often: { name: "Stormy star", text: "Far more flares. Risky on its own.", once: true, flares: true, pairs: [] },
   harvest: { name: "Flare harvest", text: "Flaring fuels gain extra from every delivery.", once: true, flares: true, pairs: ["overflow"] },
-  overflow: { name: "Overflow", text: "Half of what doesn't fit turns into the next fuel: hydrogen to helium, helium to carbon.", once: true, later: true, pairs: ["cluster", "harvest"] },
+  overflow: { name: "Overflow", text: "Half of what doesn’t fit turns into the next fuel: hydrogen to helium, helium to carbon.", once: true, later: true, pairs: ["cluster", "harvest"] },
   catalyst: { name: "Catalyst", text: "Your lowest fuel gains extra from everything.", once: true, later: true, pairs: ["overflow"] },
   watch: { name: "Night watch", text: "Comets at rest gather stray gas for your lowest fuel.", once: true, pairs: ["catalyst"] },
   gasp: { name: "Last gasp", text: "Comets, siphons and freefalls double in speed while a fuel is empty.", once: true, pairs: [] },
@@ -186,9 +186,11 @@ export const rim = (s, R = RULES) => s.star + R.clear * sizeAt(s.view, R);
 export function loopTo(s, x, y, R = RULES) {
   let far = Math.hypot(x, y) || 1;
   const ux = x / far, uy = y / far;
+  // New clouds already fill the stage's full sky while the view is still pulling back, so loops can reach that far too.
+  const ahead = stageOf(s, R).view / s.view;
   far = Math.min(Math.max(far, rim(s, R)),
-    halfW(s, R) / Math.max(Math.abs(ux), 1e-6),
-    halfH(s, R) / Math.max(Math.abs(uy), 1e-6));
+    (halfW(s, R) * ahead) / Math.max(Math.abs(ux), 1e-6),
+    (halfH(s, R) * ahead) / Math.max(Math.abs(uy), 1e-6));
   const near = s.star * R.nearest, size = (far + near) / 2;
   return { x: ux * far, y: uy * far, far, size, e: (far - near) / (far + near), ux, uy };
 }
@@ -646,8 +648,8 @@ export function step(s, R = RULES) {
         c.lap = 0;
         continue;
       }
-      const dry = !R.swirl && !crosses(c.loop, s.clouds, s.view, R).length;
-      const again = dry && !c.shard && !c.auto && has(s, "boom") && wander(s, R);
+      const none = !crosses(c.loop, s.clouds, s.view, R).length, dry = none && !R.swirl;
+      const again = none && !c.shard && !c.auto && has(s, "boom") && wander(s, R);
       if (again) { // it finds one more loop by itself
         setLoop(s, s.comets.indexOf(c), again);
         c.auto = true;

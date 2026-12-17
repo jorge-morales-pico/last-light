@@ -323,7 +323,7 @@ const GIFTS = {
   after: { name: "Aftershock", text: "Comets and siphons rush after a freefall lands.", once: true, needs: "pull", pairs: ["siphon", "whirl"] },
   often: { name: "Stormy star", text: "Far more flares. Risky on its own.", once: true, flares: true, pairs: [] },
   harvest: { name: "Flare harvest", text: "Flaring fuels gain extra from every delivery.", once: true, flares: true, pairs: ["overflow"] },
-  overflow: { name: "Overflow", text: "Half of what doesn't fit turns into the next fuel: hydrogen to helium, helium to carbon.", once: true, later: true, pairs: ["cluster", "harvest"] },
+  overflow: { name: "Overflow", text: "Half of what doesn’t fit turns into the next fuel: hydrogen to helium, helium to carbon.", once: true, later: true, pairs: ["cluster", "harvest"] },
   catalyst: { name: "Catalyst", text: "Your lowest fuel gains extra from everything.", once: true, later: true, pairs: ["overflow"] },
   watch: { name: "Night watch", text: "Comets at rest gather stray gas for your lowest fuel.", once: true, pairs: ["catalyst"] },
   gasp: { name: "Last gasp", text: "Comets, siphons and freefalls double in speed while a fuel is empty.", once: true, pairs: [] },
@@ -387,9 +387,11 @@ const rim = (s, R = RULES) => s.star + R.clear * sizeAt(s.view, R);
 function loopTo(s, x, y, R = RULES) {
   let far = Math.hypot(x, y) || 1;
   const ux = x / far, uy = y / far;
+  // New clouds already fill the stage's full sky while the view is still pulling back, so loops can reach that far too.
+  const ahead = stageOf(s, R).view / s.view;
   far = Math.min(Math.max(far, rim(s, R)),
-    halfW(s, R) / Math.max(Math.abs(ux), 1e-6),
-    halfH(s, R) / Math.max(Math.abs(uy), 1e-6));
+    (halfW(s, R) * ahead) / Math.max(Math.abs(ux), 1e-6),
+    (halfH(s, R) * ahead) / Math.max(Math.abs(uy), 1e-6));
   const near = s.star * R.nearest, size = (far + near) / 2;
   return { x: ux * far, y: uy * far, far, size, e: (far - near) / (far + near), ux, uy };
 }
@@ -847,8 +849,8 @@ function step(s, R = RULES) {
         c.lap = 0;
         continue;
       }
-      const dry = !R.swirl && !crosses(c.loop, s.clouds, s.view, R).length;
-      const again = dry && !c.shard && !c.auto && has(s, "boom") && wander(s, R);
+      const none = !crosses(c.loop, s.clouds, s.view, R).length, dry = none && !R.swirl;
+      const again = none && !c.shard && !c.auto && has(s, "boom") && wander(s, R);
       if (again) { // it finds one more loop by itself
         setLoop(s, s.comets.indexOf(c), again);
         c.auto = true;
@@ -1584,7 +1586,7 @@ function drawWind(E,q){const v=s.wind;if(!v)return;
 
 function drawLoop(l,hit,aim,o=1){const P=px(curve(l)),dry=!hit.length,col=dry?IDLE:HUE[fuelOf(l,hit)];
   if(aim){path(P,7*k+1,TAG,.75,null,1);path(P,2.2,dry?'#ffffff':col,1,dry?[5,6]:null,1);disc(l.x*u,l.y*u,6,'#ffffff');rings(l.x*u,l.y*u,10,inTune(s));return}
-  path(P,dry?1.3:1,col,(dry?.6:.26)*o,dry?[2,6]:null,1);
+  path(P,dry&&!R.swirl?1.3:1,col,(dry?R.swirl?.34:.6:.26)*o,dry&&!R.swirl?[2,6]:null,1);
   if(s.comets.length<=6)[...new Set(hit.map(c=>c.fuel))].forEach((f,i)=>{const[x,y]=P[[37,59,30][i]];disc(x,y,8.5*k,TAG);mark(f,x,y,6*k)});
   // The loop's end is where you grab it.
   const on=s.clouds.some(c=>hypot(c.x-l.x,c.y-l.y)<15*sizeAt(s.view));arc(l.x*u,l.y*u,on?30*kc:4,0,TAU,on?1.2:1.4,col,(on?.6:.75)*o)}
@@ -1710,13 +1712,13 @@ function advise(){
     if(drag.tool==='stream')return!inReach(s,c)?'Too far for a siphon':s.streams.some(v=>v.cloud===c.id)?'Already pouring':`Pour in this ${tag(c.fuel)}`;
     const room=s.layer-s.layers[c.fuel]+burnOf(s,c.fuel)*away(c)/(R.pull.speed*sizeAt(s.view));return c.gas>room+1?`Only part of this ${tag(c.fuel)} will fit`:`Drop in this ${tag(c.fuel)}`}
   if(s.ending||s.offer&&!held)return'';
-  if(paused)return`Paused${build().length?`<small>${build().join(', ')}</small>`:''}${begun?`<small>Ending the run keeps ${points(s.endless===null?s.total:s.score)} ${floor(s.endless===null?s.total:s.score)===1?"point":"points"}${s.endless===null?', but counts as a loss':''}</small>`:''}`;
+  if(paused)return`Paused${build().length?`<small>${build().join(', ')}</small>`:''}${begun?`<small>Ending the run keeps ${points(s.endless===null?s.total:s.score)} ${floor(s.endless===null?s.total:s.score)===1?"point":"points"}${s.endless===null?', but counts as a loss':''}.</small>`:''}`;
   if(lesson)return tip.startsWith('Too far')&&T-tipAt<tipFor||tip.startsWith('Nothing on')&&lesson.id!=='drag'&&T-tipAt<tipFor?tip:lesson.text;
-  const n=stageOf(s).fuels,f=s.layers.findIndex((v,i)=>i<n&&v<=0);
-  const left=ironOf(s)>0?`<small>${secs(Math.ceil(stageOf(s).seconds-s.stageTime))} to go</small>`:'';
+  const n=stageOf(s).fuels,f=s.layers.reduce((a,v,i)=>i<n&&v<=0&&(a<0||s.empty[i]>s.empty[a])?i:a,-1); // the empty fuel closest to ending the run
+  const left=ironOf(s)>0?`<small>${secs(Math.ceil(stageOf(s).seconds-s.stageTime))} to the supernova</small>`:'';
   // A tool in hand keeps its instruction, even under a warning.
   const armed=tool==='stream'?'<small>Tap a cloud on or inside the dotted circle</small>':tool==='pull'&&ready('pull')?'<small>Tap any cloud</small>':'';
-  if(f>=0)return`Out of ${tag(f)}!${armed||left||hint('count','<small>Feed it before the count reaches 0</small>',3)}`;
+  if(f>=0)return`Out of ${tag(f)}!${armed||(left?'<small>Feed it before the count reaches 0</small>':hint('count','<small>Feed it before the count reaches 0</small>',3))}`;
   const low=s.layers.indexOf(min(...s.layers.slice(0,n)));
   const scarce=s.layers[low]<s.layer*.25,also=scarce?`<small>Low on ${tag(low)} too</small>`:'<small>Tap it to send a comet</small>';
   if(s.mate?.level<=0)return`The second star is out of fuel!${also}`;
@@ -1730,6 +1732,7 @@ function advise(){
   if(!begun&&R.swirl)return'The fuel circles the star<small>Loops stay where you put them and catch what drifts by</small>';
   if(!begun)return'Keep the star burning<small>Drag from it through some fuel, or tap the fuel</small>';
   if(drag?.none)return tool==='pull'?'Freefall is resting':'Every comet is out. Drag a loop\'s end to move it';
+  if(R.swirl&&begun&&s.comets.some(c=>c.loop&&!c.cargo.length&&!onLoop(c.loop).length)&&((told.net??0)<2||hinting==='net'))return hint('net','An empty loop is waiting for the next cloud<small>Leave it there, or drag its end to some fuel</small>',2);
   if(tool==='stream')return hint('stream','Tap a cloud on or inside the dotted circle',3);
   if(tool==='pull')return ready('pull')?hint('pull','Tap any cloud',3):'Freefall is resting';
   if(s.planets&&inTune(s)&&ready('comet')&&((told.tune??0)<4||hinting==='tune'))return hint('tune','In tune!<small>Comets sent now carry more</small>',4);
@@ -1752,7 +1755,7 @@ KINDS.forEach((q,i)=>$('tools').children[i].onclick=()=>{document.body.classList
 function controls(){audio?.pause(paused);$('sound').innerHTML=`<svg viewBox="0 0 14 12" style="width:14px"><path d="M0 4h3l4-4v12L3 8H0z"/><path fill="none" stroke="currentColor" stroke-width="1.5" d="${silent?'M9 4l4 4M13 4l-4 4':'M9 3.5q2.5 2.5 0 5M11 1.5q4.5 4.5 0 9'}"/></svg>`;$('sound').setAttribute('aria-label',silent?'Turn sound on':'Turn sound off');$('pause').innerHTML=paused?'<svg viewBox="0 0 12 12"><path d="M2 0l10 6-10 6z"/></svg>':'<svg viewBox="0 0 12 12"><path d="M1 0h3.5v12H1zM7.5 0H11v12H7.5z"/></svg>';$('pause').setAttribute('aria-label',paused?'Play':'Pause');$('pause').setAttribute('aria-pressed',paused);$('x1').setAttribute('aria-pressed',!paused&&speed===1);$('x2').setAttribute('aria-pressed',!paused&&speed===2)}
 const build=()=>[...s.fused.map(f=>FUSIONS[f].name),...s.gifts.filter(q=>GIFTS[q].once&&!s.fused.includes(fusionOf(q)?.id)).map(q=>GIFTS[q].name+(strength(s,q)?` +${strength(s,q)}%`:''))];
 const mates=q=>s.gifts.filter(o=>GIFTS[o].once&&(GIFTS[o].pairs.includes(q)||GIFTS[q].pairs?.includes(o))).map(o=>GIFTS[o].name);
-const offers=()=>s.offer.map(q=>{const m=GIFTS[q].once?mates(q):[],f=fusionOf(q),done=f&&has(s,f.other),basic=!knows('pick');return{name:done?f.name:GIFTS[q].name,sub:done?`${GIFTS[q].name} completes it. ${f.text}`:GIFTS[q].text,art:basic?'':glyph(q),cls:done?'fuse':'',run:()=>{const id=take(s,q);if(id)startFusion(id)},pair:done||basic?'':f?`Half of a fusion with ${GIFTS[f.other].name}.`:m.length&&`Works with ${m.join(' and ')}.`}});
+const offers=()=>s.offer.map(q=>{const m=GIFTS[q].once?mates(q):[],f=fusionOf(q),done=f&&has(s,f.other),basic=!knows('pick');return{name:done?f.name:GIFTS[q].name,sub:done?`Fuses ${GIFTS[q].name} with ${GIFTS[f.other].name}. ${f.text}`:GIFTS[q].text,art:basic?'':glyph(q),cls:done?'fuse':'',run:()=>{const id=take(s,q);if(id)startFusion(id)},pair:done||basic?'':f?`Half of a fusion with ${GIFTS[f.other].name}.`:m.length&&`Works with ${m.join(' and ')}.`}});
 // Panels can open mid-tap, so they ignore the first half second.
 let cardAt=-9;const early=()=>performance.now()/1000-cardAt<(window.testing?0:.5);
 function card(title,text,picks,huge=false){if(T-tipAt>=tipFor)tip='';if($('card').hidden)cardAt=performance.now()/1000;$('foot').hidden=true;$('card').hidden=false;$('title').textContent=title;$('title').className=huge?'huge':'';$('text').innerHTML=text;
@@ -1762,7 +1765,7 @@ function card(title,text,picks,huge=false){if(T-tipAt>=tipFor)tip='';if($('card'
 const count=(n,q)=>n===1?`a ${q}`:`${n} ${q}s`,gains=b=>KINDS.filter(q=>b[q]).map(q=>count(b[q],NAME[q].toLowerCase())).join(' and ');
 const SILENCE=.95,SHOW={supernova:5.1,collapse:2.2}; // seconds an ending plays before its panel
 // What has happened inside the star by the time each stage begins.
-const CHANGE=['',`The ${tag(1)} it made is burning too.`,`The ${tag(2)} it made is burning too.`,'Its center is burning oxygen now, and every fuel goes faster.','Its center is down to silicon. After this, only iron is left.'];
+const CHANGE=['',`The ${tag(1)} it made is burning too.`,`The ${tag(2)} it made is burning too.`,'Its center is burning oxygen too. You still feed the same three fuels, only faster.','Its center is down to silicon. After this, only iron is left.'];
 let ended=null;
 /** The first time a half disc is on a card, say what it is. */
 const halfDisc=()=>{if(knows('fusion')||!knows('pick')||!s.offer?.some(q=>fusionOf(q)))return'';learn('fusion');return' A half disc is half of a fusion. Own both halves and they become one.'};
@@ -1860,7 +1863,7 @@ function goOn(){if(!lesson?.next||T-sceneAt<.5||T-roseAt<1.4)return;sceneAt=T;au
 $('next').onclick=()=>{goOn();board.focus()};
 /** What to teach right now, if anything. The clock waits until it's done. The rest is what the board points at. */
 function teach(){
-  if(held&&s.offer&&!paused&&!fusing&&$('map').hidden)return s.stage===1?knows('newfuel')?{id:'why',halt:true,next:true,text:beat('Now the ash is burning too.',`The center ran short of ${tag(0)}, so gravity squeezed it until the ${tag(1)} caught fire. Your star needs both to hold itself up.`)}:{id:'newfuel',halt:true,next:true,text:beat('Your star has made helium.',`Burnt ${tag(0)} doesn’t disappear. It becomes ${tag(1)}, and piles up in the center like ash.`)}:{id:'ash',halt:true,next:true,text:beat('Helium leaves ash as well.',`Burnt ${tag(1)} becomes ${tag(2)}. Gravity squeezed harder, and now that’s burning too. Each new fuel burns out faster than the last.`)};
+  if(held&&s.offer&&!paused&&!fusing&&$('map').hidden)return s.stage===1?knows('newfuel')?{id:'why',halt:true,next:true,text:beat('Now the ash is burning too.',`The very center has used up its ${tag(0)}, so gravity squeezed it until the ${tag(1)} caught fire. Your star needs both to hold itself up.`)}:{id:'newfuel',halt:true,next:true,text:beat('Your star has made helium.',`Burnt ${tag(0)} doesn’t disappear. It becomes ${tag(1)}, and piles up in the center like ash.`)}:{id:'ash',halt:true,next:true,text:beat('Helium leaves ash as well.',`Burnt ${tag(1)} becomes ${tag(2)}. Gravity squeezed harder, and now that’s burning too. Each new fuel burns out faster than the last.`)};
   if(s.iron&&!knows('iron')&&!s.ending&&!s.offer&&!paused&&!fusing&&$('map').hidden&&s.endless===null)return{id:'iron',halt:true,next:true,text:beat('The center is turning to iron.','Iron gives no heat, so this is the end. Keep it burning to the last, and it goes out as a supernova.')};
   if(LESSONS.every(knows)||s.ending||s.offer||paused||fusing||!$('map').hidden||s.mate)return null;
   const idle=s.comets.some(c=>!c.loop),t=s.stageTime;
@@ -2064,11 +2067,11 @@ board.addEventListener('pointermove',e=>{if(!e.isPrimary||!drag||drag.none||drag
   if(drag.tool){drag.cloud=cloudAt(x,y);return}
   if(!drag.loop&&hypot(x-drag.from[0],y-drag.from[1])<8/u)return;drag.home=hypot(x,y)<s.star+6/u;drag.loop=loopTo(s,x,y)});
 function useTool(q,c){if(q==='stream'&&!inReach(s,c))note('Too far for a siphon',2);else if(q==='stream'?pour(s,c):pull(s,c)){tool='comet';used[q]=1;learn(q)}}
-function fly(i,l,mate=false){const moved=!!s.comets[i].loop;if(lesson?.id==='drag'&&choice==null&&onLoop(l).length<2&&++tries<3)return;taught(l,moved);setLoop(s,i,l,mate);if(s.comets[i].pending)note("New route after delivery",2);const was=begun;begun=true;if(!was)controls();audio?.launch(l.far/(R.halfHeight*s.view),l.x/(R.halfWidth*s.view),s.stage)}
+function fly(i,l,mate=false){const moved=!!s.comets[i].loop;if(lesson?.id==='drag'&&choice==null&&onLoop(l).length<2&&++tries<3)return;taught(l,moved);setLoop(s,i,l,mate);if(s.comets[i].pending)note("New route after delivery",2);const was=begun;begun=true;if(!was){controls();if(R.swirl)note('The fuel circles the star<small>Loops stay where you put them and catch what drifts by</small>',6)}audio?.launch(l.far/(R.halfHeight*s.view),l.x/(R.halfWidth*s.view),s.stage)}
 board.addEventListener('pointerup',e=>{
   if(!e.isPrimary)return;
   if(drag?.tool){const c=drag.cloud&&s.clouds.includes(drag.cloud)?drag.cloud:null;if(c)useTool(drag.tool,c);drag=null;return}
-  if(drag?.loop){if(drag.home){if(s.comets[drag.comet].loop){setLoop(s,drag.comet,null);if(s.comets[drag.comet].pending)note('Returning after delivery',2)}}else if(nearMate(drag.loop.x,drag.loop.y))send(drag.comet,s.mate);else if(!R.swirl&&!onLoop(drag.loop).length){if(lesson?.id==='drag')tries++;note('Nothing on that loop<small>The comet stays where it was</small>',2)}else fly(drag.comet,drag.loop)}
+  if(drag?.loop){if(drag.home){if(s.comets[drag.comet].loop){setLoop(s,drag.comet,null);if(s.comets[drag.comet].pending)note('Returning after delivery',2)}}else if(nearMate(drag.loop.x,drag.loop.y))send(drag.comet,s.mate);else if(!R.swirl&&!onLoop(drag.loop).length){if(lesson?.id==='drag')tries++;note('Nothing on that loop<small>The comet stays where it was</small>',2)}else{const l=drag.loop,on=R.swirl&&closest(s.clouds.filter(c=>hypot(c.x-l.x,c.y-l.y)<R.cloudSize*1.4*sizeAt(s.view)));fly(drag.comet,on?aimAt(s,on):l)}}
   else if(drag?.held);else if(drag?.tap&&(drag.tap===s.mate||s.clouds.includes(drag.tap)))send(drag.idle,drag.tap);
   if(drag?.none)setTimeout(()=>{if(drag?.none)drag=null},1800);else drag=null});
 board.addEventListener('pointercancel',e=>{if(e.isPrimary)drag=null});

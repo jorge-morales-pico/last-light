@@ -16,6 +16,8 @@ He played about six stars and sent notes. Everything here is built. Where it dif
 | Story | Says what burning is, why ash is left, why it burns too, and what iron means. Iron has its own beat, which returning players see once |
 | Music | See below |
 
+The reviewer then played it. Nothing blocked play. Fixed from that report: warnings name the empty fuel closest to ending the run, the last countdown says it's to the supernova, a cloud tapped while the view pulls back gets a loop that reaches it, and on Frozen gale a drag aims ahead like a tap and waiting loops no longer look dead. Left open: a siphon can appear to cross another cloud, and "Works with" still names upgrades that have already fused.
+
 Late in a run there could be fewer than three cards, and a reroll could leave none. There are now always three.
 
 **Music.** Hydrogen is two notes, and each stage adds one, up to six. The iron core is a march in D major: eight chords over 35 seconds that lead into the supernova's D major chord, with a pulse that speeds up from 104 to 138 beats a minute. Deliveries and flares join its key. The galaxy has its own sound, a slow music box over one low note. Igniting a star stops everything, then lands on a deep beat and the first two notes. Only measured, not heard: Jorge judges it.

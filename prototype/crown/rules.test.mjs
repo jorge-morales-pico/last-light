@@ -197,3 +197,13 @@ test('on a circling star, fuel stays on the board and a sent comet meets its clo
   assert.ok(s.comets[0].cargo.length);
   useTwists();
 });
+
+test('a comet sent while the view is pulling back still reaches its cloud', () => {
+  useTwists();
+  for (let seed = 1; seed < 20; seed++) {
+    const s = newRun(seed);
+    Object.assign(s, { stage: 2, stageTime: 0, view: RULES.stages[1].view, star: RULES.stages[1].star });
+    s.clouds = [{id: 999, x: 0, y: RULES.halfHeight * RULES.stages[2].view - 30, fuel: 2, gas: 5, full: 5}];
+    assert.equal(crosses(aimAt(s, s.clouds[0]), s.clouds, s.view).length, 1);
+  }
+});
