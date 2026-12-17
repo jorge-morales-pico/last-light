@@ -160,7 +160,7 @@ const path=(P,w,col,o=1,dash,shut)=>{g.globalAlpha=o;g.lineCap='butt';if(dash)g.
 const jobs=[];
 function bake(w,h,fn,after){const c=document.createElement('canvas');c.width=w;c.height=h;const z=c.getContext('2d'),I=z.createImageData(w,h),A=I.data,o=[0,0,0,255];let y=0;c.ready=false;
   c.work=until=>{while(y<h){for(let x=0,i=y*w*4;x<w;x++,i+=4){o[3]=255;fn(x-w/2+.5,y-h/2+.5,o);A[i]=o[0];A[i+1]=o[1];A[i+2]=o[2];A[i+3]=o[3]}y++;if(performance.now()>until)break}
-    if(y<h)return false;z.putImageData(I,0,0);if(after)onto(c,after);return c.ready=true};jobs.push(c);return c}
+    if(y<h)return false;z.putImageData(I,0,0);if(after)onto(c,after);c.ready=true;c.done?.();return true};jobs.push(c);return c}
 const work=ms=>{const until=performance.now()+ms;while(jobs.length&&performance.now()<until)if(jobs[0].work(until))jobs.shift()};
 const wave=(a,i,m)=>1+m*(.034*sin(3*a+i*1.7+.6)+.022*sin(5*a+i*2.3)+.008*sin(9*a+i)),grain=(v,z,p)=>v*1.2-.14+z*.62>.5?p[1]:p[0];
 const bodies=[],shells=[],AT=[42,53,61,70,79]; // the star's size on a phone, stage by stage
@@ -173,7 +173,7 @@ const RAYS=1440,starAt=(i,r,M)=>(L=>(x,y,o)=>{const d=hypot(x,y)/r;if(d>=1.01){o
 const SIMMER=(()=>{const A=new Float32Array(65536),at=(x,y,n)=>{const i=floor(x),j=floor(y);let p=x-i,q=y-j;p*=p*(3-2*p);q*=q*(3-2*q);const h=(a,b)=>hash(a%n+n*3,b%n+n*5);return lerp(lerp(h(i,j),h(i+1,j),p),lerp(h(i,j+1),h(i+1,j+1),p),q)};
   for(let y=0;y<256;y++)for(let x=0;x<256;x++)A[y<<8|x]=at(x/16,y/16,16)*.65+at(x/8,y/8,32)*.35-.5;return A})();
 /** A star that can breathe. breathe() reworks a share of its pixels each time, so a big one costs no more than a small one. */
-function makeStar(i,r){const w=r*2+8,n=w*w,M={w,n:0,at:new Uint32Array(n),ray:new Uint16Array(n),d:new Float32Array(n),z:new Float32Array(n),x:new Int16Array(n),y:new Int16Array(n)},c=bake(w,w,starAt(i,r,M));
+function makeStar(i,r){const w=r*2+8,n=w*w,M={w,n:0,at:new Uint32Array(n),ray:new Uint16Array(n),d:new Float32Array(n),z:new Float32Array(n),x:new Int16Array(n),y:new Int16Array(n)},c=bake(w,w,starAt(i,r,M));c.r=r;
   const L=BODY[i],N=L.length,ink=L.flatMap(([p,q])=>[rgb(p),rgb(q)]).map(([a,b,e])=>(b<<8|a|e<<16)>>>0),edge=Array.from({length:N+1},()=>new Float32Array(RAYS));let I,P,turn=0;
   c.breathe=t=>{if(!I){I=c.getContext('2d').getImageData(0,0,w,w);P=new Uint32Array(I.data.buffer)}
     for(let j=0;j<N;j++){const s=j%2?-1:1;for(let b=0;b<RAYS;b++){const a=b/RAYS*TAU;edge[j][b]=j?L[j][2]*(1+.034*sin(3*a+j*1.7+.6+s*t*.16)+.022*sin(5*a+j*2.3-s*t*.23)+.008*sin(9*a+j+t*.4)+.02*(sin(2*a+t*.31+j*2)-sin(2*a+j*2))):1}}
@@ -181,9 +181,18 @@ function makeStar(i,r){const w=r*2+8,n=w*w,M={w,n:0,at:new Uint32Array(n),ray:ne
     for(let q=turn++%step;q<n;q+=step){const b=ray[q],e=d[q];let j=0;while(j<N-1&&e<edge[j+1][b])j++;const o=edge[j][b],f=(y[q]+oy&255)<<8|x[q]+ox&255,h=(y[q]-py&255)<<8|x[q]-px&255,v=(o-e)/max(.06,o-edge[j+1][b]);
       const k=at[q]>>2;P[k]=P[k]&0xff000000|ink[v*1.2+z[q]+(SIMMER[f]+SIMMER[h])*STIR>.5?j*2+1:j*2]}
     c.getContext('2d').putImageData(I,0,0)};return c}
-const STIR=.55,makeBody=i=>bodies[i]=makeStar(i,AT[i]*2);
-const makeShell=i=>shells[i]=bake(560,1000,(L=>(x,y,o)=>{x/=1.2;y/=1.2;const d=hypot(x,y),a=atan2(y,x),z=rnd()-.5;let n=-1;while(n<L.length-1&&d<L[n+1].r*wave(a,n+1,.35))n++;if(n<0){o[3]=0;return}
-  const b=L[n].r*wave(a,n,.35),e=n<L.length-1?L[n+1].r*wave(a,n+1,.35):AT[i]+10,C=grain((b-d)/max(6,b-e),z,L[n].p),rim=b-d<.9;for(let j=0;j<3;j++)o[j]=rim?C[j]*.68+[255,154,82][j]*.32:C[j]})(SHELL[i].map(([r,...p])=>({r,p:p.map(rgb)}))));
+const STIR=.55,bodySize=i=>round(AT[i]*2*clamp(baseU*D/2.166,1,3)),makeBody=i=>bodies[i]=makeStar(i,bodySize(i));
+/** On a bigger screen the stars are worked out again, sharper, and swapped in when they're done. */
+function sharpen(){for(let i=0;i<5;i++)if(bodies[i]&&bodySize(i)>(bodies[i].next??bodies[i]).r*1.15){const c=bodies[i].next=makeStar(i,bodySize(i));c.done=()=>{bodies[i]=c}}}
+// The layers the star has shed. Their edges are drawn as curves, so they stay smooth at any size. Only the grain is a picture.
+const ring=(n,r,more=0)=>Array.from({length:240},(_,j)=>{const a=j/240*TAU,d=r*wave(a,n,.35)+more;return[d*cos(a),d*sin(a)]});
+function makeShell(i){const L=SHELL[i].map(([r,...p])=>({r,p:p.map(rgb)})),N=L.length,inner=n=>n<N-1?L[n+1].r:AT[i]+10;
+  const c=shells[i]=bake(560,1000,(x,y,o)=>{x/=1.2;y/=1.2;const d=hypot(x,y),a=atan2(y,x),z=rnd()-.5;let n=-1;while(n<N-1&&d<L[n+1].r*wave(a,n+1,.35))n++;o[3]=0;if(n<0)return;
+    const b=L[n].r*wave(a,n,.35),e=n<N-1?L[n+1].r*wave(a,n+1,.35):AT[i]+10,v=(b-d)/max(6,b-e);if(v<.9&&v*1.2-.14+z*.62>.5){o[0]=L[n].p[1][0];o[1]=L[n].p[1][1];o[2]=L[n].p[1][2];o[3]=255}});
+  const shape=(...P)=>{const q=new Path2D();for(const R of P){R.forEach(([x,y],j)=>j?q.lineTo(x,y):q.moveTo(x,y));q.closePath()}return q};
+  c.bands=L.map((l,n)=>{const m=n<N-1?n+1:99,w=.18*(l.r-inner(n)),A=ring(n,l.r),B=m===99?ring(0,0,inner(n)+w):ring(m,inner(n),w),C=m===99?ring(0,0,inner(n)-12):ring(m,inner(n));
+    return{light:shape(A,B),dark:shape(B,C),edge:shape(A),color:SHELL[i][n][1],shade:SHELL[i][n][2],rim:`rgb(${l.p[0].map((v,j)=>round(v*.68+[255,154,82][j]*.32)).join()})`}})}
+function drawShell(c,z){g.save();g.scale(z,z);for(const b of c.bands){g.fillStyle=b.shade;g.fill(b.dark,'evenodd');g.fillStyle=b.color;g.fill(b.light,'evenodd')}g.drawImage(c,-233.33,-416.67,466.67,833.33);g.lineWidth=.9;for(const b of c.bands){g.strokeStyle=b.rim;g.stroke(b.edge)}g.restore()}
 // The shadow that bites into the star from a starving fuel's side.
 let bite,nova,sky;
 function makeRest(){bite=bake(240,240,(x,y,o)=>{const d=hypot(x,y)/100+(rnd()-.5)*.2;o[0]=12;o[1]=3;o[2]=4;o[3]=d<1?214:0});
@@ -240,7 +249,7 @@ let cardTop=600;
 // How finely to draw. Very large screens are held back to keep the speed up.
 const sharp=(w,h)=>min(2,max(1.5,devicePixelRatio||1),sqrt(6e6/(w*h)));
 function sizeBoard(){facing();const w=board.clientWidth,h=board.clientHeight;if(!w||!h)return false;if(w===W&&h===H&&D===sharp(w,h))return true;
-  W=w;H=h;D=sharp(w,h);board.width=W*D;board.height=H*D;if(wide){const side=$('hud').offsetLeft+92;baseU=min((H-18)/336,(W-2*side)/480);baseY=H/2}else{const top=88,low=H-112;baseU=min(W/360,(low-top)/480);baseY=(top+low)/2}CX=W/2;makeSky();return true}
+  W=w;H=h;D=sharp(w,h);board.width=W*D;board.height=H*D;if(wide){const side=$('hud').offsetLeft+92;baseU=min((H-18)/336,(W-2*side)/480);baseY=H/2}else{const top=88,low=H-112;baseU=min(W/360,(low-top)/480);baseY=(top+low)/2}CX=W/2;makeSky();sharpen();return true}
 
 const KINDS=['comet','stream','pull'],NAME={comet:'Comet',stream:'Siphon',pull:'Freefall'};
 const ready=q=>q==='comet'?s.comets.filter(c=>!c.loop).length:q==='stream'?s.streams.filter(v=>!v.cloud).length:s.pulls.filter(p=>!p.cloud&&p.rest<=0).length;
@@ -338,7 +347,7 @@ function draw(){
   const over=s.ending?max(0,T-(overAt??=T)-(s.ending==='supernova'?.95:0)):0,gone=s.ending==='collapse'?ease(0,1.6,over):0;
   g.save();g.translate(CX,CY);drawSky(v,1-.5*gone);
   // Layers the star has let go, then the measured arcs, both far behind the board.
-  const q=U/1.083;for(const[i,o]of[[s.stage-1,1-grown],[s.stage,grown]])if(o>0&&shells[i]?.ready){const z=q*(i===s.stage?.86+.14*grown:1);g.globalAlpha=o*(1-.45*fail);g.save();if(wide)g.rotate(-PI/2);g.drawImage(shells[i],-233*z,-417*z,467*z,833*z);g.restore()}g.globalAlpha=1;
+  const q=U/1.083;for(const[i,o]of[[s.stage-1,1-grown],[s.stage,grown]])if(o>0&&shells[i]?.ready){const z=q*(i===s.stage?.86+.14*grown:1);g.globalAlpha=o*(1-.45*fail);g.save();if(wide)g.rotate(-PI/2);drawShell(shells[i],z);g.restore()}g.globalAlpha=1;
   // Arcs at fixed real distances. They shrink as the view pulls back, and the star swallows them one by one.
   [78,118,172,250,360,510,700,930].forEach((d,i)=>{const r=d*u,o=ease(E+8,E+46,r)*(1-ease(H*.5,H*.62,r))*(1-.5*gone)*lerp(.34,.17,age/4)*onStage(3),y=calm.matches?0:T*.006*(i%2?1:-1),a=i*2.4+y,b=a+3+i%3*.9;if(o<.01)return;arc(0,0,r,a,b,.8,GOLD,o)});
   // Fire
@@ -372,7 +381,7 @@ function draw(){
   // The star. While its core turns to iron it whitens from the middle and trembles.
   g.save();if(iron&&!s.ending&&!calm.matches)g.translate(1.8*iron*sin(T*61),1.8*iron*sin(T*53+1));
   disc(0,0,E+3,'#060304');
-  for(const[i,o]of[[s.stage-1,1],[s.stage,grown]])if(o>0&&bodies[i]?.ready){const z=E*bodies[i].width/(AT[i]*2);g.globalAlpha=o;g.drawImage(bodies[i],-z/2,-z/2,z,z)}g.globalAlpha=1;
+  for(const[i,o]of[[s.stage-1,1],[s.stage,grown]])if(o>0&&bodies[i]?.ready){const z=E*bodies[i].width/bodies[i].r;g.globalAlpha=o;g.drawImage(bodies[i],-z/2,-z/2,z,z)}g.globalAlpha=1;
   if(!paused)churn+=min(.1,T-churned)*(1+2.5*iron);churned=T;if(!gone&&!calm.matches&&!(flick%2)&&bodies[s.stage]?.ready)bodies[s.stage].breathe(churn);
   if(!bodies[s.stage]?.ready)disc(0,0,E*.98,AGE[s.stage],grown);
   const hot=max(iron,fall);if(hot>0&&!gone){const R1=E*(.3+.62*hot),c=g.createRadialGradient(0,0,0,0,0,R1);c.addColorStop(0,'rgba(255,255,255,.98)');c.addColorStop(.55,`rgba(255,246,222,${.55+.4*hot})`);c.addColorStop(1,'rgba(255,214,140,0)');g.fillStyle=c;g.beginPath();g.arc(0,0,R1,0,TAU);g.fill()}
@@ -612,7 +621,7 @@ function drawCue(){const c=lesson,ring=ringAt!=null&&s.time-ringAt<3.5;if(!c&&!r
 // ---- The map. The star you choose is thrown large into the corner, and touching it starts the run ----
 const LOOKS=[2,0,1,3,0,2,1,0,3,2,1,4]; // which of the star's five ages each one wears once it's alight
 const LINE={cold:'Comets are slow, but carry more.',windy:'The wind never rests.',wild:'Flares never stop coming.',giant:'Big and hungry. Every stage is short.',sparse:'Few clouds, all of them rich.',twin:'Two stars to feed.'};
-let selected=0,before=0,swungAt=-9,mapSize='',P=null,roseAt=-9,rose=null;
+let selected=0,swung=null,aimed=null,swungAt=-9,mapSize='',P=null,roseAt=-9,rose=null;
 const SWING=.42,RISE=.9;
 /** Where everything goes on a screen w by h. r: the big star's size. R: the comet's track round it. k: the map's scale. */
 function place(w,h){
@@ -633,29 +642,42 @@ function plate(tall){
 const portraits=new Map(),portrait=age=>{if(!bodies[age].ready)return'';if(!portraits.has(age))portraits.set(age,bodies[age].toDataURL());return portraits.get(age)};
 // The big star is worked out sharp at its own size, a few rows at a time. Until then it borrows the small one.
 const bigs=[];
-function big(age){const w=round(P.r*2*D)+8,had=bigs[age];if(had&&abs(had.width-w)<w*.06)return had.ready?had:bodies[age];
-  const r=w/2-4;bigs[age]=makeStar(age,r);jobs.unshift(jobs.pop());return bodies[age]}
+function big(age){const w=round(P.r*2*D)+8,had=bigs[age];if(had&&abs(had.width-w)<w*.06)return had;
+  const c=bigs[age]=makeStar(age,w/2-4);jobs.unshift(jobs.pop());return c}
+/** With nothing else to do, get the other lit stars ready, so choosing one never has to wait. */
+function stock(){if(jobs.length)return;const age=[...new Set(save.lit.map(i=>LOOKS[i]))].find(a=>!bigs[a]||abs(bigs[a].width-round(P.r*2*D)-8)>=bigs[a].width*.06);if(age!=null)big(age)}
 let ball=null;
 function dustBall(){if(ball?.size===P.r)return ball;ball=document.createElement('canvas');ball.size=P.r;ball.width=ball.height=2*P.r*D;onto(ball,()=>{g.scale(D,D);g.translate(P.r,P.r);let n=41;const r=()=>(n=n*16807%2147483647)/2147483647;
   for(let i=0;i<5200;i++){const q=P.r*sqrt(r()),e=r()*TAU,o=(q/P.r)**3;disc(q*cos(e),q*sin(e),.4+r()**5*.9,r()<.2?'#ffcc86':'#b5502c',.08+.62*o*r())}});return ball}
-/** Draws star i large at x, y. from: the way its light comes in. Fire is drawn only on the menu. */
-function bigStar(i,x,y,r,o,from,fire){
-  const age=LOOKS[i];
-  if(save.lit.includes(i)){
-    if(fire){if(!(flick++%2)||calm.matches){lv=[1,0,0];half=[PI,0,0];mid=[-PI*.72,PI/2,PI*5/6];burn(age,1,0,.27)}const z=FB*r/FR;g.globalAlpha=o;g.globalCompositeOperation='screen';g.imageSmoothingQuality='high';g.drawImage(fireC,x-z/2,y-z/2,z,z);g.globalCompositeOperation='source-over'}
-    const b=big(age),z=b===bodies[age]?r*b.width/(AT[age]*2):r*b.width/(b.width/2-4);disc(x,y,r+2,'#060304',o);g.globalAlpha=o;if(b.ready&&!calm.matches&&!(flick%2)){churn+=min(.1,T-churned);churned=T;b.breathe(churn)}if(b.ready)g.drawImage(b,x-z/2,y-z/2,z,z);else disc(x,y,r,AGE[age],o);g.globalAlpha=1}
-  else if(isOpen(i)){disc(x,y,r,'#ff6a3a',o);g.save();g.beginPath();g.arc(x,y,r,0,TAU);g.clip();disc(x-.055*r*cos(from),y-.055*r*sin(from),r,'#7d2412',o);disc(x-.13*r*cos(from),y-.13*r*sin(from),r*1.01,'#140907',o);g.restore()}
-  else{disc(x,y,r,'#060304',o);g.globalAlpha=o;g.drawImage(dustBall(),x-r,y-r,2*r,2*r);g.globalAlpha=1}}
+/** Star i at full size around 0, 0, without its fire. from: the way its light comes in. */
+function paintStar(i,from){const r=P.r,age=LOOKS[i];
+  if(save.lit.includes(i)){const b=big(age),small=bodies[age];disc(0,0,r+2,'#060304');
+    if(!b.ready)b.lent=true;else if(b.lent)b.at??=T;const a=!b.ready?0:b.lent&&!calm.matches?clamp((T-b.at)/.5):1;
+    if(a<1){if(small.ready){const z=r*small.width/small.r;g.drawImage(small,-z/2,-z/2,z,z)}else disc(0,0,r,AGE[age])}
+    if(a>0){if(!calm.matches&&!(flick%2)){churn+=min(.1,T-churned);churned=T;b.breathe(churn)}const z=r*b.width/b.r;g.globalAlpha=a;g.drawImage(b,-z/2,-z/2,z,z);g.globalAlpha=1}}
+  else if(isOpen(i)){disc(0,0,r,'#ff6a3a');g.save();g.beginPath();g.arc(0,0,r,0,TAU);g.clip();disc(-.055*r*cos(from),-.055*r*sin(from),r,'#7d2412');disc(-.13*r*cos(from),-.13*r*sin(from),r*1.01,'#140907');g.restore()}
+  else{disc(0,0,r,'#060304');g.drawImage(dustBall(),-r,-r,2*r,2*r)}}
+// What the corner shows now, what it showed when the last star was chosen, and the star coming in.
+let pane,was,coming;const glow={age:0,on:0,age0:0,on0:0};
+function corner(i,from,p){const n=2*Math.ceil((P.r+4)*D),put=(c,fn)=>onto(c,()=>{g.clearRect(0,0,n,n);g.translate(n/2,n/2);g.scale(D,D);fn()}),lay=(c,o)=>{g.globalAlpha=o;g.drawImage(c,-n/2/D,-n/2/D,n/D,n/D);g.globalAlpha=1};
+  if(pane?.width!==n){[pane,was,coming]=[0,0,0].map(()=>{const c=document.createElement('canvas');c.width=c.height=n;return c});p=1}
+  if(p>=1)return put(pane,()=>paintStar(i,from));
+  put(coming,()=>paintStar(i,from));put(pane,()=>{lay(was,1);lay(coming,p)})}
+/** Draws the corner star at x, y. Its fire slides from one star's color to the next. */
+function bigStar(x,y,r,o,fire){
+  if(fire&&glow.on>.01){if(!(flick++%2)||calm.matches){lv=[1,0,0];half=[PI,0,0];mid=[-PI*.72,PI/2,PI*5/6];burn(glow.age,1,0,.27)}const z=FB*r/FR;g.globalAlpha=glow.on;g.globalCompositeOperation='screen';g.imageSmoothingQuality='high';g.drawImage(fireC,x-z/2,y-z/2,z,z);g.globalCompositeOperation='source-over'}
+  const z=pane.width/D*r/P.r;g.globalAlpha=o;g.drawImage(pane,x-z/2,y-z/2,z,z);g.globalAlpha=1}
 function drawMenu(){
   if(!sizeBoard())return;if(mapSize!==W+'x'+H)drawMap();
-  const t=calm.matches?1:clamp((T-swungAt)/SWING),p=ease(0,1,t),[ax,ay]=onMap(before),[bx,by]=onMap(selected),x=lerp(ax,bx,p),y=lerp(ay,by,p),r=11*P.k;
+  const t=calm.matches?1:clamp((T-swungAt)/SWING),p=ease(0,1,t),[bx,by]=onMap(selected),[ax,ay]=swung??[bx,by],x=lerp(ax,bx,p),y=lerp(ay,by,p),r=11*P.k;aimed=[x,y];
+  const alight=save.lit.includes(selected);glow.on=lerp(glow.on0,alight?1:0,p);glow.age=alight?glow.on0?lerp(glow.age0,LOOKS[selected],p):LOOKS[selected]:glow.age0;stock();
   g=G;g.setTransform(D,0,0,D,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#060304';g.fillRect(0,0,W,H);
   // The light between them: both circles joined along their outer edges, in one flat tone.
   const a=atan2(P.y-y,P.x-x),b=acos((r-P.r)/hypot(P.x-x,P.y-y));g.fillStyle='#1a0c08';g.beginPath();for(const[cx,cy,q,e]of[[x,y,r,1],[P.x,P.y,P.r,1],[P.x,P.y,P.r,-1],[x,y,r,-1]])g.lineTo(cx+q*cos(a+e*b),cy+q*sin(a+e*b));g.fill();disc(x,y,r,'#1a0c08');
-  if(t<1&&before!==selected)bigStar(p<.5?before:selected,P.x,P.y,P.r,abs(2*p-1),a+PI,true);else bigStar(selected,P.x,P.y,P.r,1,a+PI,true)}
+  corner(selected,a+PI,p);bigStar(P.x,P.y,P.r,1,true)}
 /** Starting a run pulls back from the big star until it sits in the middle of its own sky. */
 const rising=()=>calm.matches?1:clamp((T-roseAt)/RISE);
-function drawRise(){const t=rising();if(t>=1||!rose)return;g=G;g.setTransform(D,0,0,D,0,0);bigStar(rose.i,CX,CY,s.star*u,1-ease(.25,.95,t),rose.from,false)}
+function drawRise(){const t=rising();if(t>=1||!rose)return;g=G;g.setTransform(D,0,0,D,0,0);if(pane)bigStar(CX,CY,s.star*u,1-ease(.25,.95,t),false)}
 function drawMap(){
   if(!sizeBoard())return;mapSize=W+'x'+H;P=place(W,H);ball=null;
   const done=save.lit.length===STARS.length,f=n=>n.toFixed(1),newcomer=!save.played&&!openAll,next=openAll||newcomer?undefined:OPENS[save.opened];
@@ -686,11 +708,14 @@ function drawSelection(){
   $('description').textContent=save.lit.length===STARS.length&&justLit>=0?'You lit all twelve. The embers are the ones you lost on the way.':!save.played&&!openAll?'Every star in the galaxy has gone dark. Bring back the first one.':open?p.twists.map(t=>LINE[t]).join(' ')||(knows('choose')?'':'A quiet star. Nothing unusual.'):wait?`${wait===1?'One other thing opens':`${wait} other things open`} before this star. Every run’s points bring it closer.`:'This star opens next. Every run’s points bring it closer.';
   $('again').hidden=i!==0||!save.played||!knows('choose');
   root.setProperty('--star',lit?AGE[age]:'#fff0d8');root.setProperty('--on',lit?ON[age]:'#140907');
-  const b=$('launch'),back=STARS[save.chosen].name;b.style.color=lit?'#12161f':'';
+  const b=$('launch'),back=STARS[save.chosen].name;b.setAttribute('aria-label',open?`${lit?'Play again':'Light it'}: ${p.name}`:`Back to ${back}`);
+  if(T-swungAt>SWING||calm.matches)return label();b.getAnimations().forEach(x=>x.cancel());b.animate([{opacity:1},{opacity:0}],140).onfinish=()=>{label();b.animate([{opacity:0},{opacity:1}],260)}}
+function label(){
+  const i=selected,open=isOpen(i),lit=save.lit.includes(i),b=$('launch'),back=STARS[save.chosen].name;b.style.color=lit?'#12161f':'';
   // "Play again" is 4.3 letters wide, and sits inside the star's innermost ring even as the ring shifts.
-  b.style.fontSize=lit?clamp(2*sqrt(max(0,(BODY[LOOKS[i]].at(-1)[2]*P.r*.9)**2-18**2))/4.3,16,24)+'px':'';b.innerHTML=lit?`Play again${save.best[i]?`<small>Best ${points(save.best[i])}</small>`:''}`:open?'Light it':`Back to<br>${back}`;b.setAttribute('aria-label',open?`${lit?'Play again':'Light it'}: ${p.name}`:`Back to ${back}`)}
+  b.style.fontSize=lit?clamp(2*sqrt(max(0,(BODY[LOOKS[i]].at(-1)[2]*P.r*.9)**2-18**2))/4.3,16,24)+'px':'';b.innerHTML=lit?`Play again${save.best[i]?`<small>Best ${points(save.best[i])}</small>`:''}`:open?'Light it':`Back to<br>${back}`}
 function choose(i){
-  if(i!==selected){if(!knows('choose')){learn('choose');$('news').textContent=''}before=selected;swungAt=performance.now()/1000;justLit=-1}
+  if(i!==selected){if(!knows('choose')){learn('choose');$('news').textContent=''}swung=aimed;Object.assign(glow,{age0:glow.age,on0:glow.on});if(pane)onto(was,()=>{g.clearRect(0,0,was.width,was.height);g.drawImage(pane,0,0)});swungAt=performance.now()/1000;justLit=-1}
   selected=i;if(isOpen(i)){save.chosen=i;keep()}
   wake();audio?.pick();drawSelection()}
 $('launch').onclick=()=>{if(settling())return;if(!isOpen(selected))return choose(save.chosen);const[x,y]=onMap(selected);rose={i:selected,x:P.x,y:P.y,r:P.r,from:atan2(y-P.y,x-P.x)};wake();audio?.pick();start(knows('tap')?undefined:FIRST_SKY);roseAt=performance.now()/1000;for(const id of['hud','foot'])$(id).animate?.([{opacity:0},{opacity:0,offset:.7},{opacity:1}],calm.matches?0:1300);board.focus()};
@@ -717,7 +742,7 @@ function showMap(){mapAt=performance.now()/1000;
   if(!isOpen(save.chosen))save.chosen=0;
   const unlocked=fresh?.find(o=>typeof o==='number');
   if(unlocked!==undefined)save.chosen=unlocked;
-  selected=before=save.chosen;drawMap();justLit=-1;untold=false;if(s.ending)audio?.again()}
+  selected=save.chosen;swungAt=-9;drawMap();justLit=-1;untold=false;if(s.ending)audio?.again()}
 $('skip').onclick=()=>{learn(...LESSONS);if(held){const show=held;held=null;return show()}board.focus()};
 let leaving=false;
 $('leave').onclick=()=>{if(begun&&!s.ending&&!leaving){leaving=true;return}leaving=false;if(begun&&!s.ending){s.endless===null?opening=settle(false):settleEndless();untold=true}showMap()};
@@ -778,7 +803,7 @@ document.addEventListener('visibilitychange',()=>{if(audio)document.hidden?audio
 
 function start(n){board.inert=false;first=n??floor(Math.random()*1e6);useTwists(STARS[save.chosen].twists);settled=false;opening=null;$('map').hidden=true;s=newRun(first,{locked:lockedGifts(),turned:s?.turned??0});begun=false;paused=false;drag=null;choice=null;tool='comet';tip='';acc=0;puffs=[];overAt=null;backAt=-9;shown='';lv=[0,0,0];half=[PI,0,0];mid=[-PI/2,PI/2,PI*5/6];born.clear();ended=null;hinting='';came.length=0;lesson=null;tries=0;ringAt=null;scene=0;sceneAt=T;held=null;fusing=null;reserve=[0,0,0];bursts=[];audio?.again();$('card').hidden=true;$('foot').hidden=false;controls()}
 // The first star is ready at once. The rest are drawn while you play.
-document.fonts?.load('400 20px "Last Light Stencil"');makeBody(0);work(400);for(let i=1;i<5;i++){makeBody(i);if(SHELL[i].length)makeShell(i)}makeRest();jobs.unshift(...jobs.splice(jobs.indexOf(bite),1));
+document.fonts?.load('400 20px "Last Light Stencil"');sizeBoard();makeBody(0);work(400);for(let i=1;i<5;i++){makeBody(i);if(SHELL[i].length)makeShell(i)}makeRest();jobs.unshift(...jobs.splice(jobs.indexOf(bite),1));
 const asked=ask.get('seed');const requested=Number(ask.get('star'));if(ask.has('star')&&validStar(requested))save.chosen=requested;start(asked===null?undefined:Number(asked)||0);if(asked===null)showMap();
 requestAnimationFrame(t=>{last=t;frame(t)});
 }

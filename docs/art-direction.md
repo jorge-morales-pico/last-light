@@ -49,7 +49,8 @@ Everything in the game is a solid shape with a piece missing: the ring around a 
 
 ## Motion
 
-- Choosing a star swings the beam to it in 420 ms while the big star changes.
+- Choosing a star swings the beam to it in 420 ms while the big star changes. The old star stays whole while the new one fades in over it, and the fire slides between their colors. Choosing again partway carries on from what's on screen.
+- Curved edges are drawn as curves, never as a stretched picture. Only grain is a picture.
 - Starting a run moves the big star from the corner to the middle in 900 ms. The menu leaves and the clouds arrive. It should feel like one shot, not a change of page.
 - A star you have just lit catches fire on the map, and its small crown settles.
 - The crown and the star's surface move all the time, slowly. Nothing else on the menu does.
