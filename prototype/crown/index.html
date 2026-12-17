@@ -1831,12 +1831,12 @@ function drawSelection(){
   $('description').textContent=save.lit.length===STARS.length&&justLit>=0?'You lit all twelve. The embers are the ones you lost on the way.':!save.played&&!openAll?'Every star in the galaxy has gone dark. Bring back the first one.':open?p.twists.map(t=>LINE[t]).join(' ')||(knows('choose')?'':'A quiet star. Nothing unusual.'):wait?`${wait===1?'One other thing opens':`${wait} other things open`} before this star. Every run’s points bring it closer.`:'This star opens next. Every run’s points bring it closer.';
   $('again').hidden=i!==0||!save.played||!knows('choose');
   root.setProperty('--star',lit?AGE[age]:'#fff0d8');root.setProperty('--on',lit?ON[age]:'#140907');
-  const b=$('launch'),back=STARS[save.chosen].name;b.setAttribute('aria-label',open?`${lit?'Play again':'Light it'}: ${p.name}`:`Back to ${back}`);
+  const b=$('launch'),back=STARS[save.chosen].name;b.setAttribute('aria-label',open?`${lit?'Play again':'Ignite'}: ${p.name}`:`Back to ${back}`);
   if(T-swungAt>SWING||calm.matches)return label();b.getAnimations().forEach(x=>x.cancel());b.animate([{opacity:1},{opacity:0}],140).onfinish=()=>{label();b.animate([{opacity:0},{opacity:1}],260)}}
 function label(){
   const i=selected,open=isOpen(i),lit=save.lit.includes(i),b=$('launch'),back=STARS[save.chosen].name;b.style.color=lit?'#12161f':'';
   // "Play again" is 4.3 letters wide, and sits inside the star's innermost ring even as the ring shifts.
-  b.style.fontSize=lit?clamp(2*sqrt(max(0,(BODY[LOOKS[i]].at(-1)[2]*P.r*.9)**2-18**2))/4.3,16,24)+'px':'';b.innerHTML=lit?`Play again${save.best[i]?`<small>Best ${points(save.best[i])}</small>`:''}`:open?'Light it':`Back to<br>${back}`}
+  b.style.fontSize=lit?clamp(2*sqrt(max(0,(BODY[LOOKS[i]].at(-1)[2]*P.r*.9)**2-18**2))/4.3,16,24)+'px':'';b.innerHTML=lit?`Play again${save.best[i]?`<small>Best ${points(save.best[i])}</small>`:''}`:open?'Ignite':`Back to<br>${back}`}
 function choose(i){
   if(i!==selected){if(!knows('choose')){learn('choose');$('news').textContent=''}swung=aimed;Object.assign(glow,{age0:glow.age,on0:glow.on});if(pane)onto(was,()=>{g.clearRect(0,0,was.width,was.height);g.drawImage(pane,0,0)});swungAt=performance.now()/1000;justLit=-1}
   selected=i;if(isOpen(i)){save.chosen=i;keep()}

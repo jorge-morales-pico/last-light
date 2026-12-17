@@ -49,7 +49,7 @@ On First light, picking upgrades at random wins 28%, 43% and 48%, and sending co
 
 ## The first run
 
-A new player sees one dark star, a line of story and "Light it". The rest of the galaxy stays out of sight until the first run ends. The first run is a real one, on a sky picked for teaching (seed 18). Nothing about the rules changes.
+A new player sees one dark star, a line of story and "Ignite". The rest of the galaxy stays out of sight until the first run ends. The first run is a real one, on a sky picked for teaching (seed 18). Nothing about the rules changes.
 
 | When | The lesson | Time |
 |---|---|---|
