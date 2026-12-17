@@ -14,6 +14,8 @@ Worth writing down after each star:
 
 Nothing is tuned until this is done.
 
+**2026-12-17:** Jorge sent notes after about half the stars, and they're built (top of `next-phase.md`). He still has the other half to play.
+
 ## 1. Tune what's there
 
 Fix what the play-through turns up, before adding anything.

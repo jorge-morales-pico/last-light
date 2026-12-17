@@ -33,7 +33,7 @@ Everything in the game is a solid shape with a piece missing: the ring around a 
 
 ## Skies
 
-Proposed on 2026-12-17. Not built or judged on a phone yet. In a run, this replaces "warm" in the first line of Color. The menu keeps `#060304`.
+Built on 2026-12-17. Jorge hasn't judged it on a phone yet. In a run, this replaces "warm" in the first line of Color. The menu keeps `#060304`.
 
 Each star has its own ground, its own dust and one huge dark shape, and the shape acts out the star's twist. Wind streams, ice has straight edges, an empty sea has a horizon. Every shape is at least half a screen across and cut off by the glass, so it can't be taken for a cloud or a loop.
 
@@ -137,4 +137,5 @@ Jorge edits audio professionally, so bring him options and raw files, not finish
 - **Orbits have pitch.** How far a comet flies decides how high its note is, so a system of loops becomes a pattern you can hear.
 - **The star is a drone.** One held tone under everything. It deepens as the star ages and wavers as fuel runs low. A star going dark is that tone thinning into silence.
 - **The supernova begins with silence.** The gap before it is what makes it large.
-- **The menu should sound like the same room.** Keep the drone very low under the map, at the pitch of the chosen star's age, so starting a run feels like moving closer.
+- **The menu is a different place.** Jorge asked for a bigger change between the galaxy and a run. The galaxy is a slow music box over one very low note. Igniting a star cuts it off.
+- **The star grows a note at a time.** Hydrogen is two notes and each stage adds one. The iron core is a march in a bright key, and the supernova is the chord it was heading for.

@@ -107,6 +107,7 @@ Carbon burns into heavier elements, which burn in turn, until iron, which takes 
 ### A star's life is a struggle against gravity
 Gravity keeps trying to crush a star. The heat from burning fuel pushes back, and when the burning stops the core collapses. Hydrogen burns into helium, and helium into carbon. Stars form out of giant clouds that are mostly hydrogen.
 - **Game:** the story a new player reads in their first run.
+- **Why ash burns too:** when a core runs out of one fuel, it contracts and heats up until the next fuel can burn. That repeats, faster each time, until iron. ([OpenStax 22.1](https://openstax.org/books/astronomy-2e/pages/22-1-evolution-from-the-main-sequence-to-red-giants) and [23.2](https://openstax.org/books/astronomy-2e/pages/23-2-evolution-of-massive-stars-an-explosive-finish), opened and read 2026-12-17)
 - **Simplified:** real stars don't gather more fuel with comets or by drinking in clouds. That part is the game.
 - **Sources:** [NASA, Imagine the Universe](https://imagine.gsfc.nasa.gov/science/objects/stars1.html), [NASA, Stars](https://science.nasa.gov/universe/stars/) (opened and read 2026-12-16)
 

@@ -1,3 +1,36 @@
+# After the first half of Jorge's play-through (2026-12-17)
+
+He played about six stars and sent notes. Everything here is built. Where it differs from the sections below, this one wins.
+
+| His note | What was wrong, or what changed |
+|---|---|
+| Sun flashing blue and yellow | A Safari fault: a picture that is redrawn all the time sometimes came out with red and blue swapped. Those pictures now live in ordinary memory (`OFTEN` in `template.html`). Reproduced in Safari's engine on a Mac, about 27 bad frames in 480, and none after. Chrome never did it |
+| View ends up far away | A turning phone reports its new size and its new direction at different moments. The zoom was worked out once, from a mix of the two, and kept |
+| Flare star | The rules did fill the fuel. The picture still showed it being thrown out. Grains now fall in, and the warning is 2 seconds instead of 8 |
+| Overflow | Was: everything that doesn't fit goes to the lowest fuel. Now: half of it turns into the next fuel, hydrogen to helium and helium to carbon. Carbon has nowhere to go |
+| Too many rerolls | Two for the whole run. Clean stages no longer earn any. Before, 2 to 6 |
+| Something for resting comets | **Night watch:** each one gathers .05 gas a second for the lowest fuel, up to 8 comets |
+| Do comets carry more than one fuel? | Yes, one load from every cloud on the loop. Each load is now a bead behind the comet, bigger when it's a bigger load |
+| Frozen gale too close to Cold reach | Its wind now blows in circles (`swirl`) and carries the fuel around the star. Loops stay out as nets, and a tap aims ahead of the cloud |
+| A background for each star | See Skies in `art-direction.md` |
+| Story | Says what burning is, why ash is left, why it burns too, and what iron means. Iron has its own beat, which returning players see once |
+| Music | See below |
+
+Late in a run there could be fewer than three cards, and a reroll could leave none. There are now always three.
+
+**Music.** Hydrogen is two notes, and each stage adds one, up to six. The iron core is a march in D major: eight chords over 35 seconds that lead into the supernova's D major chord, with a pulse that speeds up from 104 to 138 beats a minute. Deliveries and flares join its key. The galaxy has its own sound, a slow music box over one low note. Igniting a star stops everything, then lands on a deep beat and the first two notes. Only measured, not heard: Jorge judges it.
+
+**Wins in simulation,** 40 runs each, so gaps under about 15 points mean little:
+
+| Star | 5 s, random | 5 s, builds | 3 s, random | 3 s, builds |
+|---|---|---|---|---|
+| First light | 15% | 55% | 35% | 85% |
+| Frozen gale | 13% | 38% | 40% | 68% |
+
+Builds around one idea at one move every 3 seconds on First light: wind 45%, Meteor shower 43%, disk 38%, pull 38%, flare 30%, Overflow 18%, Night watch 18%. The other stars were not run again. `difficulty` is still 1.
+
+---
+
 # Next phase: upgrades, landscape, galaxy
 
 **All five steps are built** (2026-12-16), in `prototype/crown/`. Simulated players have checked the balance. Whether it's fun is still for people to say. The plan below is kept as written, so this section wins where they differ.
