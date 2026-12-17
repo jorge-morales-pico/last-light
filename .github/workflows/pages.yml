@@ -19,7 +19,7 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: node prototype/crown/build.mjs && mkdir site && cp prototype/crown/index.html site/
+      - run: node prototype/crown/build.mjs && mkdir site && cp -r prototype/crown/{index.html,manifest.webmanifest,sw.js,icons} site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
