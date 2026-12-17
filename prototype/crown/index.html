@@ -108,10 +108,12 @@ canvas:focus-visible{outline:none}
 #foot{position:absolute;inset:auto 20px max(20px,env(safe-area-inset-bottom));text-align:center;pointer-events:none}
 #msg{min-height:46px;margin:0 0 12px;font-size:19px;font-weight:700;line-height:1.2;display:grid;place-items:end center;text-wrap:balance;text-shadow:0 0 8px #060304,0 0 3px #060304}
 #msg small{display:block;margin-top:2px;font-size:16px;font-weight:500;color:var(--dim)}#msg .big{font:400 var(--size-face)/1.1 var(--display)}
+#next{position:relative;width:100%;height:40px;padding-bottom:4px;pointer-events:auto;background:var(--star);color:var(--on);font:400 22px/1 var(--display)}#next::after{content:"";position:absolute;inset:-4px 0}
+#hud.story #time button:not(#skip){display:none}#hud.story #time #skip{margin-left:0}#hud.story #time{margin-top:0}
 #tools{display:flex;gap:var(--seam);pointer-events:auto}
 #tools button{position:relative;flex:1;height:26px;background:var(--band);font-size:16px;line-height:1}#tools button::after{content:"";position:absolute;inset:-9px 0}
 #tools button b{margin-left:7px}#tools button[aria-pressed=true]{background:var(--star);color:var(--on)}
-#tools button.cue{background:var(--ink);color:var(--unlit)}#tools:has(.cue) button:not(.cue){background:var(--band);color:var(--ink)}
+#tools button.cue{outline:3px solid var(--ink);outline-offset:4px}
 #tools button.none{color:#a98d78}#tools button.none[aria-pressed=true]{background:var(--band-held);color:var(--dim)}
 #tools i{position:absolute;left:0;bottom:0;height:3px;background:currentColor;opacity:.75}
 
@@ -159,6 +161,7 @@ canvas:focus-visible{outline:none}
 main.wide{max-width:none;--side:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
 .wide #hud{left:var(--side);width:80px}.wide #time{flex-wrap:wrap}.wide #time #leave,.wide #time #skip{margin-left:0}.wide #score{right:var(--side)}
 .wide #foot{inset:0;text-align:left}.wide #msg{position:absolute;left:var(--side);bottom:22px;max-width:190px;margin:0;min-height:0;font-size:17px;place-items:end start;text-align:left}.wide #msg small{font-size:var(--size-small)}
+.wide #next{position:absolute;right:var(--side);bottom:26px;width:112px}
 .wide #tools{position:absolute;right:var(--side);bottom:26px;width:92px;flex-direction:column;gap:18px}.wide #tools button{flex:none;width:100%}
 .wide #card{inset:0 0 0 auto;width:min(54%,380px);padding-top:12px;display:flex;flex-direction:column}.wide #cardtop{margin-top:auto}.wide #text{padding-top:6px}.wide #picks{margin-top:12px}.wide #picks button{min-height:60px;padding-block:7px}.wide #picks .half,.wide #picks .mid{min-height:48px}.wide .gauge{margin-top:10px}.wide #title.huge{font-size:40px}
 .wide #about{width:190px;bottom:20px}.wide #about p{max-width:176px}
@@ -173,9 +176,9 @@ main.wide{max-width:none;--side:max(20px,env(safe-area-inset-left),env(safe-area
 <body>
 <main>
 <canvas id="board" tabindex="0" role="application" aria-label="The star and the clouds of fuel around it. Drag out from the star to send a comet, or use the arrow keys to choose a cloud and Enter to use it."></canvas>
-<div id="hud"><p id="stage"></p><p id="wait" hidden>Time is waiting</p><div id="time"><button type="button" id="pause"></button><button type="button" id="x1" aria-label="Normal speed">1×</button><button type="button" id="x2" aria-label="Double speed">2×</button><button type="button" id="sound"></button><button type="button" id="turn" aria-label="Switch between tall and wide" hidden><svg viewBox="0 0 14 12" style="width:14px"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M1 .75h4.500v10.500H1zM7.500 6.500h5.750v4.750H7.500"/></svg></button><button type="button" id="leave">Galaxy</button><button type="button" id="skip" hidden>Skip lessons</button></div></div>
+<div id="hud"><p id="stage"></p><p id="wait" hidden>Paused for the lesson</p><div id="time"><button type="button" id="pause"></button><button type="button" id="x1" aria-label="Normal speed">1×</button><button type="button" id="x2" aria-label="Double speed">2×</button><button type="button" id="sound"></button><button type="button" id="turn" aria-label="Switch between tall and wide" hidden><svg viewBox="0 0 14 12" style="width:14px"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M1 .75h4.500v10.500H1zM7.500 6.500h5.750v4.750H7.500"/></svg></button><button type="button" id="leave">Galaxy</button><button type="button" id="skip" hidden>Skip lessons</button></div></div>
 <p id="score" hidden></p>
-<div id="foot"><p id="msg" aria-live="polite"></p><div id="tools"><button type="button"></button><button type="button"></button><button type="button"></button></div></div>
+<div id="foot"><p id="msg" aria-live="polite"></p><button type="button" id="next" hidden>Go on</button><div id="tools"><button type="button"></button><button type="button"></button><button type="button"></button></div></div>
 <div id="card" hidden><div id="cardtop"><h2 id="title"></h2><button type="button" id="reroll"></button></div><p id="text"></p><div id="picks"></div></div>
 <div id="map" hidden>
   <svg id="sky" role="group" aria-label="The galaxy. Choose a star."></svg>
@@ -1436,14 +1439,14 @@ function draw(){
   u=U/v;k=v**-.4*U/1.083;const E=s.star*u*(1-.72*fall**3)*(calm.matches?1:1+.008*sin(T*1.4)+(fail>0&&!s.ending?.012*sin(T*17):0))*fuseScale(),BAND=E+6.5*U/1.083;
   // Levels swell and sink smoothly, and the crowns slide round to make room for a new fuel.
   const MID=[[-PI/2],[-PI/2,PI/2],[-PI/2,PI/6,PI*5/6]][N-1],HALF=PI/N-(N>1?.05:.03);
-  for(let f=0;f<3;f++){lv[f]+=((f<N?clamp(s.layers[f]/s.layer):0)-lv[f])*.14;if(f<N){if(!half[f])mid[f]=MID[f];mid[f]+=(MID[f]-mid[f])*.05;half[f]+=(HALF-half[f])*.05}else half[f]=0}
+  for(let f=0;f<3;f++){lv[f]+=((f<N?lesson?.id==='story'&&scene===2&&!calm.matches?.5+.36*cos((T-sceneAt)*1.5):clamp(s.layers[f]/s.layer):0)-lv[f])*.14;if(f<N){if(!half[f])mid[f]=MID[f];mid[f]+=(MID[f]-mid[f])*.05;half[f]+=(HALF-half[f])*.05}else half[f]=0}
   g=G;g.setTransform(D,0,0,D,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#060304';g.fillRect(0,0,W,H);
   const over=s.ending?max(0,T-(overAt??=T)-(s.ending==='supernova'?.95:0)):0,gone=s.ending==='collapse'?ease(0,1.6,over):0;
   g.save();g.translate(CX,CY);drawSky(v,1-.5*gone);
   // Layers the star has let go, then the measured arcs, both far behind the board.
   const q=U/1.083;for(const[i,o]of[[s.stage-1,1-grown],[s.stage,grown]])if(o>0&&shells[i]?.ready){const z=q*(i===s.stage?.86+.14*grown:1);g.globalAlpha=o*(1-.45*fail);g.save();if(wide)g.rotate(-PI/2);g.drawImage(shells[i],-233*z,-417*z,467*z,833*z);g.restore()}g.globalAlpha=1;
   // Arcs at fixed real distances. They shrink as the view pulls back, and the star swallows them one by one.
-  [78,118,172,250,360,510,700,930].forEach((d,i)=>{const r=d*u,o=ease(E+8,E+46,r)*(1-ease(H*.5,H*.62,r))*(1-.5*gone)*lerp(.34,.17,age/4),y=calm.matches?0:T*.006*(i%2?1:-1),a=i*2.4+y,b=a+3+i%3*.9;if(o<.01)return;arc(0,0,r,a,b,.8,GOLD,o)});
+  [78,118,172,250,360,510,700,930].forEach((d,i)=>{const r=d*u,o=ease(E+8,E+46,r)*(1-ease(H*.5,H*.62,r))*(1-.5*gone)*lerp(.34,.17,age/4)*onStage(3),y=calm.matches?0:T*.006*(i%2?1:-1),a=i*2.4+y,b=a+3+i%3*.9;if(o<.01)return;arc(0,0,r,a,b,.8,GOLD,o)});
   // Fire
   if(!gone||gone<1){if(!(flick++%2)||calm.matches)burn(age,N,fail);const z=FB*E/FR;g.globalCompositeOperation='screen';g.globalAlpha=1-gone;g.imageSmoothingQuality='high';g.drawImage(fireC,-z/2,-z/2,z,z);g.globalCompositeOperation='source-over';g.globalAlpha=1}
   // The board
@@ -1466,7 +1469,7 @@ function draw(){
       const a=atan2(c.y,c.x),d=away(c)*u,B=BAND+5,A=min(d-12*k,max(B,m.length*u)),w=s.shock>0?1.8:1;g.save();g.rotate(a);
       for(const[e,col]of[[2.5,TAG],[0,HUE[c.fuel]]]){g.fillStyle=col;g.beginPath();g.moveTo(A,-2.5*w-e);g.lineTo(B,-7*w-e);g.lineTo(B,7*w+e);g.lineTo(A,2.5*w+e);g.fill()}
       if(m.pouring)for(let j=0;j<4;j++){const z=1-((s.time*(s.shock>0?2:.9)+j/4)%1),x=lerp(B,A,z),y=lerp(5.4,1.6,z)*w;path([[x+4,-y],[x,0],[x+4,y]],1.8,TAG,.6)}g.restore()}
-    for(const c of s.clouds){g.globalAlpha=1;if(gone<.6)drawCloud(c,lit.has(c.id))}
+    const seen=onStage(3);for(const[i,c]of s.clouds.entries()){if(!seen||seen<1&&T-sceneAt<i*.25)continue;g.globalAlpha=1;if(gone<.6)drawCloud(c,lit.has(c.id))}
     if(s.mate&&gone<.6)drawMate(q,aim&&nearMate(aim.x,aim.y)||choice==='mate');
     if(aim)drawLoop(aim,onLoop(aim),true);
     for(const m of[...s.pulls,...s.falling.map(cloud=>({cloud}))])if(m.cloud){const c=m.cloud,x=c.x*u,y=c.y*u;g.save();g.translate(x,y);g.rotate(atan2(y,x));for(let j=1;j<4;j++)arc(-6*k,0,(20+j*7)*k,-.95+j*.1,.95-j*.1,(3.4-j*.6)*k,HUE[c.fuel],1-j*.22);g.restore();disc(x,y,21*k,TAG,.86);mark(c.fuel,x,y,17*k)}
@@ -1487,7 +1490,7 @@ function draw(){
   if(gone){for(const[w,h,col]of[[4.5,.3,'#8c2a12'],[3,.2,'#f07a26'],[1.6,.1,'#fff0c8']])arc(0,0,E+1,-.8-h,-.8+h,w,col,gone,'round')}
   if(!s.ending){
     // The gauge: an equal share of the rim for each fuel, spreading both ways from its mark.
-    for(let f=0;f<N;f++){const L=lv[f],m=mid[f],hf=half[f],hs=hf*L,hue=HUE[f],fl=s.flare?.fuel===f?s.flare:null,w=7*q;
+    const lit0=onStage(2);if(lit0)for(let f=0;f<N;f++){const L=lv[f],m=mid[f],hf=half[f]*lit0,hs=hf*L,hue=HUE[f],fl=s.flare?.fuel===f?s.flare:null,w=7*q;
       arc(0,0,BAND,m-hf,m+hf,w,'#240c0c');arc(0,0,BAND,m-hf,m+hf,1,s.layers[f]<=0?HUE[f]:'#a3593c',.8);
       if(L>.004){arc(0,0,BAND,m-hs,m+hs,w,hue);arc(0,0,BAND+1.6*q,m-hs,m+hs,2.2*q,'#ffffff',.7)}
       if(N>1)for(const z of[-1,1]){const e=m+z*(hf+.05),c=cos(e),d=sin(e);path([[c*(E-2),d*(E-2)],[c*(E+17*q),d*(E+17*q)]],1.5,'#ffe2b0',.9)}
@@ -1496,10 +1499,10 @@ function draw(){
         if(on)for(let i=0;i<34;i++){const r0=hash(i,f),r1=hash(i,f+9),p=calm.matches?r0:(T*(.5+.4*r1)+r0)%1,a=m+(hash(i,f+20)*2-1)*hs,r=BAND+p*46*q;disc(r*cos(a),r*sin(a),(1.9-1.2*p)*q,hue,1-p)}}}
     for(const p of puffs){const z=(T-p.at)/.8;if(z<0||z>1||p.fuel>=N||p.fuel<0)continue;const f=p.fuel;arc(0,0,BAND+z*16*q,mid[f]-half[f]*lv[f],mid[f]+half[f]*lv[f],4*q*(1-z)+.5,'#ffffff',.9*(1-z))}puffs=puffs.filter(p=>T-p.at<.8);
     const low=lv.slice(0,N).indexOf(min(...lv.slice(0,N)));
-    for(let f=0;f<N;f++){const x=BAND*cos(mid[f]),y=BAND*sin(mid[f]),r=(10+s.stage*.5)*q;disc(x,y,r+4*q,TAG);if(f===low&&N>1&&lv[f]<.7)arc(x,y,r+3*q,0,TAU,1.8*q,HUE[f]);mark(f,x,y,r-.5)}
+    if(lit0)for(let f=0;f<N;f++){const x=BAND*cos(mid[f]),y=BAND*sin(mid[f]),r=(10+s.stage*.5)*q;disc(x,y,r+4*q,TAG);if(f===low&&N>1&&lv[f]<.7)arc(x,y,r+3*q,0,TAU,1.8*q,HUE[f]);mark(f,x,y,r-.5)}
     if(s.empty[worst]>0){const r=min(33*q,E*.62);disc(0,0,r,'#ffe9c4');arc(0,0,r+4,-PI/2,-PI/2+TAU*(1-fail),2,'#ffb45c');g.fillStyle='#240a08';g.font=`400 ${r*1.6}px "Last Light Stencil",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(max(1,Math.ceil(R.grace-s.empty[worst])),0,r*.09)}
     // Comets with nothing to do circle the star, ready to go. They wear the planets' rings while they'd leave in tune.
-    const tune=inTune(s),wait=s.comets.filter((c,i)=>!c.loop&&!(drag?.comet===i&&aim)).length;for(let i=0;i<wait;i++){const a=(calm.matches?-.6:T*.22)+i/wait*TAU,r=E+25*q,x=r*cos(a),y=r*sin(a);for(let j=1;j<7;j++)disc(r*cos(a-j*.03),r*sin(a-j*.03),(2.6-j*.32)*q,'#ffffff',.35*(1-j/7));disc(x,y,5*q,TAG,.9);disc(x,y,3.4*q,'#ffffff');rings(x,y,6.4*q,min(1,tune))}}
+    const tune=inTune(s),wait=s.comets.filter((c,i)=>!c.loop&&!(drag?.comet===i&&aim)).length,near=onStage(4);if(near)for(let i=0;i<wait;i++){const a=(calm.matches?-.6:T*.22)+i/wait*TAU-(1-near)*1.6,r=E+25*q+(1-near)*210*q,x=r*cos(a),y=r*sin(a);for(let j=1;j<7;j++)disc(r*cos(a-j*.03),r*sin(a-j*.03),(2.6-j*.32)*q,'#ffffff',.35*(1-j/7));disc(x,y,5*q,TAG,.9);disc(x,y,3.4*q,'#ffffff');rings(x,y,6.4*q,min(1,tune))}}
   // The supernova opens from the star's edge. Keeping it burning closes it again.
   const back=T-backAt,open=s.ending==='supernova'?(fall<1?0:calm.matches?1:1-(1-clamp(over/2.4))**3):back<.8?(1-back/.8)**2:0;
   if(open>0){const far=hypot(W,H),r=lerp(E,far,open);g.save();g.beginPath();g.arc(0,0,r,0,TAU);g.clip();const z=1.04+.06*(1-open)+(calm.matches?0:.012*sin(T*.5));if(nova?.ready){const c=wide?max(1,2*max(CX,W-CX)/(860*q),H/(420*q)):max(1,H/(880*q));g.save();if(wide)g.rotate(-PI/2);g.scale(c,c);g.drawImage(nova,-220*z*q,-450*z*q,440*z*q,900*z*q);g.restore()}else{const c=g.createRadialGradient(0,0,10,0,0,420);['#ffffff','#ffdf8e','#f5862a','#8e1620','#060304'].forEach((h,i)=>c.addColorStop(i/4,h));g.fillStyle=c;g.fillRect(-W,-H,2*W,2*H)}
@@ -1508,12 +1511,12 @@ function draw(){
   if(!s.ending&&rising()>=1)drawCue();
   g.restore();
   // The star's whole life, top right. The ring around the current stage fills as it passes.
-  if(s.endless===null&&!s.offer&&s.ending!=='supernova'){const pad=wide?$('hud').offsetLeft-20:0;let x=W-136-pad;path([[x,31],[W-31-pad,31]],.8,IDLE,.35);[3,4.4,6.2,8.6,11.4].forEach((r,i)=>{x+=[0,17,21,27,33][i];disc(x,31,r+2.5,TAG);i<=s.stage?disc(x,31,r,AGE[i]):arc(x,31,r,0,TAU,1,IDLE,.7);if(i===s.stage&&!s.ending){arc(x,31,r+4,0,TAU,1.6,IDLE,.5);arc(x,31,r+4,-PI/2,-PI/2+TAU*s.stageTime/stageOf(s).seconds,2,iron&&!calm.matches&&sin(T*6)>0?'#ffbe4c':'#ffffff')}})}
+  if(s.endless===null&&(!s.offer||held)&&s.ending!=='supernova'&&lesson?.id!=='story'){const pad=wide?$('hud').offsetLeft-20:0;let x=W-136-pad;path([[x,31],[W-31-pad,31]],.8,IDLE,.35);[3,4.4,6.2,8.6,11.4].forEach((r,i)=>{x+=[0,17,21,27,33][i];disc(x,31,r+2.5,TAG);i<=s.stage?disc(x,31,r,AGE[i]):arc(x,31,r,0,TAU,1,IDLE,.7);if(i===s.stage&&!s.ending){arc(x,31,r+4,0,TAU,1.6,IDLE,.5);arc(x,31,r+4,-PI/2,-PI/2+TAU*s.stageTime/stageOf(s).seconds,2,iron&&!calm.matches&&sin(T*6)>0?'#ffbe4c':'#ffffff')}})}
   hud();tools();say(advice())}
 
 // ---- Words ----
 let shown='',shownStage=-1,fading=0;
-function hud(){const key=[s.stage,s.endless!==null,floor(s.score),s.ending,!!s.offer,ironOf(s)>0].join();if(key===shown)return;shown=key;$('hud').hidden=s.ending==='supernova'||!!s.offer;$('time').hidden=!!s.ending;
+function hud(){const key=[s.stage,s.endless!==null,floor(s.score),s.ending,!!s.offer&&!held,ironOf(s)>0].join();if(key===shown)return;shown=key;$('hud').hidden=s.ending==='supernova'||!!s.offer&&!held;$('time').hidden=!!s.ending;
   if(shownStage!==s.stage){shownStage=s.stage;if(s.stage)document.body.classList.add('aging');clearTimeout(fading);fading=setTimeout(()=>document.body.classList.remove('aging'),1700)}
   const dark=s.ending==='collapse';document.documentElement.style.setProperty('--star',dark?'#fff0d8':AGE[s.stage]);document.documentElement.style.setProperty('--on',dark?'#140907':ON[s.stage]);
   $('stage').textContent=s.endless!==null?'Endless':ironOf(s)>0?'Iron core':stageOf(s).name;$('score').hidden=s.endless===null;if(s.endless!==null)$('score').innerHTML=`${points(s.score)}<small>${!best?'score':floor(s.score)>best?`new best, was ${points(best)}`:`best ${points(best)}`}</small>`}
@@ -1528,7 +1531,7 @@ function advise(){
   if(drag?.tool&&drag.tool!=='comet'&&drag.cloud){const c=drag.cloud;
     if(drag.tool==='stream')return away(c)>reachOf(s)?'Too far for a stream':s.streams.some(v=>v.cloud===c.id)?'Already pouring':`Pour in this ${tag(c.fuel)}`;
     const room=s.layer-s.layers[c.fuel]+burnOf(s,c.fuel)*away(c)/(R.pull.speed*sizeAt(s.view));return c.gas>room+1?`Only part of this ${tag(c.fuel)} will fit`:`Drop in this ${tag(c.fuel)}`}
-  if(s.ending||s.offer)return'';
+  if(s.ending||s.offer&&!held)return'';
   if(paused)return`Paused${build().length?`<small>${build().join(', ')}</small>`:''}${begun?`<small>Ending the run keeps ${points(s.endless===null?s.total:s.score)} ${floor(s.endless===null?s.total:s.score)===1?"point":"points"}${s.endless===null?', but counts as a loss':''}</small>`:''}`;
   if(lesson)return tip.startsWith('Too far')&&T-tipAt<tipFor||tip.startsWith('Nothing on')&&lesson.id!=='drag'&&T-tipAt<tipFor?tip:lesson.text;
   const n=stageOf(s).fuels,f=s.layers.findIndex((v,i)=>i<n&&v<=0);
@@ -1554,13 +1557,15 @@ function advise(){
   if(s.flare?.wait>0)return`${tag(s.flare.fuel,1)} is about to flare${(told.flare??0)<2||hinting==='flare'?hint('flare','<small>It will burn much faster</small>'):''}`;
   for(const[q,i,does]of[['stream',1,'a nearby cloud'],['pull',2,'any cloud']])if(s.stage===i&&knows(q)&&!used[q]&&ready(q)&&s.stageTime>2)return`Try the ${q}<small>Tap ${NAME[q]}, then ${does}</small>`;
   if(s.stage===1&&!due()&&s.comets.filter(c=>!c.loop).length>1)return hint('hold','Hold a cloud to send several comets',2);
-  if(s.stage===0&&knows('drag')&&s.comets.some(c=>!c.loop))return hint('idle','Send your other comet too',2);
+  if(s.stage===0&&knows('stages')&&s.comets.some(c=>!c.loop))return hint('idle','Send another comet',2);
   if(s.endless!==null&&s.endless<6)return'Every bit of fuel burned is score';
   return''}
 
 let tooled='';
+/** A tool stays out of sight until its lesson brings it in. */
+const unmet=q=>!s.mate&&s.stageTime<25&&(q==='stream'&&s.stage===1&&!knows('gravity')||q==='pull'&&s.stage===2&&!knows('drop'));
 function tools(){const now=KINDS.map(q=>{const n=total(q),free=ready(q);return[n,tool===q,free,q==='pull'&&!free&&n&&!s.pulls.some(p=>p.cloud)?round(20*(1-min(...s.pulls.map(p=>p.rest/(p.duration||R.pull.rest)))))*5:0]});
-  const key=JSON.stringify(now);if(key===tooled)return;tooled=key;KINDS.forEach((q,i)=>{const b=$('tools').children[i],[n,on,free,bar]=now[i];b.hidden=!n;b.innerHTML=`${NAME[q]}<b>${free}</b>${bar?`<i style="width:${bar}%"></i>`:''}`;b.className=free?'':'none';b.setAttribute('aria-label',`${NAME[q]}, ${free} of ${n} ready`);b.setAttribute('aria-pressed',on)})}
+  const key=JSON.stringify(now)+unmet('stream')+unmet('pull');if(key===tooled)return;tooled=key;KINDS.forEach((q,i)=>{const b=$('tools').children[i],[n,on,free,bar]=now[i];b.hidden=!n||unmet(q);b.innerHTML=`${NAME[q]}<b>${free}</b>${bar?`<i style="width:${bar}%"></i>`:''}`;b.className=free?'':'none';b.setAttribute('aria-label',`${NAME[q]}, ${free} of ${n} ready`);b.setAttribute('aria-pressed',on)})}
 KINDS.forEach((q,i)=>$('tools').children[i].onclick=()=>{document.body.classList.remove('aging');tool=tool===q?'comet':q;drag=null;tip=''});
 function controls(){audio?.pause(paused);$('sound').innerHTML=`<svg viewBox="0 0 14 12" style="width:14px"><path d="M0 4h3l4-4v12L3 8H0z"/><path fill="none" stroke="currentColor" stroke-width="1.5" d="${silent?'M9 4l4 4M13 4l-4 4':'M9 3.5q2.5 2.5 0 5M11 1.5q4.5 4.5 0 9'}"/></svg>`;$('sound').setAttribute('aria-label',silent?'Turn sound on':'Turn sound off');$('pause').innerHTML=paused?'<svg viewBox="0 0 12 12"><path d="M2 0l10 6-10 6z"/></svg>':'<svg viewBox="0 0 12 12"><path d="M1 0h3.5v12H1zM7.5 0H11v12H7.5z"/></svg>';$('pause').setAttribute('aria-label',paused?'Play':'Pause');$('pause').setAttribute('aria-pressed',paused);$('x1').setAttribute('aria-pressed',!paused&&speed===1);$('x2').setAttribute('aria-pressed',!paused&&speed===2)}
 const build=()=>[...s.fused.map(f=>FUSIONS[f].name),...s.gifts.filter(q=>GIFTS[q].once&&!s.fused.includes(fusionOf(q)?.id)).map(q=>GIFTS[q].name+(strength(s,q)?` +${strength(s,q)}%`:''))];
@@ -1575,18 +1580,21 @@ function card(title,text,picks,huge=false){if(T-tipAt>=tipFor)tip='';if($('card'
 const count=(n,q)=>n===1?`a ${q}`:`${n} ${q}s`,gains=b=>KINDS.filter(q=>b[q]).map(q=>count(b[q],q)).join(' and ');
 const SILENCE=.95,SHOW={supernova:5.1,collapse:2.2}; // seconds an ending plays before its panel
 let ended=null;
+/** The first time a half disc is on a card, say what it is. */
+const halfDisc=()=>{if(knows('fusion')||!knows('pick')||!s.offer?.some(q=>fusionOf(q)))return'';learn('fusion');return' A half disc is half of a fusion. Own both halves and they become one.'};
 function after(events){
   for(const e of events){
     if(e.type==='deliver'&&e.shard){const f=e.cargo[0].fuel;puffs.push({at:T,fuel:f});audio?.sip(f,e.loop.far/(R.halfHeight*s.view),s.stage,e.loop.x/(R.halfWidth*s.view))}
-    else if(e.type==='deliver'){const fs=[...new Set(e.cargo.map(c=>c.fuel))];fs.forEach((f,i)=>puffs.push({at:T+i*.1,fuel:f}));if(!knows('ring')){learn('ring');if(s.stage===0){ringAt=s.time;note(`The ring around the star is its ${tag(0)}<small>If it stays empty, the star goes dark</small>`,7)}}audio?.note(fs[0],e.loop.far/(R.halfHeight*s.view),s.stage,e.loop.x/(R.halfWidth*s.view),e.tune)}
-    if(e.type==='home'&&!due()&&(told.home??0)<2&&stageOf(s).seconds/2-s.stageTime%(stageOf(s).seconds/2)>5){told.home=(told.home??0)+1;note('That loop ran dry, so the comet came home. Send it out again')}
+    else if(e.type==='deliver'){const fs=[...new Set(e.cargo.map(c=>c.fuel))];fs.forEach((f,i)=>puffs.push({at:T+i*.1,fuel:f}));if(!knows('ring')){learn('ring');if(s.stage===0){ringAt=s.time;note('The first fuel is home<small>The comet keeps going round until the cloud is empty</small>',7)}}audio?.note(fs[0],e.loop.far/(R.halfHeight*s.view),s.stage,e.loop.x/(R.halfWidth*s.view),e.tune)}
+    if(e.type==='home'&&!due()&&(told.home??0)<2&&stageOf(s).seconds/2-s.stageTime%(stageOf(s).seconds/2)>5){told.home=(told.home??0)+1;note('Nothing was left on that loop, so the comet came home. Send it out again')}
     if(e.type==='flare')audio?.flare(s.flare.wait);
     if(e.type==='iron')audio?.swell();
     if(e.type==='land'){audio?.land(e.lost>1);for(let i=0;i<3;i++)puffs.push({at:T+i*.12,fuel:e.fuel});if(e.lost>1)note(`No room for all that ${tag(e.fuel)}`,2)}
     if(e.type==='stage'){drag=null;audio?.swell();const n=stageOf(s).fuels,fresh=n>R.stages[s.stage-1].fuels,b=R.brings[s.stage];
-      card(stageOf(s).name,`${fresh?knows('helium')||s.stage>1?`It starts burning ${tag(n-1)} slowly. `:`Stage 2 of 5. It burns ${tag(1)} too now, in its own half of the ring. `:'The burn will gradually speed up. '}You gain ${gains(b)}.${e.earned&&(knows('helium')||s.stage>1)?' Nothing ran out, so take a reroll as well.':''}`,offers());
+      const newcomer=!s.mate&&(s.stage===1&&!knows('helium')||s.stage===2&&!knows('pull')),show=()=>card(stageOf(s).name,newcomer?`You gain ${count(b.comet,'comet')}. Pick an upgrade to go with them.${halfDisc()}`:`${fresh?`It starts burning ${tag(n-1)} slowly. `:'The burn will gradually speed up. '}You gain ${gains(b)}.${e.earned?' Nothing ran out, so take a reroll as well.':''}${halfDisc()}`,offers());
+      if(newcomer&&!knows(s.stage===1?'newfuel':'ash')){held=show;sceneAt=T}else show()
       }
-    if(e.type==='halfway'){drag=null;card('Pick an upgrade',e.planet?s.planets===1?'A planet has joined you. Comets sent while it crosses its bright arc carry more.':'Another planet has joined. When their arcs line up, comets carry even more.':knows('pick')?'':'It lasts the whole run. Keep the star burning through five stages and it’s lit for good.',offers());learn('pick')}
+    if(e.type==='halfway'){drag=null;card('Pick an upgrade',e.planet?s.planets===1?'A planet has joined you. Comets sent while it crosses its bright arc carry more.':'Another planet has joined. When their arcs line up, comets carry even more.':knows('pick')?halfDisc():'Your star is growing stronger. Pick one. It lasts until this star is lit or lost.',offers());learn('pick')}
     if(e.type==='scoop')audio?.sip(e.fuel,e.loop.far/(R.halfHeight*s.view),s.stage,e.loop.x/(R.halfWidth*s.view));
     if(e.type==='beat')audio?.beat(e.planet,s.planets>1&&inTune(s)===s.planets);
     if(e.type==='fed'){puffs.push({at:T,fuel:-1});audio?.note(e.fuel,.2,s.stage,s.mate.x/(R.halfWidth*s.view))}
@@ -1595,7 +1603,7 @@ function after(events){
     if(e.type==='swept')audio?.swept(e.count);
     if(e.type==='gust')audio?.gust()}
   if(s.ending&&!ended){drag=null;choice=null;$('foot').hidden=true;ended={at:T+SHOW[s.ending]*(calm.matches&&s.ending==='supernova'?.6:1)};s.ending==='supernova'?audio?.supernova(SILENCE):audio?.dark()}}
-const LESSONS=['tap','drag','ring','pick','move','helium','stream','pull','points','choose'],FIRST_SKY=18; // what a first run teaches, and the sky it teaches it on
+const LESSONS=['story','tap','drag','ring','pick','stages','move','newfuel','halves','helium','gravity','stream','ash','drop','pull','fusion','points','choose'],FIRST_SKY=18; // what a first run teaches, and the sky it teaches it on
 // ---- The galaxy. Each star is a run with its own twists. Every run's score fills one bar, and each full bar opens something ----
 const STARS=[['First light',[]],['Cold reach',['cold']],['Windswept',['windy']],['Restless',['wild']],['Blue giant',['giant']],['Twin stars',['twin']],['Empty sea',['sparse']],['Frozen gale',['cold','windy']],['Wild giant',['giant','wild']],['Far twins',['twin','sparse']],['Drifting sea',['sparse','windy']],['The heart',['twin','wild']]].map(([name,twists],i)=>{
   const a=i%2*PI+(i>>1)*.6+.5,d=158-(i>>1)*19.500;return{name,twists,x:i===11?0:d*cos(a),y:i===11?0:d*sin(a)}});
@@ -1614,7 +1622,8 @@ try{
     opened:Number.isInteger(data.opened)?clamp(data.opened,0,OPENS.length):0,
     chosen:validStar(data.chosen)?data.chosen:0,
     // Anyone who played before the lessons existed has no need of them.
-    learned:Array.isArray(data.learned)?unique(data.learned,id=>LESSONS.includes(id)):data.played===true||openAll?[...LESSONS]:[]};
+    // Story beats came later than some lessons, so anyone past a lesson has no need of the beats that lead to it.
+    learned:Array.isArray(data.learned)?unique([...data.learned,...Object.entries({tap:['story'],helium:['stages','newfuel','halves'],stream:['gravity'],pull:['ash','drop','fusion']}).flatMap(([id,beats])=>data.learned.includes(id)?beats:[])],id=>LESSONS.includes(id)):data.played===true||openAll?[...LESSONS]:[]};
 }catch{}
 const keep=()=>{try{localStorage.setItem(galaxyKey,JSON.stringify(save))}catch{}};
 const reached=()=>openAll?OPENS.length:save.opened,isOpen=i=>i===0||OPENS.slice(0,reached()).includes(i),lockedGifts=()=>OPENS.slice(reached()).flat().filter(o=>typeof o==='string');
@@ -1647,33 +1656,57 @@ const due=()=>!s.mate&&[['tap','drag'],['helium','stream'],['pull']][s.stage]?.s
 const watching=()=>s.stage===0&&knows('tap')&&!knows('ring')&&!knows('drag');
 const closest=list=>list.reduce((a,b)=>!a||away(b)<away(a)?b:a,null);
 /** The shortest loop that passes two clouds. free: only clouds no comet is visiting. Looked for at most twice a second. */
-function pairLoop(free){if(found?.of===s&&found.free===free&&s.time-found.at<.5)return found.loop;const busy=new Set(free?s.comets.flatMap(c=>c.loop?onLoop(c.loop):[]):[]);let best=null;
+function pairLoop(free){free=!!free;if(found?.of!==s)found={of:s};const old=found[free];if(old&&s.time-old.at<.5)return old.loop;const busy=new Set(free?s.comets.flatMap(c=>c.loop?onLoop(c.loop):[]):[]);let best=null;
   for(const far of[95,110,125,140,155,170])for(let i=0;i<72&&!best;i++){const l=loopTo(s,far*cos(i/72*TAU),far*sin(i/72*TAU));if(abs(l.x)<halfW(s)-12&&abs(l.y)<halfH(s)-12&&onLoop(l).filter(c=>!busy.has(c)).length>1)best=l}
-  found={of:s,free,at:s.time,loop:best};return best}
+  found[free]={at:s.time,loop:best};return best}
 const leanest=()=>{const left=c=>onLoop(c.loop).reduce((n,o)=>n+o.gas,0);return s.comets.reduce((a,b)=>left(b)<left(a)?b:a)};
+// The opening. Each beat brings one thing onto an empty board and says what it means. The physics is in docs/research.md.
+const STORY=[
+  ()=>beat('This is your star','The first light in a dark galaxy'),
+  ()=>beat('Gravity wants to crush it','Only the fire inside holds it up'),
+  ()=>beat('That fire needs fuel',`The ring is its ${tag(0)}, and it’s always burning down. If it runs out, the star goes dark`),
+  ()=>beat('The dark is full of hydrogen','Clouds like these made your star. They can refill its ring'),
+  ()=>beat('Two comets keep it company','You choose a cloud, and they bring its fuel home')];
+const beat=(title,text)=>`<span class="big">${title}</span><small>${text}</small>`;
+let scene=0,sceneAt=-9,held=null; // held: a card that waits for its story
+/** How far something has come onto the board: 0 before its beat, 1 once it's there. */
+const onStage=n=>lesson?.id!=='story'||scene>n?1:scene<n?0:calm.matches?1:ease(0,.9,T-sceneAt);
+function goOn(){if(!lesson?.next||T-sceneAt<.5||T-roseAt<1.4)return;sceneAt=T;audio?.pick();if(lesson.id==='newfuel'||lesson.id==='ash'){learn(lesson.id);const show=held;held=null;lesson=null;return show()}if(lesson.id!=='story')learn(lesson.id);else if(++scene>=STORY.length)learn('story');lesson=teach()}
+$('next').onclick=()=>{goOn();board.focus()};
 /** What to teach right now, if anything. The clock waits until it's done. The rest is what the board points at. */
 function teach(){
+  if(held&&s.offer&&!paused&&$('map').hidden)return s.stage===1?{id:'newfuel',halt:true,next:true,text:beat('Your star has made something new',`Burning hydrogen leaves ${tag(1)} behind. Now it’s hot enough to burn that too`)}:{id:'ash',halt:true,next:true,text:beat('Helium leaves something too',`Burning it makes ${tag(2)}, and your star can burn that as well`)};
   if(LESSONS.every(knows)||s.ending||s.offer||paused||fusing||!$('map').hidden||s.mate)return null;
   const idle=s.comets.some(c=>!c.loop),t=s.stageTime;
   if(s.stage===0){
-    if(!begun)return knows('tap')?null:{id:'tap',halt:true,cloud:closest(s.clouds),text:`Keep the star burning<small>Tap a cloud of ${tag(0)} to send a comet</small>`};
-    if(!knows('drag')&&knows('ring')&&s.time>(ringAt??0)+3.5){const loop=pairLoop(idle);if(loop)return{id:'drag',halt:true,loop,from:idle?null:leanest().loop,text:tries?'Not quite both<small>Move your finger until both clouds light up</small>':`One comet can visit two clouds<small>Drag ${idle?'out from the star':'the far end of a loop'} until it meets both</small>`}}}
+    if(!begun&&!knows('story'))return{id:'story',halt:true,next:true,text:STORY[scene]()};
+    if(!begun)return knows('tap')?null:{id:'tap',halt:true,cloud:closest(s.clouds),text:`Send your first comet<small>Tap a cloud of ${tag(0)}</small>`};
+    if(!knows('stages')&&knows('pick')&&t>29)return{id:'stages',halt:true,next:true,text:beat('A star’s life has five stages','They’re the circles at the top. Bring it through the last, and this star stays lit')};
+    if(!knows('drag')&&knows('ring')&&s.time>(ringAt??0)+4){const loop=idle&&pairLoop(true)||pairLoop(false);if(loop)return{id:'drag',halt:true,loop,from:idle?null:leanest().loop,text:tries?'Not quite both<small>Move your finger until both clouds light up</small>':`One comet can visit two clouds<small>Drag ${idle?'out from the star':'the far end of a loop'} until it meets both</small>`}}}
   if(s.stage===1&&t>4){const he=closest(s.clouds.filter(c=>c.fuel===1));
-    if(!knows('helium')&&he&&idle)return{id:'helium',halt:true,cloud:he,text:`Now it needs ${tag(1)} too<small>Send a comet to a cloud of it</small>`};
-    if(!knows('stream')&&t>12)return tool4('stream',1,'It pours in a whole nearby cloud, fast','Tap a cloud inside the dotted circle')}
-  if(s.stage===2&&t>6&&!knows('pull'))return tool4('pull',2,'It drops in a whole cloud at once, then rests','Tap any cloud');
+    if(!knows('halves'))return{id:'halves',halt:true,next:true,text:beat('Now the ring has two halves',`One for ${tag(0)}, one for ${tag(1)}. Keep both burning`)};
+    if(!knows('helium')&&he&&idle)return{id:'helium',halt:true,cloud:he,text:`Bring it some ${tag(1)}<small>Send a comet to a cloud of it</small>`};
+    if(!knows('stream')&&t>12)return tool4('stream',1,['gravity','Gravity can help you too','A stream pulls in a close cloud, with no comet needed'],['Tap the ringed cloud','Streams only reach as far as the dotted circle'])}
+  if(s.stage===2&&t>6&&!knows('pull'))return tool4('pull',2,['drop','Gravity is stronger now','A pull drops in a whole cloud at once. Then it has to rest'],['Tap any cloud','The ringed one is what it needs most']);
   // Shown on the loop with the least left on it, once there's fuel no comet is visiting.
   if(!knows('move')&&!idle&&!due()&&(s.stage?t>6:t>31)){const to=pairLoop(true)??closest(s.clouds.filter(c=>!s.comets.some(o=>onLoop(o.loop).includes(c))));
     if(to)return{id:'move',halt:true,from:leanest().loop,loop:to,text:'Clouds run dry<small>Drag the far end of a loop to fresh fuel</small>'}}
   return null}
-function tool4(id,button,what,then){const low=s.clouds.filter(c=>id==='pull'||away(c)<=reachOf(s)).sort((a,b)=>s.layers[a.fuel]-s.layers[b.fuel]||away(a)-away(b))[0],out=s.layers.findIndex((v,f)=>f<stageOf(s).fuels&&v<=0);
-  if(!low||!ready(id))return null;return tool===id?{id,halt:true,cloud:low,text:`${then}<small>${tag(low.fuel,1)} is what it needs most</small>`}:{id,halt:true,button,text:`${out<0?`You have a ${id} now`:`Out of ${tag(out)}! Use the ${id}`}<small>${what}. Tap ${NAME[id]}</small>`}}
+function tool4(id,button,intro,then){const low=s.clouds.filter(c=>id==='pull'||away(c)<=reachOf(s)).sort((a,b)=>s.layers[a.fuel]-s.layers[b.fuel]||away(a)-away(b))[0],out=s.layers.findIndex((v,f)=>f<stageOf(s).fuels&&v<=0);
+  if(!low||!ready(id))return null;
+  if(!knows(intro[0]))return{id:intro[0],halt:true,next:true,text:beat(intro[1],intro[2])};
+  return tool===id?{id,halt:true,cloud:low,text:`${then[0]}<small>${then[1]}</small>`}:{id,halt:true,button,text:`${out<0?'':`Out of ${tag(out)}! `}Tap ${NAME[id]}<small>It’s the new button down here</small>`}}
 /** A comet was sent on loop l. moved: it was already flying. */
-function taught(l,moved){if(moved)learn('move');if(s.stage===0){learn('tap');if(onLoop(l).length>1||tries>2)learn('drag')}
+function taught(l,moved){if(moved)learn('move');if(s.stage===0){learn('tap');if((drag?.loop||lesson?.id==='drag')&&(onLoop(l).length>1||tries>2))learn('drag')}
   else if(lesson?.id==='helium'&&(onLoop(l).some(c=>c.fuel===1)||!s.comets.some((c,i)=>!c.loop&&i!==s.comets.findIndex(c=>!c.loop))))learn('helium')}
 /** Points at what the lesson is about: a ring closing on it, or a loop being drawn. */
-function drawCue(){const c=lesson,ring=ringAt!=null&&s.time-ringAt<3.5;if(!c&&!ring||drag?.loop||drag?.tool&&drag.cloud)return;const still=calm.matches,p=still?.5:(T*.8)%1,z=clamp(p/.6),ringed=(x,y,r)=>arc(x,y,r+(still?0:14*(1-z*z*(3-2*z))),-.9,-.9+TAU*.74,3,INK);
-  if(!c)return ringed(0,0,s.star*u+17*U/1.083);
+function drawCue(){const c=lesson,ring=ringAt!=null&&s.time-ringAt<3.5;if(!c&&!ring||drag?.loop||drag?.tool&&drag.cloud)return;const still=calm.matches,p=still?.5:(T*.8)%1,z=clamp(p/.6),ringed=(x,y,r,o=1)=>o&&arc(x,y,r+(still?0:14*(1-z*z*(3-2*z))),-.9,-.9+TAU*.74,3,INK),rim0=s.star*u+17*U/1.083;
+  if(!c||c.id==='halves'||c.id==='newfuel'||c.id==='ash')return ringed(0,0,rim0);
+  // Gravity: short arcs pressing in from every side.
+  if(c.id==='story'){if(scene===1)for(let j=0;j<3;j++){const q=still?(j+1)/3:(T*.4+j/3)%1;for(let a=0;a<4;a++)arc(0,0,rim0+(1-q)*105,a*PI/2+PI/4-.42,a*PI/2+PI/4+.42,3,INK,min(1,q*1.6)*(1-ease(.88,1,q)))}
+    if(scene===4&&onStage(4)>=1)s.comets.forEach((_,i)=>{const a=(still?-.6:T*.22)+i/s.comets.length*TAU,d=s.star*u+25*U/1.083;ringed(d*cos(a),d*sin(a),13)});return}
+  // The five circles light up one after another.
+  if(c.id==='stages'){let x=W-136-(wide?$('hud').offsetLeft-20:0)-CX;const on=still?5:T*1.7%7;[3,4.4,6.2,8.6,11.4].forEach((q,i)=>{x+=[0,17,21,27,33][i];if(i<on)disc(x,31-CY,q,AGE[i])});return}
   if(c.cloud)ringed(c.cloud.x*u,c.cloud.y*u,30*k);
   if(c.loop){const t=still?1:(T%3)/3,out=clamp(t/.55),e=1-(1-out)**2,o=still?1:1-clamp((t-.85)/.15),[fx,fy]=c.from?[c.from.x,c.from.y]:[0,0],x=lerp(fx,c.loop.x,e),y=lerp(fy,c.loop.y,e),at=hypot(x,y);
     if(at>s.star+20){path(px(curve(loopTo(s,x,y))),2,INK,.9*o,[6,5],1)}for(const n of c.loop.gas!=null?[c.loop]:onLoop(c.loop))arc(n.x*u,n.y*u,30*k,-.9,-.9+TAU*(out===1?1:.74),3,INK,o*(out===1?1:.6));
@@ -1786,12 +1819,12 @@ function showMap(){mapAt=performance.now()/1000;
   const unlocked=fresh?.find(o=>typeof o==='number');
   if(unlocked!==undefined)save.chosen=unlocked;
   selected=before=save.chosen;drawMap();justLit=-1;untold=false;if(s.ending)audio?.again()}
-$('skip').onclick=()=>{learn(...LESSONS);board.focus()};
+$('skip').onclick=()=>{learn(...LESSONS);if(held){const show=held;held=null;return show()}board.focus()};
 let leaving=false;
 $('leave').onclick=()=>{if(begun&&!s.ending&&!leaving){leaving=true;return}leaving=false;if(begun&&!s.ending){s.endless===null?opening=settle(false):settleEndless();untold=true}showMap()};
 $('turn').onclick=()=>{shape=wide?'tall':'wide';try{localStorage.setItem('last-light-shape',shape)}catch{}};
 
-function frame(now){const dt=min(.1,(now-last)/1000);last=now;T=now/1000;work(begun&&!s.offer?3:9);$('leave').hidden=!paused;if(!paused)leaving=false;$('leave').textContent=!begun?'Galaxy':leaving?'Tap again to end':'End run';if(!s.ending&&!s.offer)holdOn();lesson=teach();$('skip').hidden=$('wait').hidden=!lesson;$('stage').hidden=!!lesson;$('time').classList.toggle('waiting',!!lesson);KINDS.forEach((q,i)=>$('tools').children[i].classList.toggle('cue',lesson?.button===i));
+function frame(now){const dt=min(.1,(now-last)/1000);last=now;T=now/1000;work(begun&&!s.offer?3:9);$('leave').hidden=!paused;if(!paused)leaving=false;$('leave').textContent=!begun?'Galaxy':leaving?'Tap again to end':'End run';if(!s.ending&&!s.offer)holdOn();lesson=teach();const telling=lesson?.id==='story'||!!held&&!!lesson;$('skip').hidden=!lesson;$('wait').hidden=!lesson||telling;$('hud').classList.toggle('story',telling);$('next').hidden=!lesson?.next;$('tools').hidden=!!lesson?.next;$('stage').hidden=!!lesson;$('time').classList.toggle('waiting',!!lesson);KINDS.forEach((q,i)=>$('tools').children[i].classList.toggle('cue',lesson?.button===i));
   if(fusing&&T-fusing.at>FUSE){note(`<span class="big">${FUSIONS[fusing.id].name}</span><small>${FUSIONS[fusing.id].text}</small>`,3);fusing=null}
   if(begun&&!paused&&!s.ending&&!s.offer&&!fusing&&T-backAt>.8&&T-turnedAt>1.2&&$('map').hidden&&!lesson?.halt){acc+=dt*(watching()?max(2,speed):speed);while(acc>=R.tick&&!s.ending&&!s.offer){acc-=R.tick;const e=step(s);if(e.length||s.ending)after(e)}}
   if(ended&&!ended.shown&&T>ended.at){ended.shown=true;finish()}
@@ -1809,6 +1842,7 @@ $('sound').onclick=()=>{silent=!silent;audio?.mute(silent);if(!silent)audio?.pic
 const cloudAt=(x,y)=>{let hit=null,d=34/u;for(const c of s.clouds){const q=hypot(c.x-x,c.y-y);if(q<d){d=q;hit=c}}return hit};
 const where=e=>{const r=board.getBoundingClientRect();return[(e.clientX-r.left-CX)/u,(e.clientY-r.top-CY)/u]};
 board.addEventListener('pointerdown',e=>{
+  if(lesson?.next&&e.isPrimary){e.preventDefault();return goOn()}
   if(s.ending||s.offer||drag&&!drag.none||!e.isPrimary)return;e.preventDefault();if(fusing){if(T-fusing.at>1.3)fusing.at=-99;return}board.setPointerCapture(e.pointerId);choice=null;
   const[x,y]=where(e);let top=-1,d=32/u;tip='';
   if(tool!=='comet'){const cloud=cloudAt(x,y);if(cloud||hypot(x,y)<s.star+20/u){drag=tool==='pull'&&!ready('pull')?{none:true}:{tool,cloud};return}tool='comet'}
@@ -1836,13 +1870,14 @@ board.addEventListener('pointercancel',e=>{if(e.isPrimary)drag=null});
 // ---- Keyboard: arrows choose a cloud, Enter sends the chosen tool to it ----
 $('pause').onclick=()=>{paused=!paused;controls()};$('x1').onclick=()=>{speed=1;paused=false;controls()};$('x2').onclick=()=>{speed=2;paused=false;controls()};
 document.addEventListener('keydown',e=>{if(!$('map').hidden)return;const busy=e.target.tagName==='BUTTON';if(busy&&(e.key===' '||e.key==='Enter'))return;
+  if(lesson?.next&&!paused&&(e.key===' '||e.key==='Enter'||/^Arrow/.test(e.key))){e.preventDefault();return e.repeat?0:goOn()}
   if(/^Arrow/.test(e.key)&&!s.offer&&!s.ending&&s.clouds.length){e.preventDefault();const L=[...s.clouds,...(s.mate?[Object.assign(s.mate,{id:'mate'})]:[])].sort((a,b)=>atan2(a.y,a.x)-atan2(b.y,b.x)),i=L.findIndex(c=>c.id===choice),n=L.length;choice=L[(i<0?0:i+(/Right|Down/.test(e.key)?1:n-1))%n].id;board.focus();return}
   if(e.key==='Enter'){const c=choice==='mate'?s.mate:s.clouds.find(c=>c.id===choice);if(!c||s.offer||s.ending)return;if(tool!=='comet'&&c!==s.mate)return useTool(tool,c);
     let i=s.comets.findIndex(c=>!c.loop);if(i<0)i=s.comets.findIndex(c=>!onLoop(c.loop).length);if(i<0)i=spare++%s.comets.length;send(i,c);return}
   if(e.key===' '){e.preventDefault();$('pause').click()}const q={c:0,s:1,p:2}[e.key];if(q!=null&&!$('tools').children[q].hidden)$('tools').children[q].click();if(e.key==='1')$('x1').click();if(e.key==='2')$('x2').click()});
 document.addEventListener('visibilitychange',()=>{if(audio)document.hidden?audio.ctx.suspend():audio.ctx.resume();if(document.hidden&&begun&&!s.ending){drag=null;paused=true;controls()}});
 
-function start(n){board.inert=false;first=n??floor(Math.random()*1e6);useTwists(STARS[save.chosen].twists);settled=false;opening=null;$('map').hidden=true;s=newRun(first,{locked:lockedGifts(),turned:s?.turned??0});begun=false;paused=false;drag=null;choice=null;tool='comet';tip='';acc=0;puffs=[];overAt=null;backAt=-9;shown='';lv=[0,0,0];half=[PI,0,0];mid=[-PI/2,PI/2,PI*5/6];born.clear();ended=null;hinting='';came.length=0;lesson=null;tries=0;ringAt=null;fusing=null;reserve=[0,0,0];bursts=[];audio?.again();$('card').hidden=true;$('foot').hidden=false;controls()}
+function start(n){board.inert=false;first=n??floor(Math.random()*1e6);useTwists(STARS[save.chosen].twists);settled=false;opening=null;$('map').hidden=true;s=newRun(first,{locked:lockedGifts(),turned:s?.turned??0});begun=false;paused=false;drag=null;choice=null;tool='comet';tip='';acc=0;puffs=[];overAt=null;backAt=-9;shown='';lv=[0,0,0];half=[PI,0,0];mid=[-PI/2,PI/2,PI*5/6];born.clear();ended=null;hinting='';came.length=0;lesson=null;tries=0;ringAt=null;scene=0;sceneAt=T;held=null;fusing=null;reserve=[0,0,0];bursts=[];audio?.again();$('card').hidden=true;$('foot').hidden=false;controls()}
 // The first star is ready at once. The rest are drawn while you play.
 document.fonts?.load('400 20px "Last Light Stencil"');makeBody(0);work(400);for(let i=1;i<5;i++){makeBody(i);if(SHELL[i].length)makeShell(i)}makeRest();jobs.unshift(...jobs.splice(jobs.indexOf(bite),1));
 const asked=ask.get('seed');const requested=Number(ask.get('star'));if(ask.has('star')&&validStar(requested))save.chosen=requested;start(asked===null?undefined:Number(asked)||0);if(asked===null)showMap();

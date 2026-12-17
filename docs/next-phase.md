@@ -53,18 +53,22 @@ A new player sees one dark star, a line of story and "Light it". The rest of the
 
 | When | The lesson | Time |
 |---|---|---|
-| At the start | Tap a cloud to send a comet | Waits |
-| First delivery | The ring is the star's fuel | Runs. The first comet flies at double time, so this comes in about 4 seconds |
-| 3.5 seconds later | One loop can pass two clouds | Waits |
-| First upgrade | It lasts the whole run. Burn through five stages to light the star | Waits, as on any card |
+| The opening | Five beats of story. Each brings one thing onto an empty board and says what it means: the star, gravity pressing in, the fuel ring, the clouds, the comets | Waits for a tap |
+| Then | Tap a cloud to send a comet | Waits |
+| First delivery | The fuel reached the ring | Runs. The first comet flies at double time, so this comes in about 4 seconds |
+| 4 seconds later | One loop can pass two clouds | Waits |
+| First upgrade | A pick lasts until this star is lit or lost | Waits, as on any card |
+| Just after it | A star's life has five stages, shown by the circles at the top | Waits for a tap |
 | A cloud runs dry | Drag a loop to fresh fuel | Waits |
-| Helium | Send a comet to the new fuel | Waits |
-| Helium, 12 seconds in | Use the stream | Waits |
-| Carbon | Use the pull | Waits |
+| Helium | Before the cards: burning hydrogen leaves helium behind, and the star can burn that too. After them: the ring has two halves | Waits for a tap |
+| Then | Send a comet to the new fuel | Waits |
+| Helium, 12 seconds in | Gravity can help too. The Stream button appears, then use it | Waits |
+| Carbon | Before the cards: burning helium makes carbon. Later: gravity is stronger, the Pull button appears, then use it | Waits |
+| First card with a half disc | It's half of a fusion | Waits, as on any card |
 | First ending | Win or lose, points open the next thing | |
 | First new star | Tap any star on the map to choose it | |
 
-A lesson ends when the player does it. The loop lesson also lets a player through after three tries, if the loop passes one cloud. "Skip lessons" is there whenever time waits. Other hints stay quiet until a stage's lessons are done, and the first upgrade card leaves out fusions. A lesson someone hasn't reached comes up in a later run. Anyone who played before this existed never sees them, unless they press "Play the lessons again".
+A lesson ends when the player does it. Only a loop the player drew counts for the loop lesson, so tapping any first cloud still leads to it. It also lets a player through after three tries, if the loop passes one cloud. "Skip lessons" is there whenever time waits. Other hints stay quiet until a stage's lessons are done, and the first upgrade card leaves out fusions. A lesson someone hasn't reached comes up in a later run. Anyone who played before this existed never sees them, unless they press "Play the lessons again".
 
 For everyone, not only new players: letting go of a loop that passes no cloud no longer sends the comet. It stays where it was.
 

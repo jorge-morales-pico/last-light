@@ -104,6 +104,12 @@ Carbon burns into heavier elements, which burn in turn, until iron, which takes 
 - **Idea:** fuel that doesn't fit in one layer becomes the next layer's fuel.
 - **Source:** [OpenStax Astronomy 2e, 23.2](https://openstax.org/books/astronomy-2e/pages/23-2-evolution-of-massive-stars-an-explosive-finish)
 
+### A star's life is a struggle against gravity
+Gravity keeps trying to crush a star. The heat from burning fuel pushes back, and when the burning stops the core collapses. Hydrogen burns into helium, and helium into carbon. Stars form out of giant clouds that are mostly hydrogen.
+- **Game:** the story a new player reads in their first run.
+- **Simplified:** real stars don't gather more fuel with comets or by drinking in clouds. That part is the game.
+- **Sources:** [NASA, Imagine the Universe](https://imagine.gsfc.nasa.gov/science/objects/stars1.html), [NASA, Stars](https://science.nasa.gov/universe/stars/) (opened and read 2026-12-16)
+
 ### Some small stars erupt when fed, and survive
 In a nova, a white dwarf pulls hydrogen from a companion star. It builds up on the surface until it ignites and is blasted off. Neither star is destroyed, and some do it again and again.
 - **Idea:** fill the second star to the brim and it erupts, to your benefit.
