@@ -10,7 +10,7 @@
 | "Two other things open before this star" | Now says how many stars and how many upgrades |
 | What counts as sharing a loop for Convoy? | It was loops ending at the same spot. Now every comet whose loop passes the same cloud counts, whatever its loop |
 | Let other apps' audio keep playing; a settings menu | Settings on the map and while paused: music and effects volume, play alongside other apps (on by default), motion, and erase progress. Alongside other apps uses Safari's `ambient` audio session, which also obeys the silent switch. Off uses `playback`, as before |
-| Twin stars and Far twins are too similar | Not built yet. Proposal in the chat |
+| Twin stars and Far twins are too similar | **Twin stars** (star 5) is now two full stars side by side (`pair`), each with its own three fuels. Every comet, siphon and freefall serves the star nearer its cloud. **Far twins** is renamed **The companion**: a big star and a small one circling it (`twin`, `sparse`). **The heart** (the last star) is two full stars plus `hole`: when the last stage ends, the pair collapses into a black hole. For 50 seconds it has one gauge, its light, which any fuel feeds and which drains faster and faster, while its gravity drags clouds in and swallows them. Survive and it shines as a quasar, which takes the supernova's place |
 
 Simulated, 40 runs each on First light: Night watch build at one move every 3 s 30% (was 18%), Meteor shower build 40% (was 43%), 5 s builds 55% (was 55%), 3 s random 45% (was 35%). With 40 runs, gaps under about 15 points mean little.
 

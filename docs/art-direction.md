@@ -10,7 +10,7 @@ The running version is `prototype/crown/`. Values live in `src/ui/tokens.css`. `
 - **Solid shapes, then space.** Discs, broken rings, halves and flat bands. Thin lines are only for orbits.
 - **Every mark means something.** If removing it loses no information, remove it.
 - **The board wins.** When style and reading the board disagree in a run, the board is right.
-- **Quiet until something matters.** A new stage, a fusion and the endings are the big moments. The supernova is the biggest.
+- **Quiet until something matters.** A new stage, a fusion and the endings are the big moments. The supernova is the biggest, except on The heart, where the quasar takes its place.
 
 ## The idea that ties it together
 
@@ -96,6 +96,51 @@ function skyPixel(K,px){const L=K.at?.map(l=>l.map(v=>/^#/.test(v)?rgb(v):v)),to
 ### Motion
 
 Everything uses the run's own clock, so it stops on pause. `spin` is radians a second. `rock` is degrees each way, then seconds for a full swing. `slide` is `m` each way along the shape's edge, then seconds. `blow` is how many seconds the dust takes to spread to 1.9 times its size, forever. With reduced motion the clock is held at 0, and every sky has to read as a still picture.
+
+## The black hole
+
+Written 2026-12-18 for The heart. Built the same day, in part (the hole, its light, the countdown, the collapse, stretching clouds, the jets and the card). Not built: the board fading, the galaxy's arms lighting up, the spinning arms, and the sound. Not seen on a phone yet. Judge each value on a real run at 390 × 844 before keeping it.
+
+**The idea.** The black hole is the last missing piece: a hole cut in the sky. The only light near it comes from the gas falling in, so the gauge and the light are the same thing. That light is the blue-white of a newborn star (`AGE[0]`), so the galaxy ends in the color it began with. Sizes are in `q` (`U/1.083`, about 1px) and `E`, the hole's radius on screen (`s.star*u`). On a phone, `E` is about 29px: half of one twin, or a third of a lone Silicon star.
+
+### The hole and its light
+- **The hole** is a flat `#000000` disc of radius `E`, exactly the size that swallows. It's the only pure black in the game. Its edge is a 1.2q ring in `#ffe9c4`. That's light circling the hole, an orbit, so it may be a thin line. At zero light it stays at .35 alpha, so the hole can always be found.
+- **The light** uses the crown's gauge with a single fuel. It's a band from `E+2q` to `E+14q`, twice a crown's width because it's the only gauge. It spreads both ways from the top with a half-angle of `π × light/10`, so at 10 it closes into a ring, and as light falls the gap opens at the bottom and climbs. Under it runs the crown's track: `#241608`, with a 1px rim in `#a3593c` at .8.
+- The band has two flat tones: the inner 5q is `#ffffff` and the outer 7q is `#cfe4ff`. Its outer edge wavers by 1q (`wave`), and the waver turns clockwise at the pull's speed. The band has no fuel mark, because it takes any fuel.
+- Feeding it throws the crown's white puff (`puffs`) along the lit part. A swallowed cloud throws a thinner puff, 2q instead of 4q.
+- **Running out** looks exactly like it does for the star. At zero light the band is gone and the star's countdown appears in the middle of the hole: a disc in `#ffe9c4` with radius `E*.62`, an emptying `#ffb45c` ring, and a stencil number in `#240a08` counting 8 to 1. The sky dims by `.45 × fail` as it does now. There's no red wash, because the hole is already black.
+- **Losing.** The track goes out. Then the black disc grows over the whole screen in 1.6 s, like a supernova in reverse, and the card comes up on black.
+- **The life row** (top right) gets a sixth mark after Silicon: an 11.4px `#000000` disc whose `#cfe4ff` ring fills over the 50 s. Selected buttons take `#cfe4ff` during this stage.
+
+### The collapse (3 s, the board holds still)
+1. 0 to .4 s: both crowns and the shed layers fade out. Clouds and loops dim to .6 and stay put.
+2. .4 to 1.6 s: the two stars fall together, turning half a turn around the middle and speeding up as they close (cubic ease-in), and shrink to half their size. They stay whole layered stars the whole way, never blurred or stretched.
+3. At 1.6 s they touch. For .25 s the whole screen goes `#000000`, sky and board included: light goes in and nothing comes out. It's the supernova's flash turned inside out.
+4. 1.85 to 3 s: the sky returns with the hole in the middle, the band fills from the top to its starting 6, and the board returns to full strength.
+
+With reduced motion, the hole replaces the stars at 1.6 s, after the same dark beat.
+
+### Clouds falling in
+- The pull shows in two places only: the clouds' own paths, and the sky. The heart's arms turn at `.004 + .02 × h.time/50` rad/s, in the same direction as the clouds, so the galaxy visibly winds up as the pull grows.
+- A cloud that will be swallowed within 3 s stretches along its path into a capsule. By the end it's up to 1.8× long and .8× wide, and its gas ring stretches with it. This is what gravity really does that close in. No other mark in the game looks like it, so it can't be mistaken for a freefall. The cloud stays at full brightness, because it can still be caught.
+- Clouds are drawn above the light band, so each one stays visible until it touches the black.
+
+### The quasar (the win, The heart only)
+On The heart, the quasar takes the supernova's place as the biggest moment.
+1. 0 to .3 s: the band closes to a full ring, whatever its level. The board fades out over .6 s.
+2. .3 to 1.2 s: two jets shoot from the hole along the screen's long side, out past both edges. Each jet is a flat band, `1.8E` wide at the hole and `.7E` at the glass. The middle 40% is `#ffffff` and the sides are `#cfe4ff`, with the edges slightly torn like the sky. The light band widens to `E+36q`. The hole keeps its size: only the light grows.
+3. 1.2 to 3 s: the heart's arms light up from the middle outward. The lit tone goes from `#33220a` to `#8a5e1c` and the shade from `#1a1006` to `#4a3210`, and the dust rises to full alpha. The whole galaxy is lit by its center.
+4. The card comes up over the supernova's dark fade at the bottom. The title is "Quasar". The words, from OpenStax Astronomy 2e 24.6 and 27.2: a black hole gives off no light, and what shines is gas falling in; the one at our galaxy's center weighs about 4.6 million suns.
+
+With reduced motion, show the final picture at once.
+
+### Leave out
+The tilted disk with a bent arch of light over the hole (the film look every generated picture copies). Glow, bloom and radial gradients: don't reuse the iron whitening. Lens flares, a warped or swirling sky, purple, spiral arrows or guide lines for the pull, particles circling the hole, numbers or a fuel mark on the band, and a second meter for the pull.
+
+### Sound (intent only; Jorge judges)
+- The collapse is a chirp: both drones rise and quicken as the stars close, then cut to silence at the touch. Reference: LIGO's recording of GW150914, two black holes merging.
+- The hole has no drone. A low pulse quickens with the drain. The light is a high held tone that thins as it falls and stops at zero, so silence means danger.
+- The quasar is the chord every star was heading for, all at once and held. There's no silence before it, because the collapse already had one.
 
 ## Type
 

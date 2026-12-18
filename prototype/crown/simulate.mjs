@@ -1,7 +1,7 @@
 // Plays many real-time runs with bots that differ in how often they act and how well they aim.
 // Run:  node prototype/crown/simulate.mjs [runs]
 import {
-  RULES as R, GIFTS, newRun, step, setLoop, take, loopTo, crosses, lapTime, stageOf, stageBurn, flareFactor, pour, pull, away, inReach, aimAt, haulOf, keepBurning, ironOf, reroll, fits, fusionOf, has, useTwists, TWISTS, sendToMate,
+  RULES as R, GIFTS, newRun, step, setLoop, take, loopTo, crosses, lapTime, stageOf, stageBurn, flareFactor, pour, pull, away, inReach, aimAt, haulOf, keepBurning, ironOf, reroll, fits, fusionOf, has, useTwists, TWISTS, sendToMate, nearSun, fuelsOf,
 } from "./rules.mjs";
 
 const args = process.argv.slice(2);
@@ -36,19 +36,24 @@ const tipsAt = (s) => [...Array(24).keys()].flatMap((a) =>
     return loopTo(s, Math.cos(t) * far * s.view, Math.sin(t) * far * s.view);
   }));
 
-// Gas per second each fuel would get from a set of loops, then how badly the star lacks it.
+// Gas per second each fuel of each star would get from a set of loops, then how badly the stars lack it.
+// Slot sun * 3 + fuel. A black hole takes any fuel, so it only counts the total.
 const lack = (s, supply) => {
+  if (s.hole) {
+    const drain = R.difficulty * R.hole.drain * (1 + R.hole.climb * Math.max(0, s.hole.time));
+    return (Math.max(0, drain * 1.3 - supply.reduce((a, b) => a + b, 0)) * 30) / (s.hole.light + 1);
+  }
   let sum = 0;
-  for (let f = 0; f < stageOf(s).fuels; f++) {
-    const soon = s.flare?.fuel === f ? flareFactor(s) : 1;
-    const short = Math.max(0, R.difficulty * stageBurn(s, f) * (1 + R.iron.burn * ironOf(s)) * Math.max(1, soon * 0.8) * 1.15 - supply[f]);
-    sum += (short * 30) / (s.layers[f] + 1);
+  for (let sun = 0; sun < (s.suns?.length ?? 1); sun++) for (let f = 0; f < stageOf(s).fuels; f++) {
+    const soon = s.flare?.fuel === f && (s.flare.sun ?? 0) === sun ? flareFactor(s) : 1;
+    const short = Math.max(0, R.difficulty * (s.suns ? R.pair.burn : 1) * stageBurn(s, f) * (1 + R.iron.burn * ironOf(s)) * Math.max(1, soon * 0.8) * 1.15 - supply[sun * 3 + f]);
+    sum += (short * 30) / (fuelsOf(s, sun).layers[f] + 1);
   }
   return sum;
 };
 const gives = (s, loop, clouds) => {
-  const out = [0, 0, 0], lap = lapTime(s, loop);
-  for (const c of clouds) if (c.gas > R.haul) out[c.fuel] += (haulOf(s, loop) * (has(s, "meteor") ? 1.8 : has(s, "split") && clouds.length > 1 ? 1.4 : 1)) / lap;
+  const out = [0, 0, 0, 0, 0, 0], lap = lapTime(s, loop);
+  for (const c of clouds) if (c.gas > R.haul) out[(loop.sun ?? 0) * 3 + c.fuel] += (haulOf(s, loop) * (has(s, "meteor") ? 1.8 : has(s, "split") && clouds.length > 1 ? 1.4 : 1)) / lap;
   return out;
 };
 const add = (a, b) => a.map((v, i) => v + b[i]);
@@ -58,21 +63,26 @@ const held = (s, f) => s.disk.reduce((sum, c) => sum + (c.fuel === f ? c.gas : 0
 
 /** Uses a stream or pull on whichever fuel is lowest, when one is free and worth it. */
 function help(s) {
-  const order = [...Array(stageOf(s).fuels).keys()].sort((a, b) => s.layers[a] - s.layers[b]);
-  for (const f of order) {
-    const mine = s.clouds.filter((c) => c.fuel === f).sort((a, b) => b.gas - a.gas);
+  if (s.hole) { // anything will do: the richest cloud, before it's swallowed
+    const best = [...s.clouds].sort((a, b) => b.gas - a.gas), near = best.find((c) => inReach(s, c));
+    if (near && s.streams.some((v) => !v.cloud) && pour(s, near)) return true;
+    return !!best[0] && R.hole.most - s.hole.light > best[0].gas * 0.6 && pull(s, best[0]);
+  }
+  const order = (s.suns ?? [s]).flatMap((o, sun) => [...Array(stageOf(s).fuels).keys()].map((f) => [sun, f, o.layers[f]])).sort((a, b) => a[2] - b[2]);
+  for (const [sun, f, level] of order) {
+    const mine = s.clouds.filter((c) => c.fuel === f && nearSun(s, c.x, c.y) === sun).sort((a, b) => b.gas - a.gas);
     const near = mine.find((c) => inReach(s, c));
-    const stored = held(s, f), enough = has(s, "disk") && (stored > s.layer * 0.8 || s.layers[f] + stored > s.layer * 1.2);
+    const stored = held(s, f), enough = has(s, "disk") && (stored > s.layer * 0.8 || level + stored > s.layer * 1.2);
     if (near && !enough && s.streams.some((v) => !v.cloud) && pour(s, near)) return true;
-    if (mine[0] && s.layer - s.layers[f] > mine[0].gas * 0.6 && pull(s, mine[0])) return true;
+    if (mine[0] && s.layer - level > mine[0].gas * 0.6 && pull(s, mine[0])) return true;
   }
   return false;
 }
 
 /** Makes at most one change: the one that helps most. */
 function act(s, oneCloud) {
-  const now = s.comets.map((c) => (c.loop ? gives(s, c.loop, crosses(c.loop, s.clouds, s.view)) : [0, 0, 0]));
-  const ring = [0, 1, 2].map((f) => Math.min(held(s, f) / 12, s.disk.filter((c) => c.fuel === f).length * R.disk.flow));
+  const now = s.comets.map((c) => (c.loop ? gives(s, c.loop, crosses(c.loop, s.clouds, s.view)) : [0, 0, 0, 0, 0, 0]));
+  const ring = [0, 1, 2, 0, 1, 2].map((f, i) => Math.min(held(s, f) / 12, s.disk.filter((c) => c.fuel === f && (c.sun ?? 0) === Math.floor(i / 3)).length * R.disk.flow));
   const base = lack(s, add(ring, now.reduce(add)));
   const tips = [...tipsAt(s), ...s.clouds.map((c) => aimAt(s, c))];
   const options = tips.map((loop) => {

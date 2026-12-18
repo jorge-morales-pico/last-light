@@ -149,3 +149,9 @@ A magnetar suddenly sped up, then slowed sharply. One explanation is a starquake
 - Stars so heavy they blow apart completely and leave nothing behind
 - Wandering planets passing through, as a source of surprise bodies
 - Orbital resonance, and why some systems stay stable for billions of years
+
+### Massive stars can end as black holes, and black holes shine only by what falls in
+The most massive stars end in a supernova that leaves a black hole. As many as half of all stars form in pairs. Two black holes that merge make one heavier black hole. A black hole gives off no light itself: what shines is gas spiralling in through a disk and heating up. The center of our galaxy holds a black hole of about 4.6 million suns, Sagittarius A*.
+- **Game:** The heart. Two full stars burn side by side, collapse into a black hole at the end, and the last stage is keeping that black hole fed until it shines as a quasar. The Quasar card's words.
+- **Simplified:** Sagittarius A* didn't form from two stars, and real black holes don't need feeding to exist. Only their light does.
+- **Sources:** [OpenStax Astronomy 2e, 23.2](https://openstax.org/books/astronomy-2e/pages/23-2-evolution-of-massive-stars-an-explosive-finish), [23.5](https://openstax.org/books/astronomy-2e/pages/23-5-the-evolution-of-binary-star-systems), [24.6](https://openstax.org/books/astronomy-2e/pages/24-6-evidence-for-black-holes), [25.4](https://openstax.org/books/astronomy-2e/pages/25-4-the-center-of-the-galaxy), [27.2](https://openstax.org/books/astronomy-2e/pages/27-2-supermassive-black-holes-what-quasars-really-are) (opened and read 2026-12-18)

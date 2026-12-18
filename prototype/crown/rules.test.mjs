@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RULES, stageBurn, burnOf, take, newRun, useTwists, loopTo, setLoop, step, turnBoard, sendToMate, pour, reachOf, sizeAt, reroll, GIFTS, aimAt, along, crosses, matesOf, haulOf } from './rules.mjs';
+import { RULES, stageBurn, burnOf, take, newRun, useTwists, loopTo, setLoop, step, turnBoard, sendToMate, pour, reachOf, sizeAt, reroll, GIFTS, aimAt, along, crosses, matesOf, haulOf, nearSun, away } from './rules.mjs';
 
 function loaded() {
   useTwists();
@@ -229,4 +229,63 @@ test('Convoy counts every comet that visits the same cloud, whatever loop it fli
   assert.equal(crosses(s.comets[1].loop, [c], s.view).length, 1);
   assert.equal(matesOf(s, s.comets[0].loop, RULES, c), 1);
   assert.ok(haulOf(s, s.comets[0].loop, RULES, c) > RULES.haul);
+});
+
+test('twin stars: a comet sent to a cloud feeds the star nearer that cloud, and each star burns its own fuel', () => {
+  useTwists(['pair']);
+  const s = newRun(4);
+  assert.equal(s.suns.length, 2);
+  const c = s.clouds.find((c) => nearSun(s, c.x, c.y) === 1);
+  assert.ok(c);
+  const loop = loopTo(s, c.x, c.y);
+  assert.equal(loop.sun, 1);
+  const [x, y] = along(loop, 0);
+  assert.ok(Math.hypot(x - s.suns[1].x, y - s.suns[1].y) < s.star);
+  setLoop(s, 0, loop);
+  const before = [s.suns[0].layers[0], s.suns[1].layers[0]];
+  let delivered = false;
+  for (let i = 0; i < 900 && !delivered; i++) delivered = step(s).some((e) => e.type === 'deliver');
+  assert.ok(delivered);
+  assert.ok(s.suns[1].layers[0] > s.suns[0].layers[0], 'the star nearer the cloud got the fuel');
+  assert.ok(s.suns[0].layers[0] < before[0], 'the other one kept burning');
+  for (const o of s.clouds) assert.ok(away(o, s) > s.star);
+  useTwists();
+});
+
+test('twin stars: either star running dry ends the run', () => {
+  useTwists(['pair']);
+  const s = newRun(4);
+  s.suns[1].layers[0] = 0;
+  let i = 0;
+  for (; i < 2000 && !s.ending; i++) { step(s); s.suns[0].layers[0] = 9; }
+  assert.equal(s.ending, 'collapse');
+  assert.equal(s.lostSun, 1);
+  useTwists();
+});
+
+test('the black hole: the pair collapses at the end, shines while fed, and dies when starved', () => {
+  useTwists(['pair', 'hole']);
+  const s = newRun(5), last = RULES.stages.length - 1;
+  Object.assign(s, { stage: last, stageTime: RULES.stages[last].seconds - 0.01, halfway: true, view: RULES.stages[last].view });
+  const events = step(s);
+  assert.ok(events.some((e) => e.type === 'collapse'));
+  assert.ok(s.hole && !s.suns && !s.ending);
+  const fed = structuredClone(s), starved = structuredClone(s);
+  for (let i = 0; i < (RULES.hole.seconds + RULES.hole.calm + 1) / RULES.tick && !fed.ending; i++) { step(fed); fed.hole.light = Math.max(fed.hole.light, 5); }
+  assert.equal(fed.ending, 'supernova');
+  assert.ok(fed.quasar);
+  for (let i = 0; i < 4000 && !starved.ending; i++) { step(starved); starved.hole.light = 0; }
+  assert.equal(starved.lost, 'hole');
+  useTwists();
+});
+
+test('the black hole drags clouds in and swallows them', () => {
+  useTwists(['pair', 'hole']);
+  const s = newRun(5), last = RULES.stages.length - 1;
+  Object.assign(s, { stage: last, stageTime: RULES.stages[last].seconds - 0.01, halfway: true, view: RULES.stages[last].view });
+  step(s);
+  const c = s.clouds[0], d = Math.hypot(c.x, c.y);
+  for (let i = 0; i < (RULES.hole.calm + 2) / RULES.tick; i++) step(s);
+  assert.ok(!s.clouds.includes(c) || Math.hypot(c.x, c.y) < d);
+  useTwists();
 });

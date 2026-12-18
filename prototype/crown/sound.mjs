@@ -219,8 +219,9 @@ export function makeSound(ctx) {
     flare(warn) { const at = now(), g = gain(0, noteBus); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.055, at + warn); g.gain.linearRampToValueAtTime(0, at + warn + 0.5); for (const f of [hz("A4"), hz("A4") * (marching ? 1.5 : 1.013)]) { const o = osc("triangle", f, g, at, at + warn + 0.6); o.frequency.linearRampToValueAtTime(f * 1.335, at + warn); } },
     swell() { const at = now(); hiss(env(padBus, at, 0.12, 0.9, 2.6), at, 3.4, "bandpass", 180, 1500, 0.8); thump(at + 0.85, 62, 0.5); },
     /** Called every frame with what's true right now. */
-    live({ stage, iron, low, empty, pouring, orbits, quiet, waiting, rival, hush: dip }) {
+    live({ stage, iron, low, empty, pouring, orbits, quiet, waiting, rival, hush: dip, hole }) {
       if (over || inMenu || now() < hold) return;
+      if (hole) iron = 0.99; // the black hole holds the march on its last chord, until the quasar resolves it
       marching = iron > 0;
       if (marching && !quiet && !waiting) march(iron);
       const key = iron > 0 ? `iron${Math.min(S.rise.length - 1, Math.floor(iron * S.rise.length))}` : `stage${stage}`;
