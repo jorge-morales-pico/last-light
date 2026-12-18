@@ -1,7 +1,7 @@
 // Plays many real-time runs with bots that differ in how often they act and how well they aim.
 // Run:  node prototype/crown/simulate.mjs [runs]
 import {
-  RULES as R, GIFTS, newRun, step, setLoop, take, loopTo, crosses, lapTime, stageOf, stageBurn, flareFactor, pour, pull, away, inReach, aimAt, haulOf, keepBurning, ironOf, reroll, fits, fusionOf, has, useTwists, TWISTS, sendToMate, nearSun, fuelsOf,
+  RULES as R, GIFTS, newRun, step, setLoop, take, loopTo, crosses, lapTime, stageOf, stageBurn, flareFactor, pour, pull, away, inReach, aimAt, haulOf, keepBurning, ironOf, rim, heatAt, falling, reroll, fits, fusionOf, has, useTwists, TWISTS, sendToMate, nearSun, fuelsOf,
 } from "./rules.mjs";
 
 const args = process.argv.slice(2);
@@ -18,6 +18,7 @@ useTwists(twists);
 const locked = args.includes("new=1") ? ["cluster", "after", "often", "harvest", "sail", "boom", "catalyst"] : [];
 for (const a of args.filter((a) => a.includes("=") && !a.startsWith("star=") && a !== "new=1")) {
   const [k, v] = a.split("=");
+  if (!["star", "only", "offset", "burn", "every"].includes(k) && !Number.isFinite(Number(v))) throw new Error(`Not a number: ${a}`);
   if (k === "burn") { v.split(",").forEach((b, i) => (R.stages[i].burn = Number(b))); continue; } // burn=0.2,0.26,...
   if (k === "every") { v.split(",").forEach((b, i) => (R.stages[i].every = Number(b))); continue; }
   if (k === "iron") { R.iron.burn = Number(v); continue; }
@@ -52,7 +53,7 @@ const lack = (s, supply) => {
   return sum;
 };
 const gives = (s, loop, clouds) => {
-  const out = [0, 0, 0, 0, 0, 0], lap = lapTime(s, loop);
+  const out = [0, 0, 0, 0, 0, 0], lap = lapTime(s, loop) / (s.hole ? heatAt(s, loop.far) : 1);
   for (const c of clouds) if (c.gas > R.haul) out[(loop.sun ?? 0) * 3 + c.fuel] += (haulOf(s, loop) * (has(s, "meteor") ? 1.8 : has(s, "split") && clouds.length > 1 ? 1.4 : 1)) / lap;
   return out;
 };
@@ -90,6 +91,14 @@ function act(s, oneCloud) {
     if (oneCloud) hit = hit.slice(0, 1);
     return [loop, gives(s, loop, hit)];
   }).filter(([, g]) => g.some(Boolean));
+  // Near a black hole, first pull out a loop that is about to be dragged in, to the best loop that is still safe.
+  const risky = s.hole && s.hole.time > 0 ? s.comets.findIndex((c) => falling(s, c)) : -1;
+  if (risky >= 0) {
+    const rest = now.filter((_, j) => j !== risky).reduce(add, ring);
+    const safe = options.filter(([loop]) => loop.far > rim(s) + s.star * 2.2).sort((a, b) => lack(s, add(rest, a[1])) - lack(s, add(rest, b[1])))[0];
+    setLoop(s, risky, safe ? safe[0] : null);
+    return true;
+  }
   let best = null, top = base * 0.85 - 0.25; // only moves worth the lost lap
   s.comets.forEach((_, i) => {
     const rest = now.filter((_, j) => j !== i).reduce(add, ring);
@@ -173,7 +182,7 @@ console.log("bot".padEnd(38) + "supernova  seconds  score  collapses by stage   
 const only = args.find((a) => a.startsWith("only="))?.slice(5) ?? "";
 for (const [name, bot] of Object.entries(bots)) {
   if (!name.includes(only)) continue;
-  let wins = 0, points = 0, time = 0, rolled = 0; const waits = [], fused = {};
+  let wins = 0, points = 0, time = 0, rolled = 0, reached = 0, fell = 0; const waits = [], fused = {};
   const died = R.stages.map(() => 0), moves = R.stages.map(() => 0), lived = R.stages.map(() => 0);
   for (let i = 0; i < runs; i++) {
     const r = bot.stop ? playStop(seedAt(i), bot.stop) : play(seedAt(i), bot);
@@ -184,11 +193,13 @@ for (const [name, bot] of Object.entries(bots)) {
     for (const f of r.fusions ?? []) (fused[f] ??= [0, 0])[0]++, (fused[f][1] += r.s.ending === "supernova");
     if (r.idle !== null) waits.push(r.idle);
     if (r.s.ending === "collapse") died[r.s.stage]++;
+    if (r.s.hole) reached++, (fell += r.s.hole.lost);
     r.perStage.forEach((n, k) => {
       moves[k] += n;
       lived[k] += k < r.s.stage ? R.stages[k].seconds : k === r.s.stage ? r.s.stageTime : 0;
     });
   }
+  if (R.hole.on) console.log(`HOLE ${name} | ${runs} ${wins} ${reached} | comets lost ${fell}`);
   console.log(name.padEnd(38) + `${Math.round((100 * wins) / runs)}%`.padStart(9) +
     String(Math.round(time / runs)).padStart(9) + String(Math.round(points / runs)).padStart(8) + "  " + died.join(" ").padEnd(20) + " " +
     moves.map((n, k) => (lived[k] ? ((60 * n) / lived[k]).toFixed(0) : "-")).join(" ") + (waits.length ? `   ${Math.round((100 * waits.reduce((a, b) => a + b)) / waits.length)}% waiting` : "") +

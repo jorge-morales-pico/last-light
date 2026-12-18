@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RULES, stageBurn, burnOf, take, newRun, useTwists, loopTo, setLoop, step, turnBoard, sendToMate, pour, reachOf, sizeAt, reroll, GIFTS, aimAt, along, crosses, matesOf, haulOf, nearSun, away } from './rules.mjs';
+import { RULES, stageBurn, burnOf, take, newRun, useTwists, loopTo, setLoop, step, turnBoard, sendToMate, pour, reachOf, sizeAt, reroll, GIFTS, aimAt, along, crosses, matesOf, haulOf, nearSun, away , heatAt, falling, rim} from './rules.mjs';
 
 function loaded() {
   useTwists();
@@ -297,5 +297,24 @@ test('twin stars end as a binary: both stars stay, and the run is won with no bl
   step(s);
   assert.equal(s.ending, 'supernova');
   assert.ok(s.suns?.length === 2 && !s.hole);
+  useTwists();
+});
+
+test('the point of no return: loops near the black hole bring more light, get dragged in, and lose their comet', () => {
+  useTwists(['hole']);
+  const s = newRun(5), last = RULES.stages.length - 1;
+  Object.assign(s, { stage: last, stageTime: RULES.stages[last].seconds - 0.01, halfway: true, view: RULES.stages[last].view });
+  step(s);
+  for (let i = 0; i < (RULES.hole.calm + 0.1) / RULES.tick; i++) step(s);
+  assert.ok(heatAt(s, rim(s)) > 2.9 && heatAt(s, s.star * RULES.hole.zone + 1) === 1);
+  const before = s.comets.length;
+  setLoop(s, 0, loopTo(s, rim(s) + 2, 0, RULES, 0));
+  assert.ok(falling(s, s.comets[0]));
+  for (let i = 0; i < 4 / RULES.tick && s.comets.length === before; i++) { step(s); s.hole.light = 20; }
+  assert.equal(s.comets.length, before - 1);
+  assert.equal(s.hole.lost, 1);
+  const small = s.star;
+  for (let i = 0; i < 40; i++) { s.hole.light = 0; s.hole.fed += 10; step(s); }
+  assert.ok(s.star > small);
   useTwists();
 });

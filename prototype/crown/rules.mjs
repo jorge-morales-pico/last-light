@@ -87,7 +87,13 @@ export const RULES = {
   // calm: seconds before it starts to fade. seconds: how long it must shine. light: what it starts with, and holds.
   // drain: light lost a second, climbing each second by climb. pull: how fast it drags clouds in. swallowed: the share of a
   // swallowed cloud that becomes light. size: its radius. every: seconds between new clouds.
-  hole: { on: false, burn: 1.15, calm: 3, seconds: 50, start: 20, most: 30, drain: 5, climb: 0.022, pull: 11, swallowed: 0.15, size: 46, every: 0.8 },
+  hole: { on: false, burn: 1.15, calm: 3, seconds: 50, start: 20, most: 30, drain: 4, climb: 0.022, pull: 11, swallowed: 0.15, size: 46, every: 0.8,
+    // The point of no return. Comets bring up to 1 + hot times the light from loops that end close in, inside zone times the
+    // hole's size, but gravity drags every loop's end in at drag times a cloud's pace, and a comet whose loop reaches the hole is lost.
+    // warn: how close to the hole, in its sizes past the nearest a loop can be, a loop's end counts as falling in.
+    hot: 2, zone: 4, drag: 0.3, warn: 1.2,
+    // Each unit of light it takes widens it by this share, and its pull grows with it.
+    grow: 0.0025 },
   swirl: 0, // how fast the wind carries fuel around the star, in radians a second. Only on some stars
 };
 
@@ -483,13 +489,21 @@ export function take(s, gift, R = RULES) {
   return fusion.id; // the two halves just fused
 }
 
+/** The black hole's size on the board: it grows with everything it takes. */
+export const holeSize = (s, R = RULES) => R.hole.size * sizeAt(s.view, R) * (1 + R.hole.grow * (s.hole?.fed ?? 0));
+/** How much more light a comet brings from a loop ending this far from the black hole: more the closer it gets. */
+export const heatAt = (s, far, R = RULES) => 1 + R.hole.hot * Math.min(1, Math.max(0, (R.hole.zone * s.star - far) / (R.hole.zone * s.star - rim(s, R))));
+
+/** Is this comet's loop being dragged in, close to the point of no return? */
+export const falling = (s, c, R = RULES) => !!(s.hole && c.loop && c.loop.far < rim(s, R) + s.star * R.hole.warn);
+
 /** The star's core collapses into a black hole in the middle, and loops, siphons and freefalls all serve it now. */
 function startHole(s, R) {
-  s.hole = { light: R.hole.start, empty: 0, time: -R.hole.calm, from: [{ x: 0, y: 0, r: s.star }] }; // from: where the star was, for drawing
+  s.hole = { light: R.hole.start, empty: 0, time: -R.hole.calm, fed: 0, lost: 0, from: [{ x: 0, y: 0, r: s.star }] }; // fed: light taken so far. lost: comets it took. from: where the star was, for drawing
   s.suns = null;
   s.flare = null;
   s.wind = null;
-  s.star = R.hole.size * sizeAt(s.view, R);
+  s.star = holeSize(s, R);
   for (const c of [...s.comets, ...s.shards]) if (c.loop) c.loop = loopTo(s, c.loop.x, c.loop.y, R, 0);
   for (const c of s.comets) if (c.pending?.loop) c.pending.loop = loopTo(s, c.pending.loop.x, c.pending.loop.y, R, 0);
   for (const c of s.clouds) if (Math.hypot(c.x, c.y) < rim(s, R)) { const d = Math.hypot(c.x, c.y) || 1; c.x *= rim(s, R) / d; c.y *= rim(s, R) / d; }
@@ -508,6 +522,7 @@ function feed(s, fuel, gas, R, sun = 0) {
   if (s.hole) {
     const got = Math.min(R.hole.most - s.hole.light, gas);
     s.hole.light += got;
+    s.hole.fed += got;
     return gas - got;
   }
   const L = fuelsOf(s, sun).layers;
@@ -577,7 +592,7 @@ export function step(s, R = RULES) {
   const smooth = (t, over) => { const v = Math.max(0, Math.min(1, t / over)); return v * v * (3 - 2 * v); };
   s.view = was.view + (stageOf(s, R).view - was.view) * smooth(s.stageTime - R.bulge, R.widen - R.bulge);
   s.star = was.star + (stageOf(s, R).star - was.star) * smooth(s.stageTime, R.bulge);
-  if (s.hole) s.star = R.hole.size * sizeAt(s.view, R);
+  if (s.hole) s.star = holeSize(s, R);
   if (s.endless !== null) s.endless += dt;
   placeSuns(s, R);
 
@@ -697,7 +712,8 @@ export function step(s, R = RULES) {
     if (c.lap >= 1) {
       c.lap -= 1;
       const more = c.cargo.length > 1 ? 1 + bonus(s, "mixed") : 1;
-      for (const { fuel, gas } of c.cargo) feed(s, fuel, gas * more, R, c.loop.sun ?? 0);
+      const heat = s.hole ? heatAt(s, c.loop.far, R) : 1;
+      for (const { fuel, gas } of c.cargo) feed(s, fuel, gas * more * heat, R, c.loop.sun ?? 0);
       if (c.cargo.length) events.push({ type: "deliver", cargo: c.cargo, loop: c.loop, tune: c.tune, shard: c.shard });
       c.cargo = [];
       c.seen = [];
@@ -868,12 +884,23 @@ export function step(s, R = RULES) {
     const h = s.hole;
     h.time += dt;
     {
-      const pull = R.hole.pull * size * (1 + h.time / R.hole.seconds) * dt;
+      const pull = R.hole.pull * size * (1 + h.time / R.hole.seconds) * (1 + R.hole.grow * h.fed) * dt;
+      const fallen = (d, k = 1) => ({ turn: (pull * k * 1.6) / d, near: Math.max(0, d - pull * k * (1 + 60 * size / d)) });
       for (const c of s.clouds) {
-        const d = Math.hypot(c.x, c.y) || 1, turn = (pull * 1.6) / d, near = Math.max(0, d - pull * (1 + 60 * size / d));
-        const a = Math.atan2(c.y, c.x) + turn;
+        const d = Math.hypot(c.x, c.y) || 1, { turn, near } = fallen(d), a = Math.atan2(c.y, c.x) + turn;
         c.x = Math.cos(a) * near;
         c.y = Math.sin(a) * near;
+      }
+      // Loops are dragged in too. One that reaches the hole takes its comet with it, cargo and all.
+      for (const c of [...s.comets, ...s.shards]) {
+        if (!c.loop) continue;
+        const { turn, near } = fallen(c.loop.far, R.hole.drag), a = Math.atan2(c.loop.uy, c.loop.ux) + turn;
+        if (near <= rim(s, R)) {
+          if (c.shard) s.shards.splice(s.shards.indexOf(c), 1);
+          else { s.comets.splice(s.comets.indexOf(c), 1); h.lost += 1; events.push({ type: "fell" }); }
+          continue;
+        }
+        c.loop = loopTo(s, Math.cos(a) * near, Math.sin(a) * near, R, 0);
       }
       for (const c of s.clouds.filter((c) => Math.hypot(c.x, c.y) < s.star)) {
         feed(s, c.fuel, c.gas * R.hole.swallowed, R);
