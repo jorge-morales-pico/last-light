@@ -435,7 +435,8 @@ function drawHole(E,q){const h=s.hole,c=h.time+R.hole.calm,still=calm.matches; /
   arc(0,0,E+8*q,0,TAU,12*q,'#241608');arc(0,0,E+14*q,0,TAU,1,'#a3593c',.8);
   if(L>.004){arc(0,0,E+4.5*q+12*q*w,top-PI*L,top+PI*L,5*q+20*q*w,'#ffffff');arc(0,0,E+10.5*q+26*q*w,top-PI*L,top+PI*L,7*q+12*q*w,'#cfe4ff')}
   for(const p of puffs){const z=(T-p.at)/.8;if(z<0||z>1)continue;arc(0,0,E+14*q+z*16*q,top-PI*L,top+PI*L,(p.fuel===-2?2:4)*q*(1-z)+.5,'#ffffff',.9*(1-z))}puffs=puffs.filter(p=>T-p.at<.8);
-  disc(0,0,E,'#000000');arc(0,0,E,0,TAU,1.2*q,'#ffe9c4',h.light>0||won?1:.35);
+  const gone=s.ending==='collapse'?(still?1:ease(0,1.6,T-(overAt??T))):0;
+  disc(0,0,E+hypot(W,H)*gone**2,'#000000');arc(0,0,E,0,TAU,1.2*q,'#ffe9c4',h.light>0||won?1:.35*(1-gone));
   if(h.light<=0&&h.empty>0&&!s.ending){const r=min(33*q,E*.62),f=h.empty/R.grace;disc(0,0,r,'#ffe9c4');arc(0,0,r+4,-PI/2,-PI/2+TAU*(1-f),2,'#ffb45c');g.fillStyle='#240a08';g.font=`400 ${r*1.6}px "Last Light Stencil",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(max(1,Math.ceil(R.grace-h.empty)),0,r*.09)}}
 /** The win: two jets shoot out along the screen's long side, and the light widens. The hole keeps its size. */
 function drawQuasar(E,q,t){const p=calm.matches?1:ease(.3,1.2,t),far=(wide?max(CX,W-CX):max(CY,H-CY))+40;if(p<=0)return;g.save();if(wide)g.rotate(PI/2);
@@ -527,6 +528,7 @@ function draw(){
   if(open>0){const far=hypot(W,H),r=lerp(E,far,open);g.save();g.beginPath();g.arc(0,0,r,0,TAU);g.clip();const z=1.04+.06*(1-open)+(calm.matches?0:.012*sin(T*.5));if(nova?.ready){const c=wide?max(1,2*max(CX,W-CX)/(860*q),H/(420*q)):max(1,H/(880*q));g.save();if(wide)g.rotate(-PI/2);g.scale(c,c);g.drawImage(nova,-220*z*q,-450*z*q,440*z*q,900*z*q);g.restore()}else{const c=g.createRadialGradient(0,0,10,0,0,420);['#ffffff','#ffdf8e','#f5862a','#8e1620','#060304'].forEach((h,i)=>c.addColorStop(i/4,h));g.fillStyle=c;g.fillRect(-W,-H,2*W,2*H)}
     disc(0,0,(40+8*(1-open))*q,'#ffffff');g.restore();if(open<1){arc(0,0,r,0,TAU,14*(1-open)+2,'#fff3d4',.95);if(s.ending)disc(0,0,far,'#ffd9a0',.6*max(0,1-over*1.4))}
     if(!wide){const c=g.createLinearGradient(0,H-CY-330,0,H-CY-200);c.addColorStop(0,'rgba(6,3,4,0)');c.addColorStop(1,`rgba(6,3,4,${.9*lift})`);g.fillStyle=c;g.fillRect(-CX,H-CY-330,W,330)}}
+  if(s.hole&&gone)disc(0,0,E+hypot(W,H)*gone**2,'#000000');
   if(s.quasar&&s.ending)drawQuasar(E,q,over);
   if(!s.ending&&rising()>=1)drawCue();
   g.restore();
@@ -684,7 +686,7 @@ function finish(){const again=[{name:'Same start',cls:'half',run:()=>start(first
   else if(s.ending==='supernova'){const o=settle(true);opening=o;card('Supernova',`${justLit>=0?`Everything ${STARS[save.chosen].name} made is flying out into the dark, where new stars will form from it.`:`${STARS[save.chosen].name} is alight.`} You kept it burning for ${clock(s.time)} and scored ${points(s.total)}.${progress(o)}`,[{name:'Keep burning',cls:'mid',sub:`Endless mode.${best?` Best ${points(best)}.`:''}`,run:()=>{keepBurning(s);ended=null;overAt=null;backAt=T;tool='comet';acc=0;audio?.carryOn()}},again[2]],true)}
   else if(s.endless!==null){const{o,top}=settleEndless();
     card(points(s.score),`${top?'Your best yet.':`Your best is ${points(best)}.`} ${ranOut()}.${progress(o)}`,again,true)}
-  else{const o=settle(false);opening=o;card(s.lost==='mate'?'Its twin went dark':s.lost==='hole'?'The black hole went dark':'The star went dark',`${ranOut()}${s.iron?`, ${secs(Math.ceil(stageOf(s).seconds-s.stageTime))} from a supernova`:` after ${clock(s.time)}`}. You scored ${points(s.total)}.${progress(o)}`,again)}}
+  else{const o=settle(false);opening=o;card(s.lost==='mate'?'Its twin went dark':s.lost==='hole'?'The black hole went dark':'The star went dark',`${ranOut()}${s.hole?`, ${secs(Math.ceil(R.hole.seconds-max(0,s.hole.time)))} before it would have lit the galaxy`:s.iron?`, ${secs(Math.ceil(stageOf(s).seconds-s.stageTime))} from a supernova`:` after ${clock(s.time)}`}. You scored ${points(s.total)}.${progress(o)}`,again)}}
 const ranOut=()=>s.lost==='mate'?'The second star ran out of fuel':s.lost==='hole'?'Nothing fell in for too long':s.suns?`One of the pair ran out of ${tag(s.lost)}`:`It ran out of ${tag(s.lost)}`;
 
 // ---- Lessons. A first run is a real run on a sky picked for it. At each new idea the clock waits, the board shows
