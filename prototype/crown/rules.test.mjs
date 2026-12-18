@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RULES, stageBurn, burnOf, take, newRun, useTwists, loopTo, setLoop, step, turnBoard, sendToMate, pour, reachOf, sizeAt, reroll, GIFTS, aimAt, along, crosses } from './rules.mjs';
+import { RULES, stageBurn, burnOf, take, newRun, useTwists, loopTo, setLoop, step, turnBoard, sendToMate, pour, reachOf, sizeAt, reroll, GIFTS, aimAt, along, crosses, matesOf, haulOf } from './rules.mjs';
 
 function loaded() {
   useTwists();
@@ -206,4 +206,27 @@ test('a comet sent while the view is pulling back still reaches its cloud', () =
     s.clouds = [{id: 999, x: 0, y: RULES.halfHeight * RULES.stages[2].view - 30, fuel: 2, gas: 5, full: 5}];
     assert.equal(crosses(aimAt(s, s.clouds[0]), s.clouds, s.view).length, 1);
   }
+});
+
+test('Night watch stays on a fuel for a few seconds before turning to another', () => {
+  useTwists();
+  const s = newRun(1);
+  s.gifts.push('watch');
+  Object.assign(s, { stage: 1, layers: [5, 5.01, 9] });
+  step(s);
+  const first = s.watched;
+  for (let k = 0; k < 20; k++) { s.layers[0] = s.layers[1] = 5; s.layers[1 - first] -= 0.01; step(s); assert.equal(s.watched, first); }
+  for (let k = 0; k < RULES.watch.hold / RULES.tick + 2; k++) { s.layers[0] = s.layers[1] = 5; s.layers[1 - first] -= 0.01; step(s); }
+  assert.equal(s.watched, 1 - first);
+});
+
+test('Convoy counts every comet that visits the same cloud, whatever loop it flies', () => {
+  useTwists();
+  const s = newRun(3), c = s.clouds[0], far = Math.hypot(c.x, c.y);
+  s.gifts.push('convoy');
+  setLoop(s, 0, loopTo(s, c.x, c.y));
+  setLoop(s, 1, loopTo(s, c.x * (far + 12) / far, c.y * (far + 12) / far));
+  assert.equal(crosses(s.comets[1].loop, [c], s.view).length, 1);
+  assert.equal(matesOf(s, s.comets[0].loop, RULES, c), 1);
+  assert.ok(haulOf(s, s.comets[0].loop, RULES, c) > RULES.haul);
 });

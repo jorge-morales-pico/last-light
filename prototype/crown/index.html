@@ -159,12 +159,22 @@ canvas:focus-visible{outline:none}
 #launch small{display:block;margin-top:4px;font:500 var(--size-small)/1.1 var(--text);font-variant-numeric:var(--figures)}
 
 /* Fusions */
-#library{position:fixed;inset:0;margin:auto;width:100%;max-width:430px;height:100%;max-height:900px;padding:calc(22px + env(safe-area-inset-top)) 0 max(20px,env(safe-area-inset-bottom));border:0;background:var(--night);color:var(--ink);overflow-y:auto}#library::backdrop{background:var(--night)}
-#library header{display:flex;align-items:center;justify-content:space-between;padding:0 var(--edge)}#library>p{padding:6px var(--edge) 0;color:var(--dim)}
+#library,#settings{position:fixed;inset:0;margin:auto;width:100%;max-width:430px;height:100%;max-height:900px;padding:calc(22px + env(safe-area-inset-top)) 0 max(20px,env(safe-area-inset-bottom));border:0;background:var(--night);color:var(--ink);overflow-y:auto}#library::backdrop,#settings::backdrop{background:var(--night)}
+#library header,#settings header{display:flex;align-items:center;justify-content:space-between;padding:0 var(--edge)}#library>p{padding:6px var(--edge) 0;color:var(--dim)}
 #recipes article{display:flex;gap:18px;padding:0 var(--edge);margin-top:25px}#recipes svg{flex:none;width:54px;height:54px}#recipes h3{font-size:24px}#recipes p{margin-top:3px;color:var(--dim)}#recipes .of{margin-top:5px;color:var(--ink)}
 #recipes .off{align-items:center}#recipes .off p{margin:0}
-#closeLibrary{width:44px;height:44px;margin-right:-12px;display:grid;place-items:center}#closeLibrary svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.6;fill:none}
+#closeLibrary,#closeSettings{width:44px;height:44px;margin-right:-12px;display:grid;place-items:center}#closeLibrary svg,#closeSettings svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.6;fill:none}
 
+/* Settings */
+#openSettings{position:absolute;right:max(var(--edge),env(safe-area-inset-right));top:54px;height:44px;color:var(--dim)}
+#prefsList{padding:6px var(--edge) 0;max-width:430px}#prefsList>*{display:block;margin-top:26px}
+#prefsList .slide span,#prefsList .pick span{display:block;margin-bottom:8px}#prefsList input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--ink)}
+#prefsList .check{display:flex;gap:14px;align-items:flex-start}#prefsList .check input{flex:none;width:24px;height:24px;margin:1px 0 0;accent-color:var(--ink)}#prefsList small{display:block;margin-top:4px;color:var(--dim);font-size:var(--size-small);text-wrap:pretty}
+#prefsList select{width:100%;height:44px;padding:0 12px;font:inherit;color:var(--ink);background:var(--band);border:0;border-radius:0}
+#erase{margin-top:44px;height:44px;color:var(--dim);text-decoration:underline;text-underline-offset:4px}#erase.sure{color:#ffb45c}
+#settings header{position:sticky;top:calc(-22px - env(safe-area-inset-top));margin-top:calc(-22px - env(safe-area-inset-top));padding-top:calc(22px + env(safe-area-inset-top));padding-bottom:6px;background:var(--night);z-index:1}
+.wide #settings{max-width:760px;max-height:760px}.wide #prefsList{max-width:none;display:grid;grid-template-columns:1fr 1fr;column-gap:40px;align-items:start}.wide #prefsList>*{margin-top:18px}.wide #erase{margin-top:18px;justify-self:start}
+#time{flex-wrap:wrap;row-gap:10px}#time #prefs{flex:none;width:auto;border-radius:0;padding:0 12px;margin-left:8px;white-space:nowrap}.wide #time #prefs{margin-left:0}
 /* On its side: the board fills the middle, words and speed on the left, tools on the right */
 main.wide{max-width:none;--side:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
 #edge{position:absolute;left:var(--side,0);width:0;height:0}.wide #hud{left:var(--side);width:80px}.wide #time{flex-wrap:wrap}.wide #time #leave,.wide #time #skip{margin-left:0}.wide #score{right:var(--side)}
@@ -178,13 +188,13 @@ main.wide{max-width:none;--side:max(20px,env(safe-area-inset-left),env(safe-area
 
 [hidden]{display:none!important}
 @media (min-width:431px){main:not(.wide) canvas{mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (prefers-reduced-motion:reduce){:root:not(.moving) *{transition:none!important;animation:none!important}}.calm *{transition:none!important;animation:none!important}
 </style>
 </head>
 <body>
 <main>
 <canvas id="board" tabindex="0" role="application" aria-label="The star and the clouds of fuel around it. Drag out from the star to send a comet, or use the arrow keys to choose a cloud and Enter to use it."></canvas>
-<div id="hud"><p id="stage"></p><p id="wait" hidden>Paused for the lesson</p><div id="time"><button type="button" id="pause"></button><button type="button" id="x1" aria-label="Normal speed">1×</button><button type="button" id="x2" aria-label="Double speed">2×</button><button type="button" id="sound"></button><button type="button" id="turn" aria-label="Switch between tall and wide" hidden><svg viewBox="0 0 14 12" style="width:14px"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M1 .75h4.500v10.500H1zM7.500 6.500h5.750v4.750H7.500"/></svg></button><button type="button" id="leave">Galaxy</button><button type="button" id="skip" hidden>Skip lessons</button></div></div>
+<div id="hud"><p id="stage"></p><p id="wait" hidden>Paused for the lesson</p><div id="time"><button type="button" id="pause"></button><button type="button" id="x1" aria-label="Normal speed">1×</button><button type="button" id="x2" aria-label="Double speed">2×</button><button type="button" id="sound"></button><button type="button" id="turn" aria-label="Switch between tall and wide" hidden><svg viewBox="0 0 14 12" style="width:14px"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M1 .75h4.500v10.500H1zM7.500 6.500h5.750v4.750H7.500"/></svg></button><button type="button" id="leave">Galaxy</button><button type="button" id="prefs" hidden aria-haspopup="dialog">Settings</button><button type="button" id="skip" hidden>Skip lessons</button></div></div>
 <i id="edge"></i><p id="score" hidden></p>
 <div id="foot"><p id="msg" aria-live="polite"></p><button type="button" id="next" hidden>Go on</button><div id="tools"><button type="button"></button><button type="button"></button><button type="button"></button></div></div>
 <div id="card" hidden><div id="cardtop"><h2 id="title"></h2><button type="button" id="reroll"></button></div><p id="text"></p><div id="picks"></div></div>
@@ -192,10 +202,18 @@ main.wide{max-width:none;--side:max(20px,env(safe-area-inset-left),env(safe-area
   <svg id="sky" role="group" aria-label="The galaxy. Choose a star."></svg>
   <div id="mark"><h1>Last Light</h1><p id="tally"></p></div>
   <button type="button" id="found" aria-haspopup="dialog"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M23.200 2v44A22 22 0 0 1 23.200 2M24.800 2v44A22 22 0 0 0 24.800 2"/></svg>Fusions <span id="fusionCount"></span></button>
+  <button type="button" id="openSettings" aria-haspopup="dialog">Settings</button>
   <div id="about" aria-live="polite"><h2 id="starName"></h2><p id="description"></p><p id="news"></p><button type="button" id="again">Play the lessons again</button></div>
   <button type="button" id="launch"></button>
 </div>
 <dialog id="library" aria-labelledby="libraryTitle"><header><h2 id="libraryTitle">Fusions</h2><button type="button" id="closeLibrary" aria-label="Close fusions"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M4 20 20 4"/></svg></button></header><p>Two upgrades that belong together become one.</p><div id="recipes"></div></dialog>
+<dialog id="settings" aria-labelledby="settingsTitle"><header><h2 id="settingsTitle">Settings</h2><button type="button" id="closeSettings" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M4 20 20 4"/></svg></button></header><div id="prefsList">
+  <label class="slide"><span>Music</span><input type="range" id="musicVol" min="0" max="100" step="5"></label>
+  <label class="slide"><span>Sound effects</span><input type="range" id="fxVol" min="0" max="100" step="5"></label>
+  <label class="check"><input type="checkbox" id="mixAudio"><span>Play alongside other apps<small>Music or video from another app keeps playing under the game. On an iPhone, the silent switch then mutes the game too.</small></span></label>
+  <label class="pick"><span>Motion</span><select id="motion"><option value="auto">Same as my phone</option><option value="less">Less motion</option><option value="full">Full motion</option></select></label>
+  <button type="button" id="erase">Erase all progress</button>
+</div></dialog>
 </main>
 <script>
 {
@@ -278,7 +296,7 @@ const RULES = {
   flareGain: 0.7, // gas a second a flaring layer gains with Flare star
   flareSoon: 2, // seconds of notice for a flare that helps, instead of flare.warn
   spill: 0.5, // how much of the fuel that doesn't fit turns into the next fuel, with Overflow
-  watch: { flow: 0.05, most: 8 }, // gas a second each resting comet gathers with Night watch, and how many count
+  watch: { flow: 0.05, most: 8, hold: 3 }, // gas a second each resting comet gathers with Night watch, how many count, and the least seconds before it turns to another fuel
   swirl: 0, // how fast the wind carries fuel around the star, in radians a second. Only on some stars
 };
 
@@ -312,7 +330,7 @@ const GIFTS = {
   stream: { name: "Another siphon", text: "One more to pour in nearby clouds.", needs: "stream" },
   pull: { name: "Another freefall", text: "One more to drop in whole clouds.", needs: "pull" },
 
-  convoy: { name: "Convoy", text: "Comets sharing a loop each carry more.", once: true, pairs: ["mixed"] },
+  convoy: { name: "Convoy", text: "When loops pass through the same cloud, each comet carries more from it.", once: true, pairs: ["mixed"] },
   split: { name: "Split", text: "Comets break in two after crossing 2 clouds.", once: true, pairs: ["mixed"] },
   mixed: { name: "Mixed cargo", text: "Extra fuel from laps through 2 or more clouds.", once: true, pairs: ["convoy", "split"] },
   boom: { name: "Boomerang", text: "Comets with nothing left find one more loop themselves.", once: true, pairs: [] },
@@ -333,7 +351,7 @@ const GIFTS = {
 const FUSIONS = {
   meteor: { name: "Meteor shower", text: "Faster comets split at every cloud and use less fuel.", of: ["convoy", "split"] },
   disk: { name: "Accretion disk", text: "Pour one cloud and its neighbors follow it into a ring that feeds the star.", of: ["siphon", "whirl"] },
-  chain: { name: "Chain reaction", text: "Freefalls bring an extra cloud and rest for 12 seconds.", of: ["cluster", "after"] },
+  chain: { name: "Chain reaction", text: "After a freefall lands, a cloud of your lowest fuel follows it in. Freefall then rests 12 seconds instead of 10.", of: ["cluster", "after"] },
   flare: { name: "Flare star", text: "Flares fill their fuel instead of burning it.", of: ["often", "harvest"] },
   slip: { name: "Slipstream", text: "Wind sends waiting comets out by itself.", of: ["sail", "boom"] },
 };
@@ -453,12 +471,13 @@ const gasping = (s) => (has(s, "gasp") && s.layers.some((v, f) => f < stageOf(s)
 const cometSpeed = (s, R = RULES) => gasping(s) * (has(s, "meteor") ? R.meteor.speed : 1) * (1 + R.iron.speed * ironOf(s, R)) *
   (has(s, "after") && s.shock > 0 ? R.after.comets : 1) *
   (has(s, "sail") && s.wind && s.wind.wait <= 0 ? R.sail.speed : 1);
-/** How many other comets and fragments fly the same loop. */
-const matesOf = (s, loop, R = RULES) =>
-  [...s.comets, ...s.shards].filter((c) => c.loop && Math.hypot(c.loop.x - loop.x, c.loop.y - loop.y) < R.cloudSize * sizeAt(s.view, R)).length - 1;
-/** Gas a comet on this loop takes from each cloud. */
-const haulOf = (s, loop, R = RULES) =>
-  R.haul * (has(s, "convoy") && loop ? 1 + R.convoy.more * Math.max(0, Math.min(R.convoy.most, matesOf(s, loop, R))) : 1);
+/** How many other comets and fragments visit this cloud too. With no cloud, how many fly the same loop. */
+const matesOf = (s, loop, R = RULES, cloud = null) =>
+  [...s.comets, ...s.shards].filter((c) => c.loop && (cloud ? crosses(c.loop, [cloud], s.view, R).length
+    : Math.hypot(c.loop.x - loop.x, c.loop.y - loop.y) < R.cloudSize * sizeAt(s.view, R))).length - 1;
+/** Gas a comet on this loop takes from a cloud. */
+const haulOf = (s, loop, R = RULES, cloud = null) =>
+  R.haul * (has(s, "convoy") && loop ? 1 + R.convoy.more * Math.max(0, Math.min(R.convoy.most, matesOf(s, loop, R, cloud))) : 1);
 const streamFlow = (s, R = RULES) => R.stream.flow * gasping(s) * (has(s, "after") && s.shock > 0 ? R.after.streams : 1);
 
 // A bigger star pulls harder, so laps of the same length get quicker as the sky widens.
@@ -527,7 +546,7 @@ function newRun(seed = 1, { locked = [], turned = 0 } = {}, R = RULES) {
     empty: Array(R.fuels).fill(0), // how close each layer is to collapse, in seconds
     layer: R.layer, view: R.stages[0].view, star: R.stages[0].star, shock: 0,
     endless: null, score: 0, // seconds into endless mode, or null
-    total: 0, locked, turned, mate: null, // points for fuel burned all run long, and the second star
+    total: 0, locked, turned, mate: null, watched: null, watchedAt: 0, // points for fuel burned all run long, and the second star
     clouds: [], cloudWait: R.stages[0].every, streams: [], pulls: [],
     comets: Array.from({ length: R.comets }, newComet),
     shards: [], disk: [], rerolls: R.rerolls, // fragments of comets, clouds circling the star
@@ -798,10 +817,12 @@ function step(s, R = RULES) {
 
   if (R.swirl) for (const c of s.clouds) [c.x, c.y] = drifted(s, c.x, c.y, dt, R);
 
-  // Comets at rest keep watch.
+  // Comets at rest keep watch. Whatever speeds comets up makes them gather faster too.
+  // Once they turn to a fuel they stay on it a few seconds, so two fuels close together don't swap back and forth.
   if (has(s, "watch")) {
     const low = [...Array(stageOf(s, R).fuels).keys()].reduce((a, b) => (s.layers[b] < s.layers[a] ? b : a));
-    feed(s, low, Math.min(R.watch.most, s.comets.filter((c) => !c.loop).length) * R.watch.flow * dt, R);
+    if (s.watched == null || (low !== s.watched && s.time - s.watchedAt >= R.watch.hold)) { s.watched = low; s.watchedAt = s.time; }
+    feed(s, s.watched, Math.min(R.watch.most, s.comets.filter((c) => !c.loop).length) * R.watch.flow * cometSpeed(s, R) * dt, R);
   }
 
   // Comets fly, scoop and deliver.
@@ -872,7 +893,7 @@ function step(s, R = RULES) {
       c.seen.push(cloud.id);
       // Charge only for the gas harvested, including the last partial scoop.
       const cost = c.shard ? fragment.drain : meteor ? R.meteor.cost : 1;
-      const got = Math.min(haulOf(s, c.loop, R) * (1 + R.planets.more * c.tune) * (c.shard ? fragment.share : 1), cloud.gas / cost);
+      const got = Math.min(haulOf(s, c.loop, R, cloud) * (1 + R.planets.more * c.tune) * (c.shard ? fragment.share : 1), cloud.gas / cost);
       cloud.gas = Math.max(0, cloud.gas - got * cost);
       c.cargo.push({ fuel: cloud.fuel, gas: got });
       events.push({ type: "scoop", fuel: cloud.fuel, loop: c.loop, tune: c.tune });
@@ -1127,8 +1148,11 @@ function makeSound(ctx) {
   const reverb = ctx.createConvolver(); reverb.buffer = room;
   const wet = gain(0.9, all); reverb.connect(wet);
   const dry = gain(0.8, all);
-  const bus = (send) => { const g = gain(1, dry); g.connect(gain(send, reverb)); return g; };
-  const padBus = bus(0.5), noteBus = bus(0.9), lowBus = bus(0.25);
+  // Music and effects each have their own volume, set in Settings.
+  const musicLevel = [], fxLevel = [];
+  const bus = (send, level) => { const g = gain(1, dry); g.connect(gain(send, reverb)); const v = gain(1, g); level.push(v.gain); return v; };
+  const padBus = bus(0.5, fxLevel), noteBus = bus(0.9, fxLevel), lowBus = bus(0.25, fxLevel);
+  const padMusic = bus(0.5, musicLevel), noteMusic = bus(0.9, musicLevel), lowMusic = bus(0.25, musicLevel);
 
   const osc = (type, f, to, at, end, bend = 0) => {
     const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = bend; o.connect(to); o.start(at); if (end) o.stop(end); return o;
@@ -1147,7 +1171,7 @@ function makeSound(ctx) {
 
   // ---- The chord under everything ----
   const tone = ctx.createBiquadFilter(); tone.type = "lowpass"; tone.frequency.value = 1100; tone.Q.value = 0.4;
-  const padLevel = gain(1, padBus); tone.connect(padLevel);
+  const padLevel = gain(1, padMusic); tone.connect(padLevel);
   const drift = gain(170, tone.frequency); osc("sine", 0.045, drift, now()); // slow breathing
   let pad = null, named = "", step = 0, moveAt = 0;
   // Firefox can't report a fading volume, so each voice remembers its own fade.
@@ -1211,7 +1235,7 @@ function makeSound(ctx) {
   const bow = gain(0, padBus), bowPan = place(bow, 0), bowTone = ctx.createBiquadFilter(); bowTone.type = "lowpass"; bowTone.frequency.value = 620; bowTone.connect(bowPan);
   let bowing = null, sipAt = 0;
 
-  const thump = (at, f, loud) => { osc("sine", f, env(lowBus, at, loud, 0.008, 0.26), at, at + 0.4); osc("sine", f * 2, env(lowBus, at, loud * 0.5, 0.006, 0.16), at, at + 0.3); };
+  const thump = (at, f, loud, to = lowBus) => { osc("sine", f, env(to, at, loud, 0.008, 0.26), at, at + 0.4); osc("sine", f * 2, env(to, at, loud * 0.5, 0.006, 0.16), at, at + 0.3); };
   const ease = (p, v, over = 0.4) => p.setTargetAtTime(v, now(), over);
   let beat = 0, over = false;
 
@@ -1222,13 +1246,13 @@ function makeSound(ctx) {
     if (pulseAt < now()) { pulseAt = now() + 0.03; }
     while (pulseAt < now() + 0.12) {
       const at = pulseAt, k = pulses++ % 8, strong = k % 2 === 0, loud = 0.42 + 0.58 * iron;
-      const low = ctx.createBiquadFilter(); low.type = "lowpass"; low.frequency.value = 420 + 1100 * iron; low.connect(env(lowBus, at, (strong ? 0.4 : 0.26) * loud, 0.008, gap * 1.5));
+      const low = ctx.createBiquadFilter(); low.type = "lowpass"; low.frequency.value = 420 + 1100 * iron; low.connect(env(lowMusic, at, (strong ? 0.4 : 0.26) * loud, 0.008, gap * 1.5));
       const root = hz(notes[0]) * 2; osc("sawtooth", root, low, at, at + gap * 1.7, -5); osc("sawtooth", root, low, at, at + gap * 1.7, 5); osc("triangle", root * 2, low, at, at + gap * 1.7);
       const high = notes.slice(2), n = high[[0, 1, 2, 3, 2, 3, 1, 2][k] % high.length], f = hz(n) * (iron > 0.5 && k > 3 ? 4 : 2);
-      osc("triangle", f, env(place(noteBus, (k % 4) * 0.3 - 0.45), at, 0.05 + 0.11 * iron, 0.006, 0.5), at, at + 0.7);
-      if (strong && iron > 0.12) thump(at, 62, 0.34 + 0.3 * iron);
-      if (iron > 0.45 && k % 4 === 2) hiss(env(lowBus, at, 0.1 + 0.14 * iron, 0.004, 0.16), at, 0.2, "bandpass", 1900, 1300, 0.7);
-      if (iron > 0.85) hiss(env(lowBus, at + gap / 2, 0.1 * iron, 0.004, 0.07), at + gap / 2, 0.1, "bandpass", 2600, 2000, 0.8);
+      osc("triangle", f, env(place(noteMusic, (k % 4) * 0.3 - 0.45), at, 0.05 + 0.11 * iron, 0.006, 0.5), at, at + 0.7);
+      if (strong && iron > 0.12) thump(at, 62, 0.34 + 0.3 * iron, lowMusic);
+      if (iron > 0.45 && k % 4 === 2) hiss(env(lowMusic, at, 0.1 + 0.14 * iron, 0.004, 0.16), at, 0.2, "bandpass", 1900, 1300, 0.7);
+      if (iron > 0.85) hiss(env(lowMusic, at + gap / 2, 0.1 * iron, 0.004, 0.07), at + gap / 2, 0.1, "bandpass", 2600, 2000, 0.8);
       pulseAt += gap;
     }
   }
@@ -1266,6 +1290,8 @@ function makeSound(ctx) {
     /** Clouds swept into the disk: one quick rising note for each. */
     swept(count) { const at = now(); hiss(env(noteBus, at, 0.13, 0.2, 0.7), at, 0.9, "bandpass", 350, 1700, 1.2); ["D4", "A4", "D5", "F#5"].slice(0, count).forEach((n, i) => osc("triangle", hz(n), env(place(noteBus, i * 0.4 - 0.4), at + i * 0.11, 0.17, 0.01, 0.9), at + i * 0.11, at + 1.3 + i * 0.11)); },
     mute(off) { ease(master.gain, off ? 0 : S.volume, 0.05); },
+    /** 0 to 1 each. Squared, so the slider's middle sounds like the middle. */
+    levels(music, fx) { musicLevel.forEach((p) => ease(p, music ** 2, 0.05)); fxLevel.forEach((p) => ease(p, fx ** 2, 0.05)); },
     pause(on) { ease(muffle.frequency, on ? 420 : 18000, 0.15); },
     launch(far, x, stage) { // every tap answers: a breath of air and a soft pluck at the orbit's own pitch
       const at = now(), to = place(noteBus, x), scale = scaleOf(stage), up = Math.round((1 - Math.max(0, Math.min(1, far))) * 8), f = hz(scale[up % 5] + (4 + Math.floor(up / 5)));
@@ -1304,27 +1330,27 @@ function makeSound(ctx) {
       const sub = osc("sine", 110, env(lowBus, boom, 0.9, 0.01, 2.6), boom, boom + 3); sub.frequency.exponentialRampToValueAtTime(32, boom + 1.4);
       hiss(env(lowBus, boom, 0.5, 0.01, 3.2), boom, 3.4, "lowpass", 5000, 120, 0.4);
       setTimeout(() => { if (over) chord(S.nova, 0.25, 0.22); }, silence * 1000);
-      ["D4", "F#4", "A4", "D5", "F#5", "A5"].forEach((n, i) => osc("triangle", hz(n), env(place(noteBus, i * 0.24 - 0.6), boom + 0.12 + i * 0.13, 0.17, 0.008, 2.2), boom + 0.12 + i * 0.13, boom + 2.8 + i * 0.13));
-      ["D5", "A5", "F#5", "E5", "D6", "A5"].forEach((n, i) => osc("sine", hz(n), env(noteBus, boom + 1.2 + i * 0.42, 0.1, 0.01, 2.6), boom + 1.2 + i * 0.42, boom + 4.5 + i * 0.42));
+      ["D4", "F#4", "A4", "D5", "F#5", "A5"].forEach((n, i) => osc("triangle", hz(n), env(place(noteMusic, i * 0.24 - 0.6), boom + 0.12 + i * 0.13, 0.17, 0.008, 2.2), boom + 0.12 + i * 0.13, boom + 2.8 + i * 0.13));
+      ["D5", "A5", "F#5", "E5", "D6", "A5"].forEach((n, i) => osc("sine", hz(n), env(noteMusic, boom + 1.2 + i * 0.42, 0.1, 0.01, 2.6), boom + 1.2 + i * 0.42, boom + 4.5 + i * 0.42));
     },
     dark() { // the chord sags, dims and leaves one low note
       over = true; const at = now(); for (const g of [air.gain, wind.gain]) { g.cancelScheduledValues(at); ease(g, 0, 0.2); }
       ease(bow.gain, 0, 0.3); if (pad) { pad.voices.forEach((v) => { v.os.forEach((o) => { o.detune.setValueAtTime(0, at); o.detune.linearRampToValueAtTime(-500, at + 3); }); hush(v, 4); }); pad = null; }
       tone.frequency.cancelScheduledValues(at); tone.frequency.setTargetAtTime(160, at, 1.2); thump(at, 70, 0.7); named = "";
-      osc("sine", hz("D3"), env(padBus, at + 2.4, 0.12, 1.4, 5), at + 2.4, at + 9);
+      osc("sine", hz("D3"), env(padMusic, at + 2.4, 0.12, 1.4, 5), at + 2.4, at + 9);
     },
     /** The galaxy: whatever was playing dies away, a breath, then the music box. */
     menu() {
       if (inMenu) return; inMenu = true; over = false; letGo(1.4); still();
       const at = now(); hiss(env(padBus, at, 0.1, 0.5, 1.6), at, 2.2, "bandpass", 1300, 220, 0.8);
-      const g = gain(0, padBus); g.gain.setValueAtTime(0, at + 1.2); g.gain.linearRampToValueAtTime(0.04, at + 4.5);
+      const g = gain(0, padMusic); g.gain.setValueAtTime(0, at + 1.2); g.gain.linearRampToValueAtTime(0.04, at + 4.5);
       drone = { g, os: [osc("sine", hz("D3"), g, at), osc("sine", hz("D3") * 2.003, gain(0.22, g), at), osc("sine", hz("D2"), gain(0.8, g), at)] };
       boxAt = at + 1.9; box = 0; ease(tone.frequency, 1100, 0.5);
     },
     /** Called every frame while the galaxy is showing. */
     idle() {
       if (!inMenu || now() < boxAt) return;
-      const at = now() + 0.02, f = hz(S.menu[box++ % S.menu.length]), to = place(noteBus, Math.sin(box * 2.4) * 0.6);
+      const at = now() + 0.02, f = hz(S.menu[box++ % S.menu.length]), to = place(noteMusic, Math.sin(box * 2.4) * 0.6);
       osc("sine", f, env(to, at, 0.17, 0.004, 3), at, at + 3.2); osc("sine", f * 2.01, env(to, at, 0.03, 0.003, 1.2), at, at + 1.4); osc("sine", f * 5.4, env(to, at, 0.008, 0.002, 0.2), at, at + 0.3);
       boxAt = now() + [1.15, 1.15, 2.3, 0.6, 1.7][box % 5];
     },
@@ -1333,7 +1359,7 @@ function makeSound(ctx) {
       const at = now(); over = false; inMenu = false; letGo(0.25); still(); hold = at + 0.75;
       if (drone) { const d = drone; drone = null; d.g.gain.cancelScheduledValues(at); d.g.gain.setTargetAtTime(0, at, 0.06); d.os.forEach((o) => o.stop(at + 0.6)); }
       hiss(env(padBus, at + 0.05, 0.3, 0.6, 0.12), at + 0.05, 0.7, "bandpass", 260, 2600, 0.9); thump(at + 0.75, 58, 0.8);
-      for (const [n, v] of [["D3", 0.3], ["A3", 0.2], ["D4", 0.12]]) osc("triangle", hz(n), env(noteBus, at + 0.75, v, 0.01, 2.4), at + 0.75, at + 3.4);
+      for (const [n, v] of [["D3", 0.3], ["A3", 0.2], ["D4", 0.12]]) osc("triangle", hz(n), env(noteMusic, at + 0.75, v, 0.01, 2.4), at + 0.75, at + 3.4);
     },
     /** Carries on from a supernova into endless mode. */
     carryOn() { over = false; letGo(2); },
@@ -1342,7 +1368,10 @@ function makeSound(ctx) {
 
 return {makeSound}})();
 const $=id=>document.getElementById(id),R=RULES,TAU=Math.PI*2,{sin,cos,hypot,exp,min,max,abs,sqrt,floor,round,log,atan2,acos,PI}=Math;
-const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const PREFS=Object.assign({music:1,fx:1,mix:true,motion:'auto'},(()=>{try{return JSON.parse(localStorage.getItem('last-light-settings'))||{}}catch{return{}}})());
+// calm: whether to keep things still. The phone's own setting, unless Settings says otherwise.
+const phoneCalm=matchMedia('(prefers-reduced-motion:reduce)'),calm={get matches(){return PREFS.motion==='less'||PREFS.motion!=='full'&&phoneCalm.matches}};
+const keepPrefs=()=>{try{localStorage.setItem('last-light-settings',JSON.stringify(PREFS))}catch{}document.documentElement.classList.toggle('calm',PREFS.motion==='less');document.documentElement.classList.toggle('moving',PREFS.motion==='full')};keepPrefs();
 let s,first,tool='comet',tip='',tipAt=-9,speed=1,paused=false,begun=false,drag=null,acc=0,last=0,puffs=[],said='',T=0,overAt=null,backAt=-9,choice=null,spare=0,best=0,lv=[0,0,0],mid=[-PI/2,PI/2,PI*5/6],half=[PI,0,0],born=new Map();
 const ask=new URLSearchParams(location.search),openAll=ask.has('all');
 const storageKey=name=>'last-light-'+name+(openAll?'-testing':'');
@@ -1679,8 +1708,8 @@ function draw(){
     if(lit0)for(let f=0;f<N;f++){const x=BAND*cos(mid[f]),y=BAND*sin(mid[f]),r=(10+s.stage*.5)*q;disc(x,y,r+4*q,TAG);if(f===low&&N>1&&lv[f]<.7)arc(x,y,r+3*q,0,TAU,1.8*q,HUE[f]);mark(f,x,y,r-.5)}
     if(s.empty[worst]>0){const r=min(33*q,E*.62);disc(0,0,r,'#ffe9c4');arc(0,0,r+4,-PI/2,-PI/2+TAU*(1-fail),2,'#ffb45c');g.fillStyle='#240a08';g.font=`400 ${r*1.6}px "Last Light Stencil",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(max(1,Math.ceil(R.grace-s.empty[worst])),0,r*.09)}
     // Comets with nothing to do circle the star, ready to go. They wear the planets' rings while they'd leave in tune.
-    const tune=inTune(s),wait=s.comets.filter((c,i)=>!c.loop&&!(drag?.comet===i&&aim)).length,near=onStage(5);if(near)for(let i=0;i<wait;i++){const a=(calm.matches?-.6:T*.22)+i/wait*TAU-(1-near)*1.6,r=E+25*q+(1-near)*210*q,x=r*cos(a),y=r*sin(a);for(let j=1;j<7;j++)disc(r*cos(a-j*.03),r*sin(a-j*.03),(2.6-j*.32)*q,'#ffffff',.35*(1-j/7));if(has(s,'watch')&&i<R.watch.most)for(let j=0;j<4;j++){const p=calm.matches?(j+.5)/4:(T*.7+j/4+i*.13)%1,d=lerp(r,BAND,p),e=a+(mid[low]-a-TAU*round((mid[low]-a)/TAU))*.18*p;disc(d*cos(e),d*sin(e),(2.3-.8*p)*q,HUE[low],min(1,p*5)*(1-p*.3))}
-      disc(x,y,5*q,TAG,.9);disc(x,y,3.4*q,has(s,'watch')?HUE[low]:'#ffffff');rings(x,y,6.4*q,min(1,tune))}}
+    const tune=inTune(s),wait=s.comets.filter((c,i)=>!c.loop&&!(drag?.comet===i&&aim)).length,near=onStage(5);if(near)for(let i=0;i<wait;i++){const a=(calm.matches?-.6:s.time*.22)+i/wait*TAU-(1-near)*1.6,r=E+25*q+(1-near)*210*q,x=r*cos(a),y=r*sin(a);for(let j=1;j<7;j++)disc(r*cos(a-j*.03),r*sin(a-j*.03),(2.6-j*.32)*q,'#ffffff',.35*(1-j/7));if(has(s,'watch')&&i<R.watch.most)for(let j=0;j<4;j++){const w=s.watched??low,p=calm.matches?(j+.5)/4:(s.time*.7+j/4+i*.13)%1,d=lerp(r,BAND,p),e=a+(mid[w]-a-TAU*round((mid[w]-a)/TAU))*.18*p;disc(d*cos(e),d*sin(e),(2.3-.8*p)*q,HUE[w],min(1,p*5)*(1-p*.3))}
+      disc(x,y,5*q,TAG,.9);disc(x,y,3.4*q,has(s,'watch')?HUE[s.watched??low]:'#ffffff');rings(x,y,6.4*q,min(1,tune))}}
   // The supernova opens from the star's edge. Keeping it burning closes it again.
   const back=T-backAt,open=s.ending==='supernova'?(fall<1?0:calm.matches?1:1-(1-clamp(over/2.4))**3):back<.8?(1-back/.8)**2:0;
   if(open>0){const far=hypot(W,H),r=lerp(E,far,open);g.save();g.beginPath();g.arc(0,0,r,0,TAU);g.clip();const z=1.04+.06*(1-open)+(calm.matches?0:.012*sin(T*.5));if(nova?.ready){const c=wide?max(1,2*max(CX,W-CX)/(860*q),H/(420*q)):max(1,H/(880*q));g.save();if(wide)g.rotate(-PI/2);g.scale(c,c);g.drawImage(nova,-220*z*q,-450*z*q,440*z*q,900*z*q);g.restore()}else{const c=g.createRadialGradient(0,0,10,0,0,420);['#ffffff','#ffdf8e','#f5862a','#8e1620','#060304'].forEach((h,i)=>c.addColorStop(i/4,h));g.fillStyle=c;g.fillRect(-W,-H,2*W,2*H)}
@@ -1703,7 +1732,7 @@ const endIt=t=>t.startsWith('Paused')?t:t.split('<small>').map((q,i)=>{const end
 const say=t=>{if(t!==said)$('msg').innerHTML=(said=t)&&`<span>${endIt(t)}</span>`};
 // A hint shows only the first few times it applies. After that the board speaks for itself.
 let used={},told={},hinting='';const hint=(key,text,times=2)=>{if((told[key]??0)>=times&&hinting!==key)return'';if(hinting!==key){hinting=key;told[key]=(told[key]??0)+1}return text};
-const note=(text,secs=4)=>{tip=text;tipAt=T;tipFor=secs};let tipFor=3;
+let ironAt=-99;const note=(text,secs=4)=>{tip=text;tipAt=T;tipFor=secs};let tipFor=3;
 function advice(){const a=advise();if(!a)hinting='';return a}
 function advise(){
   if(fusing)return T-fusing.at>1.2?`<span class="big">${FUSIONS[fusing.id].name}</span><small>${FUSIONS[fusing.id].text}</small>`:'';
@@ -1724,7 +1753,7 @@ function advise(){
   if(s.mate?.level<=0)return`The second star is out of fuel!${also}`;
   if(s.mate&&s.mate.level<R.mate.layer*.25&&!(scarce&&s.layers[low]/s.layer<s.mate.level/R.mate.layer))return`The second star is fading${also}`;
   if(s.layers[low]<s.layer*.25)return`Low on ${tag(low)}${armed||left}`;
-  if(left)return`The core is turning to iron. Hold on!${left}`;
+  if(left)return T-ironAt<10?beat('The center is turning to iron.','Iron gives no heat, so this is the end. Keep it burning to the last, and it goes out as a supernova.'):`The core is turning to iron. Hold on!${left}`;
   if(s.rival&&s.rival.at<.12)return`A rival star is ${s.rival.wait>0?'coming':'here'}${hint('rival','<small>It steals fuel. Take it first</small>',2)}`;
   if(s.wind?.wait>0)return has(s,'sail')?'A fair wind is coming':`Stellar wind is coming${hint('wind','<small>It will blow all the fuel outward</small>',2)}`;
   if(tip&&T-tipAt<tipFor)return tip;
@@ -1775,7 +1804,7 @@ function after(events){
     else if(e.type==='deliver'){const fs=[...new Set(e.cargo.map(c=>c.fuel))];fs.forEach((f,i)=>puffs.push({at:T+i*.1,fuel:f}));if(!knows('ring')){learn('ring');if(s.stage===0){ringAt=s.time;note('The first fuel is home<small>The comet keeps going round until the cloud is empty</small>',7)}}audio?.note(fs[0],e.loop.far/(R.halfHeight*s.view),s.stage,e.loop.x/(R.halfWidth*s.view),e.tune)}
     if(e.type==='home'&&!due()&&(told.home??0)<2&&stageOf(s).seconds/2-s.stageTime%(stageOf(s).seconds/2)>5){told.home=(told.home??0)+1;note('Nothing was left on that loop, so the comet came home. Send it out again')}
     if(e.type==='flare')audio?.flare(s.flare.wait);
-    if(e.type==='iron')audio?.swell();
+    if(e.type==='iron'){audio?.swell();if(!knows('iron')&&s.endless===null){learn('iron');ironAt=T}}
     if(e.type==='land'){audio?.land(e.lost>1);for(let i=0;i<3;i++)puffs.push({at:T+i*.12,fuel:e.fuel});if(e.lost>1)note(`No room for all that ${tag(e.fuel)}`,2)}
     if(e.type==='stage'){drag=null;audio?.swell();const n=stageOf(s).fuels,fresh=n>R.stages[s.stage-1].fuels,b=R.brings[s.stage];
       const newcomer=!s.mate&&(s.stage===1&&!knows('helium')||s.stage===2&&!knows('pull')),show=()=>card(stageOf(s).name,newcomer?`You gain ${count(b.comet,'comet')}. Pick an upgrade to go with them.${halfDisc()}`:`${CHANGE[s.stage]} You gain ${gains(b)}.${halfDisc()}`,offers());
@@ -1864,7 +1893,6 @@ $('next').onclick=()=>{goOn();board.focus()};
 /** What to teach right now, if anything. The clock waits until it's done. The rest is what the board points at. */
 function teach(){
   if(held&&s.offer&&!paused&&!fusing&&$('map').hidden)return s.stage===1?knows('newfuel')?{id:'why',halt:true,next:true,text:beat('Now the ash is burning too.',`The very center has used up its ${tag(0)}, so gravity squeezed it until the ${tag(1)} caught fire. Your star needs both to hold itself up.`)}:{id:'newfuel',halt:true,next:true,text:beat('Your star has made helium.',`Burnt ${tag(0)} doesn’t disappear. It becomes ${tag(1)}, and piles up in the center like ash.`)}:{id:'ash',halt:true,next:true,text:beat('Helium leaves ash as well.',`Burnt ${tag(1)} becomes ${tag(2)}. Gravity squeezed harder, and now that’s burning too. Each new fuel burns out faster than the last.`)};
-  if(s.iron&&!knows('iron')&&!s.ending&&!s.offer&&!paused&&!fusing&&$('map').hidden&&s.endless===null)return{id:'iron',halt:true,next:true,text:beat('The center is turning to iron.','Iron gives no heat, so this is the end. Keep it burning to the last, and it goes out as a supernova.')};
   if(LESSONS.every(knows)||s.ending||s.offer||paused||fusing||!$('map').hidden||s.mate)return null;
   const idle=s.comets.some(c=>!c.loop),t=s.stageTime;
   if(s.stage===0){
@@ -1983,14 +2011,18 @@ function drawMap(){
   for(const img of $('sky').querySelectorAll('image[data-age]')){const age=+img.dataset.age,update=()=>{if(!img.isConnected)return;if(!bodies[age].ready)return requestAnimationFrame(update);img.setAttribute('href',portrait(age))};if(!bodies[age].ready)requestAnimationFrame(update)}
   $('tally').hidden=$('found').hidden=newcomer;$('tally').textContent=done?'Every star is alight':`${save.lit.length} of ${STARS.length} alight`;
   $('news').textContent=untold&&fresh?.length?`New: ${fresh.map(nameOf).join(', ')}`:!newcomer&&!knows('choose')&&STARS.some((_,i)=>i&&isOpen(i))?'Tap any star on the map to choose it.':'';
+  try{if(sessionStorage.getItem('last-light-erased')){sessionStorage.removeItem('last-light-erased');$('news').textContent='Progress erased.'}}catch{}
   $('fusionCount').textContent=`${save.found.length} of ${Object.keys(FUSIONS).length}`;
   $('about').style.bottom=P.words===null?'':P.words+'px';
   Object.assign($('launch').style,{left:P.x+'px',top:P.y+'px',width:2*P.r+'px',height:2*P.r+'px'});drawSelection()}
+/** What opens before the item at this place in OPENS, in words: "Two other stars and two upgrades". */
+function ahead(at){const next=OPENS.slice(save.opened,at),stars=next.filter(o=>typeof o==='number').length,ups=next.flat().filter(o=>typeof o==='string').length,say=(n,one)=>`${['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven'][n]??n} ${n===1?one:one+'s'}`;
+  const parts=[stars&&say(stars,'other star'),ups&&say(ups,'upgrade').replace(/^./,c=>stars?c.toLowerCase():c)].filter(Boolean);return parts.join(' and ')+(stars+ups===1?' opens':' open')}
 function drawSelection(){
   const i=selected,p=STARS[i],open=isOpen(i),lit=save.lit.includes(i),wait=OPENS.indexOf(i)-save.opened,age=LOOKS[i],root=document.documentElement.style;
   for(const el of $('sky').querySelectorAll('[data-i]')){el.setAttribute('aria-pressed',+el.dataset.i===i);el.setAttribute('tabindex',+el.dataset.i===i?0:-1)}
   $('starName').textContent=p.name;
-  $('description').textContent=save.lit.length===STARS.length&&justLit>=0?'You lit all twelve. The embers are the ones you lost on the way.':!save.played&&!openAll?'Every star in the galaxy has gone dark. Bring back the first one.':open?p.twists.map(t=>LINE[t]).join(' ')||(knows('choose')?'':'A quiet star. Nothing unusual.'):wait?`${wait===1?'One other thing opens':`${wait} other things open`} before this star. Every run’s points bring it closer.`:'This star opens next. Every run’s points bring it closer.';
+  $('description').textContent=save.lit.length===STARS.length&&justLit>=0?'You lit all twelve. The embers are the ones you lost on the way.':!save.played&&!openAll?'Every star in the galaxy has gone dark. Bring back the first one.':open?p.twists.map(t=>LINE[t]).join(' ')||(knows('choose')?'':'A quiet star. Nothing unusual.'):wait?`${ahead(OPENS.indexOf(selected))} before this one. Every run’s points bring it closer.`:'This star opens next. Every run’s points bring it closer.';
   $('again').hidden=i!==0||!save.played||!knows('choose');
   root.setProperty('--star',lit?AGE[age]:'#fff0d8');root.setProperty('--on',lit?ON[age]:'#140907');
   const b=$('launch'),back=STARS[save.chosen].name;b.setAttribute('aria-label',open?`${lit?'Play again':'Ignite'}: ${p.name}`:`Back to ${back}`);
@@ -2033,7 +2065,7 @@ let leaving=false;
 $('leave').onclick=()=>{if(begun&&!s.ending&&!leaving){leaving=true;return}leaving=false;if(begun&&!s.ending){s.endless===null?opening=settle(false):settleEndless();untold=true}showMap()};
 $('turn').onclick=()=>{shape=wide?'tall':'wide';try{localStorage.setItem('last-light-shape',shape)}catch{}};
 
-function frame(now){const dt=min(.1,(now-last)/1000);last=now;T=now/1000;work(begun&&!s.offer?3:9);$('leave').hidden=!paused;if(!paused)leaving=false;$('leave').textContent=!begun?'Galaxy':leaving?'Tap again to end':'End run';if(!s.ending&&!s.offer)holdOn();lesson=teach();const telling=lesson?.id==='story'||!!held&&!!lesson;$('skip').hidden=!lesson;$('wait').hidden=!lesson||telling;$('hud').classList.toggle('story',telling);$('next').hidden=!lesson?.next;$('tools').hidden=!!lesson?.next;$('stage').hidden=!!lesson;$('time').classList.toggle('waiting',!!lesson);KINDS.forEach((q,i)=>$('tools').children[i].classList.toggle('cue',lesson?.button===i));
+function frame(now){const dt=min(.1,(now-last)/1000);last=now;T=now/1000;work(begun&&!s.offer?3:9);$('leave').hidden=!paused;$('prefs').hidden=!paused||!!lesson;if(!paused)leaving=false;$('leave').textContent=!begun?'Galaxy':leaving?'Tap again to end':'End run';if(!s.ending&&!s.offer)holdOn();lesson=teach();const telling=lesson?.id==='story'||!!held&&!!lesson;$('skip').hidden=!lesson;$('wait').hidden=!lesson||telling;$('hud').classList.toggle('story',telling);$('next').hidden=!lesson?.next;$('tools').hidden=!!lesson?.next;$('stage').hidden=!!lesson;$('time').classList.toggle('waiting',!!lesson);KINDS.forEach((q,i)=>$('tools').children[i].classList.toggle('cue',lesson?.button===i));
   if(fusing&&T-fusing.at>FUSE){note(`<span class="big">${FUSIONS[fusing.id].name}</span><small>${FUSIONS[fusing.id].text}</small>`,3);fusing=null}
   if(begun&&!paused&&!s.ending&&!s.offer&&!fusing&&T-backAt>.8&&T-turnedAt>1.2&&$('map').hidden&&!lesson?.halt){acc+=dt*(watching()?max(2,speed):speed);while(acc>=R.tick&&!s.ending&&!s.offer){acc-=R.tick;const e=step(s);if(e.length||s.ending)after(e)}}
   if(ended&&!ended.shown&&T>ended.at){ended.shown=true;finish()}
@@ -2043,8 +2075,22 @@ function frame(now){const dt=min(.1,(now-last)/1000);last=now;T=now/1000;work(be
 
 // ---- Sound starts with the first touch, as phones require ----
 let audio=null,silent=false;try{silent=localStorage.getItem('last-light-sound')==='off'}catch{}
-function wake(){if(audio){if(audio.ctx.state!=='running'&&!document.hidden)audio.ctx.resume();return}const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}try{audio=makeSound(new AC());audio.ctx.resume();if(silent)audio.mute(true);if(!$('map').hidden)audio.menu()}catch{audio=null}}
+function wake(){if(audio){if(audio.ctx.state!=='running'&&!document.hidden)audio.ctx.resume();return}const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;session();try{audio=makeSound(new AC());audio.ctx.resume();audio.levels(PREFS.music,PREFS.fx);if(silent)audio.mute(true);if(!$('map').hidden)audio.menu()}catch{audio=null}}
 addEventListener('pointerdown',wake,true);addEventListener('pointerup',wake,true);addEventListener('keydown',wake,true);
+// ambient lets other apps keep playing, and follows the silent switch. playback stops them, and plays through it.
+function session(){try{if(navigator.audioSession)navigator.audioSession.type=PREFS.mix?'ambient':'playback'}catch{}}
+
+function openSettings(){if(begun&&!s.ending){paused=true;controls()}$('musicVol').value=round(PREFS.music*100);$('fxVol').value=round(PREFS.fx*100);$('mixAudio').checked=PREFS.mix;$('motion').value=PREFS.motion;$('erase').classList.remove('sure');$('erase').textContent='Erase all progress';$('settings').showModal();$('settings').scrollTop=0}
+$('openSettings').onclick=$('prefs').onclick=()=>{wake();openSettings()};
+$('closeSettings').onclick=()=>$('settings').close();
+$('settings').onclose=()=>{if(!$('map').hidden)return;$('prefs').focus()};
+$('musicVol').oninput=$('fxVol').oninput=()=>{PREFS.music=$('musicVol').value/100;PREFS.fx=$('fxVol').value/100;audio?.levels(PREFS.music,PREFS.fx);keepPrefs()};
+$('fxVol').onchange=()=>audio?.pick();
+$('mixAudio').onchange=()=>{PREFS.mix=$('mixAudio').checked;keepPrefs();session()};
+$('motion').onchange=()=>{PREFS.motion=$('motion').value;keepPrefs()};
+// Erasing asks twice. Settings stay.
+let eraseAt=0;$('erase').onclick=()=>{const b=$('erase');if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Tap again to erase every star and upgrade';const at=eraseAt=Date.now();setTimeout(()=>{if(eraseAt===at){b.classList.remove('sure');b.textContent='Erase all progress'}},4000);return}
+  try{for(const k of Object.keys(localStorage))if(k.startsWith('last-light-')&&k!=='last-light-settings'&&k!=='last-light-sound'&&k!=='last-light-shape')localStorage.removeItem(k);sessionStorage.setItem('last-light-erased','1')}catch{}location.reload()};
 $('sound').onclick=()=>{silent=!silent;audio?.mute(silent);if(!silent)audio?.pick();try{localStorage.setItem('last-light-sound',silent?'off':'on')}catch{}controls()};
 
 // ---- Touch. Drag out from the star for a new loop, or drag a loop's end to move it. Distances are in pixels, divided by u ----

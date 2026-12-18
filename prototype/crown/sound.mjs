@@ -64,8 +64,11 @@ export function makeSound(ctx) {
   const reverb = ctx.createConvolver(); reverb.buffer = room;
   const wet = gain(0.9, all); reverb.connect(wet);
   const dry = gain(0.8, all);
-  const bus = (send) => { const g = gain(1, dry); g.connect(gain(send, reverb)); return g; };
-  const padBus = bus(0.5), noteBus = bus(0.9), lowBus = bus(0.25);
+  // Music and effects each have their own volume, set in Settings.
+  const musicLevel = [], fxLevel = [];
+  const bus = (send, level) => { const g = gain(1, dry); g.connect(gain(send, reverb)); const v = gain(1, g); level.push(v.gain); return v; };
+  const padBus = bus(0.5, fxLevel), noteBus = bus(0.9, fxLevel), lowBus = bus(0.25, fxLevel);
+  const padMusic = bus(0.5, musicLevel), noteMusic = bus(0.9, musicLevel), lowMusic = bus(0.25, musicLevel);
 
   const osc = (type, f, to, at, end, bend = 0) => {
     const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = bend; o.connect(to); o.start(at); if (end) o.stop(end); return o;
@@ -84,7 +87,7 @@ export function makeSound(ctx) {
 
   // ---- The chord under everything ----
   const tone = ctx.createBiquadFilter(); tone.type = "lowpass"; tone.frequency.value = 1100; tone.Q.value = 0.4;
-  const padLevel = gain(1, padBus); tone.connect(padLevel);
+  const padLevel = gain(1, padMusic); tone.connect(padLevel);
   const drift = gain(170, tone.frequency); osc("sine", 0.045, drift, now()); // slow breathing
   let pad = null, named = "", step = 0, moveAt = 0;
   // Firefox can't report a fading volume, so each voice remembers its own fade.
@@ -148,7 +151,7 @@ export function makeSound(ctx) {
   const bow = gain(0, padBus), bowPan = place(bow, 0), bowTone = ctx.createBiquadFilter(); bowTone.type = "lowpass"; bowTone.frequency.value = 620; bowTone.connect(bowPan);
   let bowing = null, sipAt = 0;
 
-  const thump = (at, f, loud) => { osc("sine", f, env(lowBus, at, loud, 0.008, 0.26), at, at + 0.4); osc("sine", f * 2, env(lowBus, at, loud * 0.5, 0.006, 0.16), at, at + 0.3); };
+  const thump = (at, f, loud, to = lowBus) => { osc("sine", f, env(to, at, loud, 0.008, 0.26), at, at + 0.4); osc("sine", f * 2, env(to, at, loud * 0.5, 0.006, 0.16), at, at + 0.3); };
   const ease = (p, v, over = 0.4) => p.setTargetAtTime(v, now(), over);
   let beat = 0, over = false;
 
@@ -159,13 +162,13 @@ export function makeSound(ctx) {
     if (pulseAt < now()) { pulseAt = now() + 0.03; }
     while (pulseAt < now() + 0.12) {
       const at = pulseAt, k = pulses++ % 8, strong = k % 2 === 0, loud = 0.42 + 0.58 * iron;
-      const low = ctx.createBiquadFilter(); low.type = "lowpass"; low.frequency.value = 420 + 1100 * iron; low.connect(env(lowBus, at, (strong ? 0.4 : 0.26) * loud, 0.008, gap * 1.5));
+      const low = ctx.createBiquadFilter(); low.type = "lowpass"; low.frequency.value = 420 + 1100 * iron; low.connect(env(lowMusic, at, (strong ? 0.4 : 0.26) * loud, 0.008, gap * 1.5));
       const root = hz(notes[0]) * 2; osc("sawtooth", root, low, at, at + gap * 1.7, -5); osc("sawtooth", root, low, at, at + gap * 1.7, 5); osc("triangle", root * 2, low, at, at + gap * 1.7);
       const high = notes.slice(2), n = high[[0, 1, 2, 3, 2, 3, 1, 2][k] % high.length], f = hz(n) * (iron > 0.5 && k > 3 ? 4 : 2);
-      osc("triangle", f, env(place(noteBus, (k % 4) * 0.3 - 0.45), at, 0.05 + 0.11 * iron, 0.006, 0.5), at, at + 0.7);
-      if (strong && iron > 0.12) thump(at, 62, 0.34 + 0.3 * iron);
-      if (iron > 0.45 && k % 4 === 2) hiss(env(lowBus, at, 0.1 + 0.14 * iron, 0.004, 0.16), at, 0.2, "bandpass", 1900, 1300, 0.7);
-      if (iron > 0.85) hiss(env(lowBus, at + gap / 2, 0.1 * iron, 0.004, 0.07), at + gap / 2, 0.1, "bandpass", 2600, 2000, 0.8);
+      osc("triangle", f, env(place(noteMusic, (k % 4) * 0.3 - 0.45), at, 0.05 + 0.11 * iron, 0.006, 0.5), at, at + 0.7);
+      if (strong && iron > 0.12) thump(at, 62, 0.34 + 0.3 * iron, lowMusic);
+      if (iron > 0.45 && k % 4 === 2) hiss(env(lowMusic, at, 0.1 + 0.14 * iron, 0.004, 0.16), at, 0.2, "bandpass", 1900, 1300, 0.7);
+      if (iron > 0.85) hiss(env(lowMusic, at + gap / 2, 0.1 * iron, 0.004, 0.07), at + gap / 2, 0.1, "bandpass", 2600, 2000, 0.8);
       pulseAt += gap;
     }
   }
@@ -203,6 +206,8 @@ export function makeSound(ctx) {
     /** Clouds swept into the disk: one quick rising note for each. */
     swept(count) { const at = now(); hiss(env(noteBus, at, 0.13, 0.2, 0.7), at, 0.9, "bandpass", 350, 1700, 1.2); ["D4", "A4", "D5", "F#5"].slice(0, count).forEach((n, i) => osc("triangle", hz(n), env(place(noteBus, i * 0.4 - 0.4), at + i * 0.11, 0.17, 0.01, 0.9), at + i * 0.11, at + 1.3 + i * 0.11)); },
     mute(off) { ease(master.gain, off ? 0 : S.volume, 0.05); },
+    /** 0 to 1 each. Squared, so the slider's middle sounds like the middle. */
+    levels(music, fx) { musicLevel.forEach((p) => ease(p, music ** 2, 0.05)); fxLevel.forEach((p) => ease(p, fx ** 2, 0.05)); },
     pause(on) { ease(muffle.frequency, on ? 420 : 18000, 0.15); },
     launch(far, x, stage) { // every tap answers: a breath of air and a soft pluck at the orbit's own pitch
       const at = now(), to = place(noteBus, x), scale = scaleOf(stage), up = Math.round((1 - Math.max(0, Math.min(1, far))) * 8), f = hz(scale[up % 5] + (4 + Math.floor(up / 5)));
@@ -241,27 +246,27 @@ export function makeSound(ctx) {
       const sub = osc("sine", 110, env(lowBus, boom, 0.9, 0.01, 2.6), boom, boom + 3); sub.frequency.exponentialRampToValueAtTime(32, boom + 1.4);
       hiss(env(lowBus, boom, 0.5, 0.01, 3.2), boom, 3.4, "lowpass", 5000, 120, 0.4);
       setTimeout(() => { if (over) chord(S.nova, 0.25, 0.22); }, silence * 1000);
-      ["D4", "F#4", "A4", "D5", "F#5", "A5"].forEach((n, i) => osc("triangle", hz(n), env(place(noteBus, i * 0.24 - 0.6), boom + 0.12 + i * 0.13, 0.17, 0.008, 2.2), boom + 0.12 + i * 0.13, boom + 2.8 + i * 0.13));
-      ["D5", "A5", "F#5", "E5", "D6", "A5"].forEach((n, i) => osc("sine", hz(n), env(noteBus, boom + 1.2 + i * 0.42, 0.1, 0.01, 2.6), boom + 1.2 + i * 0.42, boom + 4.5 + i * 0.42));
+      ["D4", "F#4", "A4", "D5", "F#5", "A5"].forEach((n, i) => osc("triangle", hz(n), env(place(noteMusic, i * 0.24 - 0.6), boom + 0.12 + i * 0.13, 0.17, 0.008, 2.2), boom + 0.12 + i * 0.13, boom + 2.8 + i * 0.13));
+      ["D5", "A5", "F#5", "E5", "D6", "A5"].forEach((n, i) => osc("sine", hz(n), env(noteMusic, boom + 1.2 + i * 0.42, 0.1, 0.01, 2.6), boom + 1.2 + i * 0.42, boom + 4.5 + i * 0.42));
     },
     dark() { // the chord sags, dims and leaves one low note
       over = true; const at = now(); for (const g of [air.gain, wind.gain]) { g.cancelScheduledValues(at); ease(g, 0, 0.2); }
       ease(bow.gain, 0, 0.3); if (pad) { pad.voices.forEach((v) => { v.os.forEach((o) => { o.detune.setValueAtTime(0, at); o.detune.linearRampToValueAtTime(-500, at + 3); }); hush(v, 4); }); pad = null; }
       tone.frequency.cancelScheduledValues(at); tone.frequency.setTargetAtTime(160, at, 1.2); thump(at, 70, 0.7); named = "";
-      osc("sine", hz("D3"), env(padBus, at + 2.4, 0.12, 1.4, 5), at + 2.4, at + 9);
+      osc("sine", hz("D3"), env(padMusic, at + 2.4, 0.12, 1.4, 5), at + 2.4, at + 9);
     },
     /** The galaxy: whatever was playing dies away, a breath, then the music box. */
     menu() {
       if (inMenu) return; inMenu = true; over = false; letGo(1.4); still();
       const at = now(); hiss(env(padBus, at, 0.1, 0.5, 1.6), at, 2.2, "bandpass", 1300, 220, 0.8);
-      const g = gain(0, padBus); g.gain.setValueAtTime(0, at + 1.2); g.gain.linearRampToValueAtTime(0.04, at + 4.5);
+      const g = gain(0, padMusic); g.gain.setValueAtTime(0, at + 1.2); g.gain.linearRampToValueAtTime(0.04, at + 4.5);
       drone = { g, os: [osc("sine", hz("D3"), g, at), osc("sine", hz("D3") * 2.003, gain(0.22, g), at), osc("sine", hz("D2"), gain(0.8, g), at)] };
       boxAt = at + 1.9; box = 0; ease(tone.frequency, 1100, 0.5);
     },
     /** Called every frame while the galaxy is showing. */
     idle() {
       if (!inMenu || now() < boxAt) return;
-      const at = now() + 0.02, f = hz(S.menu[box++ % S.menu.length]), to = place(noteBus, Math.sin(box * 2.4) * 0.6);
+      const at = now() + 0.02, f = hz(S.menu[box++ % S.menu.length]), to = place(noteMusic, Math.sin(box * 2.4) * 0.6);
       osc("sine", f, env(to, at, 0.17, 0.004, 3), at, at + 3.2); osc("sine", f * 2.01, env(to, at, 0.03, 0.003, 1.2), at, at + 1.4); osc("sine", f * 5.4, env(to, at, 0.008, 0.002, 0.2), at, at + 0.3);
       boxAt = now() + [1.15, 1.15, 2.3, 0.6, 1.7][box % 5];
     },
@@ -270,7 +275,7 @@ export function makeSound(ctx) {
       const at = now(); over = false; inMenu = false; letGo(0.25); still(); hold = at + 0.75;
       if (drone) { const d = drone; drone = null; d.g.gain.cancelScheduledValues(at); d.g.gain.setTargetAtTime(0, at, 0.06); d.os.forEach((o) => o.stop(at + 0.6)); }
       hiss(env(padBus, at + 0.05, 0.3, 0.6, 0.12), at + 0.05, 0.7, "bandpass", 260, 2600, 0.9); thump(at + 0.75, 58, 0.8);
-      for (const [n, v] of [["D3", 0.3], ["A3", 0.2], ["D4", 0.12]]) osc("triangle", hz(n), env(noteBus, at + 0.75, v, 0.01, 2.4), at + 0.75, at + 3.4);
+      for (const [n, v] of [["D3", 0.3], ["A3", 0.2], ["D4", 0.12]]) osc("triangle", hz(n), env(noteMusic, at + 0.75, v, 0.01, 2.4), at + 0.75, at + 3.4);
     },
     /** Carries on from a supernova into endless mode. */
     carryOn() { over = false; letGo(2); },

@@ -1,3 +1,19 @@
+# Second round of notes (2026-12-18)
+
+| His note | What changed |
+|---|---|
+| Night watch comets keep spinning while paused | Resting comets now move on the game's clock |
+| Night watch flickers between fuels | Once it turns to a fuel it stays at least 3 seconds (`watch.hold`) |
+| Does Aftershock help Night watch? | It didn't. Now anything that speeds comets up also makes resting comets gather faster: Aftershock, Last gasp, Meteor shower, Solar sail and the iron rush |
+| What does Chain reaction's "rest" mean? | The freefall's recharge. The card now says so: 12 seconds instead of 10 |
+| The pause before iron | Gone. The same words show in the message line for about 8 seconds while play goes on |
+| "Two other things open before this star" | Now says how many stars and how many upgrades |
+| What counts as sharing a loop for Convoy? | It was loops ending at the same spot. Now every comet whose loop passes the same cloud counts, whatever its loop |
+| Let other apps' audio keep playing; a settings menu | Settings on the map and while paused: music and effects volume, play alongside other apps (on by default), motion, and erase progress. Alongside other apps uses Safari's `ambient` audio session, which also obeys the silent switch. Off uses `playback`, as before |
+| Twin stars and Far twins are too similar | Not built yet. Proposal in the chat |
+
+Simulated, 40 runs each on First light: Night watch build at one move every 3 s 30% (was 18%), Meteor shower build 40% (was 43%), 5 s builds 55% (was 55%), 3 s random 45% (was 35%). With 40 runs, gaps under about 15 points mean little.
+
 # After the first half of Jorge's play-through (2026-12-17)
 
 He played about six stars and sent notes. Everything here is built. Where it differs from the sections below, this one wins.

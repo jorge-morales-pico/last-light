@@ -77,7 +77,7 @@ export const RULES = {
   flareGain: 0.7, // gas a second a flaring layer gains with Flare star
   flareSoon: 2, // seconds of notice for a flare that helps, instead of flare.warn
   spill: 0.5, // how much of the fuel that doesn't fit turns into the next fuel, with Overflow
-  watch: { flow: 0.05, most: 8 }, // gas a second each resting comet gathers with Night watch, and how many count
+  watch: { flow: 0.05, most: 8, hold: 3 }, // gas a second each resting comet gathers with Night watch, how many count, and the least seconds before it turns to another fuel
   swirl: 0, // how fast the wind carries fuel around the star, in radians a second. Only on some stars
 };
 
@@ -111,7 +111,7 @@ export const GIFTS = {
   stream: { name: "Another siphon", text: "One more to pour in nearby clouds.", needs: "stream" },
   pull: { name: "Another freefall", text: "One more to drop in whole clouds.", needs: "pull" },
 
-  convoy: { name: "Convoy", text: "Comets sharing a loop each carry more.", once: true, pairs: ["mixed"] },
+  convoy: { name: "Convoy", text: "When loops pass through the same cloud, each comet carries more from it.", once: true, pairs: ["mixed"] },
   split: { name: "Split", text: "Comets break in two after crossing 2 clouds.", once: true, pairs: ["mixed"] },
   mixed: { name: "Mixed cargo", text: "Extra fuel from laps through 2 or more clouds.", once: true, pairs: ["convoy", "split"] },
   boom: { name: "Boomerang", text: "Comets with nothing left find one more loop themselves.", once: true, pairs: [] },
@@ -132,7 +132,7 @@ export const GIFTS = {
 export const FUSIONS = {
   meteor: { name: "Meteor shower", text: "Faster comets split at every cloud and use less fuel.", of: ["convoy", "split"] },
   disk: { name: "Accretion disk", text: "Pour one cloud and its neighbors follow it into a ring that feeds the star.", of: ["siphon", "whirl"] },
-  chain: { name: "Chain reaction", text: "Freefalls bring an extra cloud and rest for 12 seconds.", of: ["cluster", "after"] },
+  chain: { name: "Chain reaction", text: "After a freefall lands, a cloud of your lowest fuel follows it in. Freefall then rests 12 seconds instead of 10.", of: ["cluster", "after"] },
   flare: { name: "Flare star", text: "Flares fill their fuel instead of burning it.", of: ["often", "harvest"] },
   slip: { name: "Slipstream", text: "Wind sends waiting comets out by itself.", of: ["sail", "boom"] },
 };
@@ -252,12 +252,13 @@ const gasping = (s) => (has(s, "gasp") && s.layers.some((v, f) => f < stageOf(s)
 export const cometSpeed = (s, R = RULES) => gasping(s) * (has(s, "meteor") ? R.meteor.speed : 1) * (1 + R.iron.speed * ironOf(s, R)) *
   (has(s, "after") && s.shock > 0 ? R.after.comets : 1) *
   (has(s, "sail") && s.wind && s.wind.wait <= 0 ? R.sail.speed : 1);
-/** How many other comets and fragments fly the same loop. */
-export const matesOf = (s, loop, R = RULES) =>
-  [...s.comets, ...s.shards].filter((c) => c.loop && Math.hypot(c.loop.x - loop.x, c.loop.y - loop.y) < R.cloudSize * sizeAt(s.view, R)).length - 1;
-/** Gas a comet on this loop takes from each cloud. */
-export const haulOf = (s, loop, R = RULES) =>
-  R.haul * (has(s, "convoy") && loop ? 1 + R.convoy.more * Math.max(0, Math.min(R.convoy.most, matesOf(s, loop, R))) : 1);
+/** How many other comets and fragments visit this cloud too. With no cloud, how many fly the same loop. */
+export const matesOf = (s, loop, R = RULES, cloud = null) =>
+  [...s.comets, ...s.shards].filter((c) => c.loop && (cloud ? crosses(c.loop, [cloud], s.view, R).length
+    : Math.hypot(c.loop.x - loop.x, c.loop.y - loop.y) < R.cloudSize * sizeAt(s.view, R))).length - 1;
+/** Gas a comet on this loop takes from a cloud. */
+export const haulOf = (s, loop, R = RULES, cloud = null) =>
+  R.haul * (has(s, "convoy") && loop ? 1 + R.convoy.more * Math.max(0, Math.min(R.convoy.most, matesOf(s, loop, R, cloud))) : 1);
 export const streamFlow = (s, R = RULES) => R.stream.flow * gasping(s) * (has(s, "after") && s.shock > 0 ? R.after.streams : 1);
 
 // A bigger star pulls harder, so laps of the same length get quicker as the sky widens.
@@ -326,7 +327,7 @@ export function newRun(seed = 1, { locked = [], turned = 0 } = {}, R = RULES) {
     empty: Array(R.fuels).fill(0), // how close each layer is to collapse, in seconds
     layer: R.layer, view: R.stages[0].view, star: R.stages[0].star, shock: 0,
     endless: null, score: 0, // seconds into endless mode, or null
-    total: 0, locked, turned, mate: null, // points for fuel burned all run long, and the second star
+    total: 0, locked, turned, mate: null, watched: null, watchedAt: 0, // points for fuel burned all run long, and the second star
     clouds: [], cloudWait: R.stages[0].every, streams: [], pulls: [],
     comets: Array.from({ length: R.comets }, newComet),
     shards: [], disk: [], rerolls: R.rerolls, // fragments of comets, clouds circling the star
@@ -597,10 +598,12 @@ export function step(s, R = RULES) {
 
   if (R.swirl) for (const c of s.clouds) [c.x, c.y] = drifted(s, c.x, c.y, dt, R);
 
-  // Comets at rest keep watch.
+  // Comets at rest keep watch. Whatever speeds comets up makes them gather faster too.
+  // Once they turn to a fuel they stay on it a few seconds, so two fuels close together don't swap back and forth.
   if (has(s, "watch")) {
     const low = [...Array(stageOf(s, R).fuels).keys()].reduce((a, b) => (s.layers[b] < s.layers[a] ? b : a));
-    feed(s, low, Math.min(R.watch.most, s.comets.filter((c) => !c.loop).length) * R.watch.flow * dt, R);
+    if (s.watched == null || (low !== s.watched && s.time - s.watchedAt >= R.watch.hold)) { s.watched = low; s.watchedAt = s.time; }
+    feed(s, s.watched, Math.min(R.watch.most, s.comets.filter((c) => !c.loop).length) * R.watch.flow * cometSpeed(s, R) * dt, R);
   }
 
   // Comets fly, scoop and deliver.
@@ -671,7 +674,7 @@ export function step(s, R = RULES) {
       c.seen.push(cloud.id);
       // Charge only for the gas harvested, including the last partial scoop.
       const cost = c.shard ? fragment.drain : meteor ? R.meteor.cost : 1;
-      const got = Math.min(haulOf(s, c.loop, R) * (1 + R.planets.more * c.tune) * (c.shard ? fragment.share : 1), cloud.gas / cost);
+      const got = Math.min(haulOf(s, c.loop, R, cloud) * (1 + R.planets.more * c.tune) * (c.shard ? fragment.share : 1), cloud.gas / cost);
       cloud.gas = Math.max(0, cloud.gas - got * cost);
       c.cargo.push({ fuel: cloud.fuel, gas: got });
       events.push({ type: "scoop", fuel: cloud.fuel, loop: c.loop, tune: c.tune });
