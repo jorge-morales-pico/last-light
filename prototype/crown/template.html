@@ -243,12 +243,12 @@ const SKIES=[
  /* Windswept    */{base:'#0a0603',dust:['#e8cdb4','#b98a6c'],n:1.2,core:.6,dash:'out',blow:120,kind:'stream',arms:0,twist:0,cut:.25,from:[.45,.85],tone:['#36201c','#1a100e'],rock:[1.5,90],shed:['#20130f','#2f1b17','#3a2320']},
  /* Restless     */{base:'#0a0304',dust:['#ffcf9a','#e0683a','#a53a24'],n:1,core:1.4,kind:'shore',turn:-20,edge:'crest',amp:.34,freq:8,at:[[.70,'#2c0d08','#160604'],[.92,'#45140a','#220a06']],rock:[2,40],shed:['#2c0d08','#3d1209','#4c1609'],rim:'crest'},
  /* Blue giant   */{base:'#03050e',dust:['#eaf2ff','#9db8e8'],n:.8,core:.8,kind:'halo',at:[[0,0,1.20,'#080f22','#04070f'],[0,0,.90,'#0c1736','#060b1c'],[0,0,.60,'#101f4a','#080f26']],spin:.0015,shed:['#0a1430','#101f48','#152656']},
- /* Twin stars   */{base:'#060405',dust:['#f2dcc0','#a9c0cf'],n:.8,core:.8,kind:'shore',turn:-60,edge:'seam',at:[[.035,'#32150d','#1a0b07'],[.035,'#0f2130','#08121b','flip']],rock:[2.5,110],shed:['#10222f','#3a1710','#14293a']},
+ /* The companion*/{base:'#030304',dust:['#f2dcc0','#a9bcd8'],n:.15,core:.15,kind:'halo',at:[[.62,-1.12,.72,'#38200f','#1a0f08'],[-.62,1.12,.72,'#16243c','#0a111d']],rock:[1.5,150],shed:['#16243c','#38200f','#1a2940']},
  /* Empty sea    */{base:'#020807',dust:['#cfe3d8','#86a89c'],n:.15,core:.15,kind:'shore',turn:0,edge:'calm',at:[[.50,'#0c2a24','#06140f'],[.86,'#081d19','#05100d']],rock:[.8,160],shed:['#081d19','#0c2822','#102f28']},
  /* Frozen gale  */{base:'#05080a',dust:['#e6eef2','#9fb2bc'],n:1.2,core:.6,dash:'round',kind:'stream',arms:2,twist:9,cut:.35,from:[.30,.42],tone:['#1c272e','#0e1418'],spin:.012,shed:['#12191d','#192329','#1f2b32']},
  /* Wild giant   */{base:'#080306',dust:['#ffd9b0','#d8704a','#8ea4d8'],n:1,core:1.2,kind:'halo',at:[[0,0,.98,'#0e1a3c','#070d1e'],[0,0,.56,'#3a1216','#1c090c','crest']],spin:.003,shed:['#0c1736','#36101a','#4a1418'],rim:'crest'},
- /* Far twins    */{base:'#030304',dust:['#f2dcc0','#a9bcd8'],n:.15,core:.15,kind:'halo',at:[[.62,-1.12,.72,'#38200f','#1a0f08'],[-.62,1.12,.72,'#16243c','#0a111d']],rock:[1.5,150],shed:['#16243c','#38200f','#1a2940']},
  /* Drifting sea */{base:'#060705',dust:['#dcd9b4','#9a9a6c'],n:.25,core:.2,dash:-24,kind:'shore',turn:-24,edge:'crest',amp:.07,freq:5,at:[[.10,'#15170b','#0c0d07'],[.42,'#1d1f0e','#0f1008'],[.74,'#25280f','#131508']],slide:[.06,120],shed:['#15170b','#1d1f0e','#272a12']},
+ /* Twin stars   */{base:'#060405',dust:['#f2dcc0','#a9c0cf'],n:.8,core:.8,kind:'shore',turn:-60,edge:'seam',at:[[.035,'#32150d','#1a0b07'],[.035,'#0f2130','#08121b','flip']],rock:[2.5,110],shed:['#10222f','#3a1710','#14293a']},
  /* The heart    */{base:'#0b0603',dust:['#fff0cc','#f0c070','#c98a3a'],n:1.6,core:2.5,kind:'stream',arms:2,twist:3.2,cut:.30,from:[.18,.35],tone:['#33220a','#1a1006'],spin:.004,shed:['#1c1306','#2c1c08','#392509']}];
 const EDGE={calm:(p,n)=>.012*sin(2.1*p+n)+.006*sin(5.3*p+2*n),seam:p=>.10*sin(3.2*p),
   facet:(p,n)=>{const j=floor(p/.34),f=p/.34-j;return lerp(hash(j,n+40),hash(j+1,n+40),f)*.22-.11},
@@ -413,14 +413,14 @@ function drawComet(c,fast,o=1,z0=1){const full=c.cargo.length,hit=full?c.cargo.a
 function arch(a,r,z,col,o=1){g.save();g.rotate(a);g.translate(r,0);g.scale(z,z);for(const[q,w,e]of[[1,4,1],[.58,2.4,.85],[1.42,1.3,.6]]){g.globalAlpha=e*o;g.lineWidth=w;g.strokeStyle=col;g.lineCap='round';g.beginPath();g.moveTo(0,-11*q);g.bezierCurveTo(30*q,-19*q,34*q,13*q,0,10*q);g.stroke()}g.restore();g.globalAlpha=1}
 
 // ---- A pair of stars. Each has its own levels and its own fire picture. Drawing or describing one swaps them in, then puts everything back ----
-const twins=[];let SX=0,SY=0,slide=1;
+const twins=[];let SX=0,SY=0,binary=-1; // binary: seconds since a pair won, while it spins up into a close orbit
 function withSun(i,fn){if(!s.suns)return fn();const o=s.suns[i];twins[i]??={lv:[...lv],reserve:[0,0,0],fire:i?null:{fireC,fireG,fireI}};const w=twins[i];
   if(!w.fire){const c=document.createElement('canvas');c.width=c.height=FB;const x=c.getContext('2d',OFTEN),d=x.createImageData(FB,FB);for(let j=3;j<d.data.length;j+=4)d.data[j]=255;w.fire={fireC:c,fireG:x,fireI:d}}
   const keep={layers:s.layers,empty:s.empty,flare:s.flare,disk:s.disk,lv,reserve,fireC,fireG,fireI,SX,SY};
   s.layers=o.layers;s.empty=o.empty;s.flare=(s.flare?.sun??0)===i?s.flare:null;s.disk=s.disk.filter(c=>(c.sun??0)===i);lv=w.lv;reserve=w.reserve;({fireC,fireG,fireI}=w.fire);SX=o.x;SY=o.y;
   try{return fn(i)}finally{({layers:s.layers,empty:s.empty,flare:s.flare,disk:s.disk,lv,reserve,fireC,fireG,fireI,SX,SY}=keep)}}
 /** Draws something once at each star, with the board moved so that star is at the middle. */
-const eachSun=fn=>{for(let i=0;i<(s.suns?.length??1);i++)withSun(i,()=>{g.save();g.translate(SX*u*slide,SY*u*slide);try{fn(i)}finally{g.restore()}})};
+const eachSun=fn=>{for(let i=0;i<(s.suns?.length??1);i++)withSun(i,()=>{g.save();const t=max(0,binary),a=calm.matches?0:TAU*(.15*t+.22*t*t),k=1-.42*ease(0,3.5,t);g.translate((SX*cos(a)-SY*sin(a))*u*k,(SX*sin(a)+SY*cos(a))*u*k);try{fn(i)}finally{g.restore()}})};
 /** The star closest to going out. */
 const worstSun=()=>!s.suns?0:[0,1].sort((a,b)=>max(...s.suns[b].empty)-max(...s.suns[a].empty)||min(...s.suns[a].layers.slice(0,stageOf(s).fuels))-min(...s.suns[b].layers.slice(0,stageOf(s).fuels)))[0];
 
@@ -431,6 +431,7 @@ function drawHole(E,q){const h=s.hole,c=h.time+R.hole.calm,still=calm.matches; /
   if(c<1.6&&h.from?.length){const e=still?0:clamp((c-.4)/1.2)**3,o=still?1:1-ease(0,.4,c);
     for(const p of h.from){const d=hypot(p.x,p.y)*(1-e),a=atan2(p.y,p.x)+PI*e,x=d*cos(a)*u,y=d*sin(a)*u,r=p.r*u*(1-.5*e),b=bodies[s.stage];disc(x,y,r+3,TAG);if(b?.ready){const z=r*b.width/b.r;g.drawImage(b,x-z/2,y-z/2,z,z)}else disc(x,y,r,AGE[s.stage]);if(o>0)arc(x,y,r+6.5*q,0,TAU,7*q,'#ffbe4c',.5*o)}return}
   if(c<1.85){g.save();g.setTransform(D,0,0,D,0,0);g.fillStyle='#000000';g.fillRect(0,0,W,H);g.restore();return}
+  if(c<3.4&&!still){const z=ease(1.85,3.4,c);arc(0,0,E+z*hypot(W,H)*.6,0,TAU,3*q*(1-z)+.5,'#ffe9c4',.9*(1-z))}
   const won=s.ending==='supernova',L=won?1:clamp(h.light/R.hole.most)*(still?1:ease(1.85,3,c)),top=-PI/2,w=won?ease(.3,1.2,T-(overAt??T)):0;
   arc(0,0,E+8*q,0,TAU,12*q,'#241608');arc(0,0,E+14*q,0,TAU,1,'#a3593c',.8);
   if(L>.004){arc(0,0,E+4.5*q+12*q*w,top-PI*L,top+PI*L,5*q+20*q*w,'#ffffff');arc(0,0,E+10.5*q+26*q*w,top-PI*L,top+PI*L,7*q+12*q*w,'#cfe4ff')}
@@ -446,8 +447,8 @@ function drawQuasar(E,q,t){const p=calm.matches?1:ease(.3,1.2,t),far=(wide?max(C
 let flick=0,churn=0,churned=0; // churn: the surface's own clock. It runs faster as the core turns to iron
 function draw(){
   if(!layout())return;
-  const iron=ironOf(s),fall=s.ending==='supernova'&&!s.quasar?(calm.matches?1:clamp((T-(overAt??=T))/.9)):0;
-  const N=stageOf(s).fuels,v=s.view,grown=s.stage?min(1,s.stageTime/R.widen):1,age=s.stage?s.stage-1+grown:0,fail=s.ending==='collapse'?1:s.hole?s.hole.empty/R.grace:max(...(s.suns??[s]).map(o=>max(...o.empty)))/R.grace;slide=s.ending==='supernova'?1-fall**.7:1;const fresh=!(flick++%2)||calm.matches;
+  const iron=ironOf(s),fall=s.ending==='supernova'&&!s.quasar&&!s.suns?(calm.matches?1:clamp((T-(overAt??=T))/.9)):0;
+  const N=stageOf(s).fuels,v=s.view,grown=s.stage?min(1,s.stageTime/R.widen):1,age=s.stage?s.stage-1+grown:0,fail=s.ending==='collapse'?1:s.hole?s.hole.empty/R.grace:max(...(s.suns??[s]).map(o=>max(...o.empty)))/R.grace;binary=s.ending==='supernova'&&s.suns?(calm.matches?0:max(0,T-(overAt??T))):-1;const fresh=!(flick++%2)||calm.matches;
   u=U/v;k=v**-.4*U/1.083;kc=max(k*min(1,.7+.16*(v-1)),min(.6,k));const E=s.star*u*(1-.72*fall**3)*(calm.matches?1:1+.008*sin(T*1.4)+(fail>0&&!s.ending?.012*sin(T*17):0))*fuseScale(),BAND=E+6.5*U/1.083;
   // Levels swell and sink smoothly, and the crowns slide round to make room for a new fuel.
   const MID=[[-PI/2],[-PI/2,PI/2],[-PI/2,PI/6,PI*5/6]][N-1],HALF=PI/N-(N>1?.05:.03);
@@ -489,7 +490,8 @@ function draw(){
   g.restore();
   if(s.hole)drawHole(E,q);
   // The star, or each of the pair. While its core turns to iron it whitens from the middle and trembles.
-  if(!s.hole)eachSun(si=>{const worst=s.empty.indexOf(max(...s.empty)),fail=s.ending==='collapse'?(!s.suns||s.lostSun===si?1:0):s.empty[worst]/R.grace;
+  const G0=gone;if(!s.hole)eachSun(si=>{const gone=s.suns&&s.ending==='collapse'&&s.lostSun!==si?G0*.3:G0,worst=s.empty.indexOf(max(...s.empty)),fail=s.ending==='collapse'?(!s.suns||s.lostSun===si?1:0):s.empty[worst]/R.grace;
+  if(aimSun()===si)arc(0,0,E+27*q,0,TAU,1.5,'#ffffff',.85);
   // The star. While its core turns to iron it whitens from the middle and trembles.
   g.save();if(iron&&!s.ending&&!calm.matches)g.translate(1.8*iron*sin(T*61),1.8*iron*sin(T*53+1));
   disc(0,0,E+3,ground);
@@ -549,9 +551,16 @@ const say=t=>{if(t!==said)$('msg').innerHTML=(said=t)&&`<span>${endIt(t)}</span>
 let used={},told={},hinting='';const hint=(key,text,times=2)=>{if((told[key]??0)>=times&&hinting!==key)return'';if(hinting!==key){hinting=key;told[key]=(told[key]??0)+1}return text};
 let ironAt=-99;const note=(text,secs=4)=>{tip=text;tipAt=T;tipFor=secs};let tipFor=3;
 function advice(){const a=advise();if(!a)hinting='';return a}
-function advise(){return s?.suns?withSun(worstSun(),adviseOne):adviseOne()}
+/** Where each of the pair sits on screen, in words. */
+const sideOf=i=>{const o=s.suns[i];return abs(o.y)>=abs(o.x)?(o.y<0?'upper':'lower'):(o.x<0?'left':'right')};
+/** The star an action in hand will serve, or -1. */
+const aimSun=()=>!s?.suns||s.ending?-1:drag?.loop&&!drag.home?drag.loop.sun:drag?.cloud?nearSun(s,drag.cloud.x,drag.cloud.y):choice!=null&&choice!=='mate'&&s.clouds[choice]?nearSun(s,s.clouds[choice].x,s.clouds[choice].y):-1;
+function advise(){if(!s?.suns)return adviseOne();const w=worstSun(),m=withSun(w,adviseOne),a=aimSun(),Side=sideOf(w)[0].toUpperCase()+sideOf(w).slice(1),plain=m.replace(/<[^>]*>/g,'');
+  if(a>=0&&m&&drag)return m.replace(/(<small>|$)/,`<small>Goes to the ${sideOf(a)} star</small>$1`);
+  if(/^(Out of|Low on)/.test(m))return`${Side} star: ${m[0].toLowerCase()+m.slice(1)}`;
+  return/ is (about to flare|filling up)/.test(plain.split('<')[0])?`${Side} star: ${m}`:m}
 function holeSays(){const h=s.hole,left=Math.ceil(R.hole.seconds-max(0,h.time)),L=h.light/R.hole.most;
-  if(h.time<0)return beat('The pair has collapsed into a black hole.','It gives off no light of its own. Only what falls in heats up and shines.');
+  if(h.time<0)return beat('The core has collapsed into a black hole.','Nothing gets out of it, not even light. Only gas falling in heats up and shines.');
   if(h.light<=0)return`The black hole is going dark!<small>Feed it before the count reaches 0</small>`;
   if(h.time<6)return'Feed the black hole<small>Any fuel will do. Catch the clouds before it swallows them</small>';
   return`${L<.25?'The black hole is fading':'Keep it shining'}<small>${secs(left)} until it lights the galaxy</small>`}
@@ -568,24 +577,25 @@ function adviseOne(){
   const n=stageOf(s).fuels,f=s.layers.reduce((a,v,i)=>i<n&&v<=0&&(a<0||s.empty[i]>s.empty[a])?i:a,-1); // the empty fuel closest to ending the run
   const left=ironOf(s)>0?`<small>${secs(Math.ceil(stageOf(s).seconds-s.stageTime))} to the supernova</small>`:'';
   // A tool in hand keeps its instruction, even under a warning.
-  const armed=tool==='stream'?'<small>Tap a cloud on or inside the dotted circle</small>':tool==='pull'&&ready('pull')?'<small>Tap any cloud</small>':'';
+  const armed=tool==='stream'?`<small>Tap a cloud on or inside ${s.suns?'a':'the'} dotted circle</small>`:tool==='pull'&&ready('pull')?'<small>Tap any cloud</small>':'';
   if(f>=0)return`Out of ${tag(f)}!${armed||(left?'<small>Feed it before the count reaches 0</small>':hint('count','<small>Feed it before the count reaches 0</small>',3))}`;
   const low=s.layers.indexOf(min(...s.layers.slice(0,n)));
   const scarce=s.layers[low]<s.layer*.25,also=scarce?`<small>Low on ${tag(low)} too</small>`:'<small>Tap it to send a comet</small>';
   if(s.mate?.level<=0)return`The second star is out of fuel!${also}`;
   if(s.mate&&s.mate.level<R.mate.layer*.25&&!(scarce&&s.layers[low]/s.layer<s.mate.level/R.mate.layer))return`The second star is fading${also}`;
   if(s.layers[low]<s.layer*.25)return`Low on ${tag(low)}${armed||left}`;
-  if(left)return T-ironAt<10?beat('The center is turning to iron.','Iron gives no heat, so this is the end. Keep it burning to the last, and it goes out as a supernova.'):`The core is turning to iron. Hold on!${left}`;
+  if(left)return T-ironAt<10?beat('The center is turning to iron.',R.hole.on?'Iron gives no heat. This core is too heavy for anything to hold it up, so it will collapse into a black hole.':'Iron gives no heat, so this is the end. Keep it burning to the last, and it goes out as a supernova.'):`The core is turning to iron. Hold on!${R.hole.on?left.replace('to the supernova','until it collapses'):left}`;
   if(s.rival&&s.rival.at<.12)return`A rival star is ${s.rival.wait>0?'coming':'here'}${hint('rival','<small>It steals fuel. Take it first</small>',2)}`;
   if(s.wind?.wait>0)return has(s,'sail')?'A fair wind is coming':`Stellar wind is coming${hint('wind','<small>It will blow all the fuel outward</small>',2)}`;
   if(tip&&T-tipAt<tipFor)return tip;
   if(!begun&&s.mate)return'Keep both stars burning<small>Tap the small one to send it a comet</small>';
   if(!begun&&s.suns)return'Two stars, each with its own fuel<small>Whatever you send goes to the star nearer the cloud</small>';
+  if(!begun&&R.hole.on)return'A star over 40 times the mass of the Sun<small>It burns fast. When its core turns to iron, it will collapse into a black hole</small>';
   if(!begun&&R.swirl)return'The fuel circles the star<small>Loops stay where you put them and catch what drifts by</small>';
   if(!begun)return'Keep the star burning<small>Drag from it through some fuel, or tap the fuel</small>';
   if(drag?.none)return tool==='pull'?'Freefall is resting':'Every comet is out. Drag a loop\'s end to move it';
   if(R.swirl&&begun&&s.comets.some(c=>c.loop&&!c.cargo.length&&!onLoop(c.loop).length)&&((told.net??0)<2||hinting==='net'))return hint('net','An empty loop is waiting for the next cloud<small>Leave it there, or drag its end to some fuel</small>',2);
-  if(tool==='stream')return hint('stream','Tap a cloud on or inside the dotted circle',3);
+  if(tool==='stream')return hint('stream',`Tap a cloud on or inside ${s.suns?'a':'the'} dotted circle`,3);
   if(tool==='pull')return ready('pull')?hint('pull','Tap any cloud',3):'Freefall is resting';
   if(s.planets&&inTune(s)&&ready('comet')&&((told.tune??0)<4||hinting==='tune'))return hint('tune','In tune!<small>Comets sent now carry more</small>',4);
   if(has(s,'disk')&&reserve.some(v=>v>3)&&(told.ring??0)<2||hinting==='ring'&&reserve.some(v=>v>1))return hint('ring','The ring is your reserve<small>It tops up the star by itself</small>',2);
@@ -647,7 +657,7 @@ function after(events){
   if(s.ending&&!ended){drag=null;choice=null;$('foot').hidden=true;ended={at:T+SHOW[s.ending]*(calm.matches&&s.ending==='supernova'?.6:1)};s.ending==='supernova'?audio?.supernova(SILENCE):audio?.dark()}}
 const LESSONS=['story','tap','drag','ring','pick','stages','move','newfuel','why','halves','helium','gravity','stream','ash','drop','pull','fusion','points','choose','iron'],FIRST_SKY=18; // what a first run teaches, and the sky it teaches it on
 // ---- The galaxy. Each star is a run with its own twists. Every run's score fills one bar, and each full bar opens something ----
-const STARS=[['First light',[]],['Cold reach',['cold']],['Windswept',['windy']],['Restless',['wild']],['Blue giant',['giant']],['Twin stars',['pair']],['Empty sea',['sparse']],['Frozen gale',['swirl']],['Wild giant',['giant','wild']],['The companion',['twin','sparse']],['Drifting sea',['sparse','windy']],['The heart',['pair','hole']]].map(([name,twists],i)=>{
+const STARS=[['First light',[]],['Cold reach',['cold']],['Windswept',['windy']],['Restless',['wild']],['Blue giant',['giant']],['The companion',['twin']],['Empty sea',['sparse']],['Frozen gale',['swirl']],['Wild giant',['giant','wild']],['Drifting sea',['sparse','windy']],['Twin stars',['pair']],['The heart',['hole']]].map(([name,twists],i)=>{
   const a=i%2*PI+(i>>1)*.6+.5,d=158-(i>>1)*19.500;return{name,twists,x:i===11?0:d*cos(a),y:i===11?0:d*sin(a)}});
 // What opens, in order: a star's number, or upgrades that belong together.
 const OPENS=[1,['cluster','after'],2,['often','harvest'],3,4,['sail','boom'],5,6,['catalyst'],7,8,9,10,11];
@@ -682,12 +692,13 @@ const progress=opened=>{const news=knows('points')?'':'<p class="next">Win or lo
 /** Adds an endless score to the galaxy and the best scores. Returns what opened and whether it's a new best. */
 function settleEndless(){const p=floor(s.score),top=p>best,o=pour2(s.score);opening=[...(opening??[]),...o];if(top){best=p;try{localStorage.setItem(bestKey,best)}catch{}}if(p>(save.best[save.chosen]??0)){save.best[save.chosen]=p;keep()}return{o,top}}
 function finish(){const again=[{name:'Same start',cls:'half',run:()=>start(first)},{name:'New run',cls:'half',run:()=>start()},{name:'See the galaxy',cls:'main mid',run:showMap}];
-  if(s.ending==='supernova'&&s.quasar){const o=settle(true);opening=o;card('Quasar',`The heart of the galaxy is shining. A black hole gives off no light of its own: what shines is gas heating up as it spirals in. The one at our galaxy’s center weighs about 4.6 million suns. You kept it going for ${clock(s.time)} and scored ${points(s.total)}.${progress(o)}`,[again[2]],true)}
+  if(s.ending==='supernova'&&s.suns){const o=settle(true);opening=o;card('A binary star',`The pair has settled into a close orbit, spinning around each other. As many as half of all stars form in pairs like this. You kept the pair burning for ${clock(s.time)} and scored ${points(s.total)}.${progress(o)}`,[again[2]],true)}
+  else if(s.ending==='supernova'&&s.quasar){const o=settle(true);opening=o;card('Quasar',`The heart of the galaxy is shining. A black hole gives off no light of its own: what shines is gas heating up as it spirals in. The one at our galaxy’s center weighs about 4.6 million suns. You kept it going for ${clock(s.time)} and scored ${points(s.total)}.${progress(o)}`,[again[2]],true)}
   else if(s.ending==='supernova'){const o=settle(true);opening=o;card('Supernova',`${justLit>=0?`Everything ${STARS[save.chosen].name} made is flying out into the dark, where new stars will form from it.`:`${STARS[save.chosen].name} is alight.`} You kept it burning for ${clock(s.time)} and scored ${points(s.total)}.${progress(o)}`,[{name:'Keep burning',cls:'mid',sub:`Endless mode.${best?` Best ${points(best)}.`:''}`,run:()=>{keepBurning(s);ended=null;overAt=null;backAt=T;tool='comet';acc=0;audio?.carryOn()}},again[2]],true)}
   else if(s.endless!==null){const{o,top}=settleEndless();
     card(points(s.score),`${top?'Your best yet.':`Your best is ${points(best)}.`} ${ranOut()}.${progress(o)}`,again,true)}
-  else{const o=settle(false);opening=o;card(s.lost==='mate'?'Its twin went dark':s.lost==='hole'?'The black hole went dark':'The star went dark',`${ranOut()}${s.hole?`, ${secs(Math.ceil(R.hole.seconds-max(0,s.hole.time)))} before it would have lit the galaxy`:s.iron?`, ${secs(Math.ceil(stageOf(s).seconds-s.stageTime))} from a supernova`:` after ${clock(s.time)}`}. You scored ${points(s.total)}.${progress(o)}`,again)}}
-const ranOut=()=>s.lost==='mate'?'The second star ran out of fuel':s.lost==='hole'?'Nothing fell in for too long':s.suns?`One of the pair ran out of ${tag(s.lost)}`:`It ran out of ${tag(s.lost)}`;
+  else{const o=settle(false);opening=o;card(s.lost==='mate'?'Its twin went dark':s.lost==='hole'?'The black hole went dark':s.suns?`The ${sideOf(s.lostSun)} star went dark`:'The star went dark',`${ranOut()}${s.hole?`, ${secs(Math.ceil(R.hole.seconds-max(0,s.hole.time)))} before it would have lit the galaxy`:s.iron?`, ${secs(Math.ceil(stageOf(s).seconds-s.stageTime))} from a supernova`:` after ${clock(s.time)}`}. You scored ${points(s.total)}.${progress(o)}`,again)}}
+const ranOut=()=>s.lost==='mate'?'The second star ran out of fuel':s.lost==='hole'?'Nothing fell in for too long':s.suns?`The ${sideOf(s.lostSun)} star ran out of ${tag(s.lost)}`:`It ran out of ${tag(s.lost)}`;
 
 // ---- Lessons. A first run is a real run on a sky picked for it. At each new idea the clock waits, the board shows
 // the gesture, and it goes on once you've done it. Nothing here changes a rule ----
@@ -760,7 +771,7 @@ function drawCue(){const c=lesson,ring=ringAt!=null&&s.time-ringAt<3.5;if(!c&&!r
 
 // ---- The map. The star you choose is thrown large into the corner, and touching it starts the run ----
 const LOOKS=[2,0,1,3,0,2,1,0,3,2,1,4]; // which of the star's five ages each one wears once it's alight
-const LINE={cold:'Comets are slow, but carry more.',windy:'The wind never rests.',wild:'Flares never stop coming.',giant:'Big and hungry. Every stage is short.',sparse:'Few clouds, all of them rich.',twin:'A small star circles this one, and needs feeding too.',pair:'Two stars, each with its own fuel. Whatever you send goes to the nearer one.',hole:'At the end, the pair collapses into a black hole.',swirl:'The wind blows in circles, and carries the fuel with it.'};
+const LINE={cold:'Comets are slow, but carry more.',windy:'The wind never rests.',wild:'Flares never stop coming.',giant:'Big and hungry. Every stage is short.',sparse:'Few clouds, all of them rich.',twin:'A small star circles this one, and needs feeding too.',pair:'Two stars, each with its own fuel. Whatever you send goes to the nearer one. At the end they fall together.',hole:'A star over 40 times the mass of the Sun. When its core turns to iron, nothing can stop it collapsing into a black hole.',swirl:'The wind blows in circles, and carries the fuel with it.'};
 let selected=0,swung=null,aimed=null,swungAt=-9,mapSize='',P=null,roseAt=-9,rose=null;
 const SWING=.42,RISE=.9;
 /** Where everything goes on a screen w by h. r: the big star's size. R: the comet's track round it. k: the map's scale. */
@@ -938,7 +949,7 @@ function holdOn(){if(!drag?.tap||drag.loop||T<drag.next)return;const i=s.comets.
 const send=(i,c)=>fly(i,c===s.mate?loopTo(s,c.x,c.y):aimAt(s,c),c===s.mate);
 board.addEventListener('pointermove',e=>{if(!e.isPrimary||!drag||drag.none||drag.held)return;const[x,y]=where(e);
   if(drag.tool){drag.cloud=cloudAt(x,y);return}
-  if(!drag.loop&&hypot(x-drag.from[0],y-drag.from[1])<8/u)return;drag.home=away({x,y},s)<s.star+6/u;drag.loop=loopTo(s,x,y)});
+  if(!drag.loop&&hypot(x-drag.from[0],y-drag.from[1])<8/u)return;drag.home=away({x,y},s)<s.star+(s.suns?16:6)/u;drag.loop=loopTo(s,x,y)});
 function useTool(q,c){if(q==='stream'&&!inReach(s,c))note('Too far for a siphon',2);else if(q==='stream'?pour(s,c):pull(s,c)){tool='comet';used[q]=1;learn(q)}}
 function fly(i,l,mate=false){const moved=!!s.comets[i].loop;if(lesson?.id==='drag'&&choice==null&&onLoop(l).length<2&&++tries<3)return;taught(l,moved);setLoop(s,i,l,mate);if(s.comets[i].pending)note("New route after delivery",2);const was=begun;begun=true;if(!was){controls();if(R.swirl)note('The fuel circles the star<small>Loops stay where you put them and catch what drifts by</small>',6)}audio?.launch(l.far/(R.halfHeight*s.view),l.x/(R.halfWidth*s.view),s.stage)}
 board.addEventListener('pointerup',e=>{

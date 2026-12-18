@@ -263,8 +263,8 @@ test('twin stars: either star running dry ends the run', () => {
   useTwists();
 });
 
-test('the black hole: the pair collapses at the end, shines while fed, and dies when starved', () => {
-  useTwists(['pair', 'hole']);
+test('the black hole: the core collapses at the end, shines while fed, and dies when starved', () => {
+  useTwists(['hole']);
   const s = newRun(5), last = RULES.stages.length - 1;
   Object.assign(s, { stage: last, stageTime: RULES.stages[last].seconds - 0.01, halfway: true, view: RULES.stages[last].view });
   const events = step(s);
@@ -280,12 +280,22 @@ test('the black hole: the pair collapses at the end, shines while fed, and dies 
 });
 
 test('the black hole drags clouds in and swallows them', () => {
-  useTwists(['pair', 'hole']);
+  useTwists(['hole']);
   const s = newRun(5), last = RULES.stages.length - 1;
   Object.assign(s, { stage: last, stageTime: RULES.stages[last].seconds - 0.01, halfway: true, view: RULES.stages[last].view });
   step(s);
   const c = s.clouds[0], d = Math.hypot(c.x, c.y);
   for (let i = 0; i < (RULES.hole.calm + 2) / RULES.tick; i++) step(s);
   assert.ok(!s.clouds.includes(c) || Math.hypot(c.x, c.y) < d);
+  useTwists();
+});
+
+test('twin stars end as a binary: both stars stay, and the run is won with no black hole', () => {
+  useTwists(['pair']);
+  const s = newRun(5), last = RULES.stages.length - 1;
+  Object.assign(s, { stage: last, stageTime: RULES.stages[last].seconds - 0.01, halfway: true, view: RULES.stages[last].view });
+  step(s);
+  assert.equal(s.ending, 'supernova');
+  assert.ok(s.suns?.length === 2 && !s.hole);
   useTwists();
 });

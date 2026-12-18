@@ -82,11 +82,12 @@ export const RULES = {
   // gap: each star's distance from the middle, as a share of the board's half height. size: radius next to a lone star.
   // burn: how fast each one burns, next to a lone star.
   pair: { on: false, gap: 0.47, size: 0.68, burn: 0.62 },
-  // The last star's ending: the pair collapses into one black hole, which only shines while it's fed.
+  // The last star: so massive that its iron core collapses into a black hole, which only shines while it's fed.
+  // burn: how much faster than a normal star it burns through every stage.
   // calm: seconds before it starts to fade. seconds: how long it must shine. light: what it starts with, and holds.
   // drain: light lost a second, climbing each second by climb. pull: how fast it drags clouds in. swallowed: the share of a
   // swallowed cloud that becomes light. size: its radius. every: seconds between new clouds.
-  hole: { on: false, calm: 3, seconds: 50, start: 6, most: 10, drain: 0.55, climb: 0.022, pull: 11, swallowed: 0.15, size: 46, every: 0.8 },
+  hole: { on: false, burn: 1.15, calm: 3, seconds: 50, start: 20, most: 30, drain: 5, climb: 0.022, pull: 11, swallowed: 0.15, size: 46, every: 0.8 },
   swirl: 0, // how fast the wind carries fuel around the star, in radians a second. Only on some stars
 };
 
@@ -108,7 +109,7 @@ export const TWISTS = {
   pair: { text: "Two stars, each with its own fuel. Whatever you send goes to the nearer one", set(R) {
     R.pair.on = true; R.comets = 3; R.stages.forEach((g) => { g.star = Math.round(g.star * R.pair.size); g.clouds += 1; g.every *= 0.85; }); soften(R);
   } },
-  hole: { text: "At the end, the pair collapses into a black hole", set(R) { R.hole.on = true; } },
+  hole: { text: "So massive that its iron core collapses into a black hole", set(R) { R.hole.on = true; R.stages.forEach((g) => { g.burn *= R.hole.burn; }); } },
 };
 const PLAIN = structuredClone(RULES);
 /** Puts the rules back to normal, then adds these twists. Call it before newRun. */
@@ -275,7 +276,7 @@ export const reachOf = (s, R = RULES) =>
 export const inReach = (s, cloud, R = RULES) => away(cloud, s) - R.stream.touch * sizeAt(s.view, R) <= reachOf(s, R);
 
 // Everything that speeds a vehicle up, multiplied together.
-const gasping = (s) => (has(s, "gasp") && s.layers.some((v, f) => f < stageOf(s).fuels && v <= 0) ? 2 : 1);
+const gasping = (s) => (has(s, "gasp") && (s.hole ? s.hole.light <= 0 : (s.suns ?? [s]).some((o) => o.layers.some((v, f) => f < stageOf(s).fuels && v <= 0))) ? 2 : 1);
 export const cometSpeed = (s, R = RULES) => gasping(s) * (has(s, "meteor") ? R.meteor.speed : 1) * (1 + R.iron.speed * ironOf(s, R)) *
   (has(s, "after") && s.shock > 0 ? R.after.comets : 1) *
   (has(s, "sail") && s.wind && s.wind.wait <= 0 ? R.sail.speed : 1);
@@ -406,8 +407,10 @@ export function sendToMate(s, comet, R = RULES) {
 /** A loop a comet would pick for itself: the richest cloud of whichever fuel is lowest, sharing the work out. */
 function wander(s, R) {
   const busy = (c) => s.comets.filter((o) => o.loop && Math.hypot(o.loop.x - c.x, o.loop.y - c.y) < R.cloudSize * sizeAt(s.view, R)).length;
-  for (const f of [...Array(stageOf(s, R).fuels).keys()].sort((a, b) => s.layers[a] - s.layers[b])) {
-    const best = s.clouds.filter((c) => c.fuel === f && c.gas > busy(c) * 2).sort((a, b) => busy(a) - busy(b) || b.gas - a.gas)[0];
+  // With a pair, every star's fuels are in the running, and only clouds nearer that star can feed it.
+  const slots = (s.suns ?? [s]).flatMap((o, i) => [...Array(stageOf(s, R).fuels).keys()].map((f) => ({ i, f, v: o.layers[f] })));
+  for (const { i, f } of slots.sort((a, b) => a.v - b.v)) {
+    const best = s.clouds.filter((c) => (s.hole || c.fuel === f) && (!s.suns || nearSun(s, c.x, c.y) === i) && c.gas > busy(c) * 2).sort((a, b) => busy(a) - busy(b) || b.gas - a.gas)[0];
     if (best) {
       if (!has(s, "slip")) return aimAt(s, best, R);
       // Prefer short laps through several clouds, avoiding already covered routes.
@@ -480,9 +483,9 @@ export function take(s, gift, R = RULES) {
   return fusion.id; // the two halves just fused
 }
 
-/** The pair falls together into one black hole in the middle. Loops, siphons and freefalls all serve it now. */
+/** The star's core collapses into a black hole in the middle, and loops, siphons and freefalls all serve it now. */
 function startHole(s, R) {
-  s.hole = { light: R.hole.start, empty: 0, time: -R.hole.calm, from: (s.suns ?? []).map((o) => ({ x: o.x, y: o.y, r: s.star })) }; // from: where the pair was, for drawing
+  s.hole = { light: R.hole.start, empty: 0, time: -R.hole.calm, from: [{ x: 0, y: 0, r: s.star }] }; // from: where the star was, for drawing
   s.suns = null;
   s.flare = null;
   s.wind = null;
