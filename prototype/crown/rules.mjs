@@ -91,7 +91,8 @@ export const RULES = {
     // The point of no return. Comets bring up to 1 + hot times the light from loops that end close in, inside zone times the
     // hole's size, but gravity drags every loop's end in at drag times a cloud's pace, and a comet whose loop reaches the hole is lost.
     // warn: how close to the hole, in its sizes past the nearest a loop can be, a loop's end counts as falling in.
-    hot: 2, zone: 4, drag: 0.3, warn: 1.2,
+    // hold: seconds after the collapse before its light starts to fade, so the first comets can reach it.
+    hot: 2, zone: 4, drag: 0.3, warn: 1.2, hold: 5,
     // Each unit of light it takes widens it by this share, and its pull grows with it.
     grow: 0.0025 },
   swirl: 0, // how fast the wind carries fuel around the star, in radians a second. Only on some stars
@@ -628,7 +629,8 @@ export function step(s, R = RULES) {
 
   // Now and then a rival star or a gust of wind. Always announced first.
   const sail = has(s, "sail");
-  if ((sail || s.stage >= (R.rival.on ? R.hazards.from : R.wind.from)) && s.stageTime > (sail ? 4 : 10) && !s.rival && !s.wind && (s.hazardIn -= dt) <= 0) {
+  // A black hole has no stellar wind.
+  if (!s.hole && (sail || s.stage >= (R.rival.on ? R.hazards.from : R.wind.from)) && s.stageTime > (sail ? 4 : 10) && !s.rival && !s.wind && (s.hazardIn -= dt) <= 0) {
     s.hazardIn = (sail ? R.sail.every : s.endless !== null ? R.hazards.endless : ironOf(s, R) > 0 ? R.hazards.iron : R.hazards.every[s.stage]) * (0.8 + 0.4 * random(s));
     const windy = !R.rival.on || s.stage >= R.wind.from && (s.hazards === 1 || (s.hazards > 1 && random(s) < 0.5));
     s.hazards += 1;
@@ -907,7 +909,7 @@ export function step(s, R = RULES) {
         events.push({ type: "swallow", fuel: c.fuel });
       }
       s.clouds = s.clouds.filter((c) => Math.hypot(c.x, c.y) >= s.star);
-      h.light = Math.max(0, h.light - R.difficulty * R.hole.drain * (1 + R.hole.climb * h.time) * dt);
+      if (h.time > R.hole.hold) h.light = Math.max(0, h.light - R.difficulty * R.hole.drain * (1 + R.hole.climb * h.time) * dt);
       h.empty = Math.max(0, h.empty + (h.light > 0 ? -dt : dt));
       if (h.empty >= R.grace) {
         s.ending = "collapse";
