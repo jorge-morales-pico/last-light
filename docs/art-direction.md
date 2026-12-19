@@ -156,6 +156,29 @@ The tilted disk with a bent arch of light over the hole (the film look every gen
 - The hole has no drone. A low pulse quickens with the drain. The light is a high held tone that thins as it falls and stops at zero, so silence means danger.
 - The quasar is the chord every star was heading for, all at once and held. There's no silence before it, because the collapse already had one.
 
+## The nursery
+
+Written 2026-12-18, before it's built. It takes Wild giant's place (9th of 12) and its sky. The sky was tried in a real run at 390 × 844, at hydrogen only. Ripening clouds haven't been seen yet. Not seen on a phone.
+
+**The idea.** The winds of massive stars squeeze the gas around them into clumps. Here the sky is that gas, pillars reaching toward the star, and the clouds swell like fruit. Ripe means bigger and more colored, so you can read it by squinting.
+
+### A ripening cloud
+`start` is the cloud's gas when it appears (`c.full` keeps this value). `ripe = clamp((gas/start - 1)/1.5)`, so it goes from 0 to 1 at 2.5×.
+- **Size.** The whole cloud (backing, mark and selection ring) is drawn at `1 + .44 × ripe` (about `(gas/start)^.4`, so its area follows its gas). That is 22 to 32 `kc`. It changes smoothly, and it shrinks back the same way as the cloud is drained. **The hit radius has to grow with it.**
+- **Fill.** `left = min(1, gas/start)`. A cloud that's ripening is always fully lit, and the bottom-up fill only shows gas below its start.
+- **Backing.** The dark disc goes from `TAG` toward its fuel: `mix(TAG, HUE[fuel], .25 × ripe)`, still at .8 alpha. A ripe hydrogen cloud is `#491e13`, with its mark at about 5:1. This is the second clue, so you aren't judging size alone.
+- **Full.** One swell, to 1.08× and back over .3 s, the moment it reaches 2.5×. It never repeats. Skip it with reduced motion.
+- **Leave out:** a pulse (ten clouds flickering would compete with the crown's warning), a second or thicker ring (rings around a cloud already mean selected or a loop end, and the mark is the fuel's identity), and numbers.
+
+### Sky
+Pillars of dark gas rise from below, with their lit tips toward the star. There's no motion: the twist is leaving things alone. Lit tones peak at .017 luminance.
+```js
+/* The nursery  */{base:'#070404',dust:['#eaf2ff','#ffd9b0','#9db8e8'],n:1.1,core:.9,kind:'shore',turn:-6,edge:'pillar',amp:.72,freq:4.5,at:[[.56,'#2a1610','#150b08'],[.88,'#3a1d12','#1d0e09']],shed:['#1d0e09','#2a1610','#3a1d12']},
+// added to EDGE:
+pillar:(p,n,K)=>{const f=K.freq*p+.35*sin(1.7*p+n)+n*2.6,d=((f/PI%2)+2)%2-1;return-K.amp*(.55+.45*sin(2.3*floor(f/TAU+.5)+3*n))*max(0,1-(d/.24)**2)**.6},
+```
+Wild giant's sky was a blue halo around a torn crimson crown. That read as flares, which fit Wild giant's twist and not this one.
+
 ## Type
 
 - **Sirin Stencil** (400, its only weight; the game uses a trimmed copy called Last Light Stencil) for names, sheet titles, endings and the word on the big star. Never below 22px, where the cuts close up.

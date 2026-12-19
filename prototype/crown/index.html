@@ -120,7 +120,7 @@ canvas:focus-visible{outline:none}
 #hud.story #time button:not(#skip){display:none}#hud.story #time #skip{margin-left:0}#hud.story #time{margin-top:0}
 #tools{display:flex;gap:var(--seam);pointer-events:auto}
 #tools button{position:relative;flex:1;height:26px;background:var(--band);font-size:16px;line-height:1}#tools button::after{content:"";position:absolute;inset:-9px 0}
-#tools button b{margin-left:7px}#tools button em{font-style:normal;margin-left:6px;font-size:13px;opacity:.7}#tools button[aria-pressed=true]{background:var(--star);color:var(--on)}
+#tools button b{margin-left:7px}#tools button{white-space:nowrap}#tools button em{font-style:normal;margin-left:5px;font-size:12px;opacity:.7}#tools button[aria-pressed=true]{background:var(--star);color:var(--on)}
 #tools button.cue{outline:3px solid var(--ink);outline-offset:4px}
 #tools button.none{color:#a98d78}#tools button.none[aria-pressed=true]{background:var(--band-held);color:var(--dim)}
 #tools i{position:absolute;left:0;bottom:0;height:3px;background:currentColor;opacity:.75}
@@ -302,11 +302,14 @@ const RULES = {
   // burn: how fast each one burns, next to a lone star.
   pair: { on: false, gap: 0.47, size: 0.68, burn: 0.62 },
   // The last star: so massive that its iron core collapses into a black hole, which only shines while it's fed.
-  // burn: how much faster than a normal star it burns through every stage.
+  // short: how much of each stage before the last it lives, since the most massive stars have the shortest lives.
   // calm: seconds before it starts to fade. seconds: how long it must shine. light: what it starts with, and holds.
   // drain: light lost a second, climbing each second by climb. pull: how fast it drags clouds in. swallowed: the share of a
   // swallowed cloud that becomes light. size: its radius. every: seconds between new clouds.
-  hole: { on: false, burn: 1.15, calm: 3, seconds: 50, start: 20, most: 30, drain: 4, climb: 0.022, pull: 11, swallowed: 0.15, size: 46, every: 0.8,
+  // The nursery: a cloud nothing takes from grows by grow times its starting gas each second, up to most times it.
+  // A comet takes up to 1 + haul times more from a fully ripe cloud, and a ripe cloud is wider by up to size.
+  nursery: { on: false, grow: 0.04, most: 2.5, haul: 1, size: 0.44 },
+  hole: { on: false, short: 0.7, calm: 3, seconds: 50, start: 20, most: 30, drain: 5, climb: 0.022, pull: 11, swallowed: 0.15, size: 46, every: 0.8,
     // The point of no return. Comets bring up to 1 + hot times the light from loops that end close in, inside zone times the
     // hole's size, but gravity drags every loop's end in at drag times a cloud's pace, and a comet whose loop reaches the hole is lost.
     // warn: how close to the hole, in its sizes past the nearest a loop can be, a loop's end counts as falling in.
@@ -335,7 +338,8 @@ const TWISTS = {
   pair: { text: "Two stars, each with its own fuel. Whatever you send goes to the nearer one", set(R) {
     R.pair.on = true; R.comets = 3; R.stages.forEach((g) => { g.star = Math.round(g.star * R.pair.size); g.clouds += 1; g.every *= 0.85; }); soften(R);
   } },
-  hole: { text: "So massive that its iron core collapses into a black hole", set(R) { R.hole.on = true; R.stages.forEach((g) => { g.burn *= R.hole.burn; }); } },
+  nursery: { text: "Clouds you leave alone grow richer", set(R) { R.nursery.on = true; } },
+  hole: { text: "So massive that its iron core collapses into a black hole", set(R) { R.hole.on = true; R.stages.forEach((g, i) => { if (i < R.stages.length - 1) g.seconds = Math.round(g.seconds * R.hole.short); }); } },
 };
 const PLAIN = structuredClone(RULES);
 /** Puts the rules back to normal, then adds these twists. Call it before newRun. */
@@ -470,7 +474,7 @@ const outline = (loop, n = 64) => Array.from({ length: n }, (_, i) => {
 /** The clouds a loop passes through. */
 function crosses(loop, clouds, view = 1, R = RULES) {
   const points = outline(loop);
-  return clouds.filter((c) => points.some(([x, y]) => Math.hypot(x - c.x, y - c.y) < R.cloudSize * sizeAt(view, R)));
+  return clouds.filter((c) => points.some(([x, y]) => Math.hypot(x - c.x, y - c.y) < R.cloudSize * sizeAt(view, R) * (1 + R.nursery.size * ripeOf(c, R))));
 }
 
 const stageOf = (s, R = RULES) => R.stages[s.stage];
@@ -511,8 +515,10 @@ const matesOf = (s, loop, R = RULES, cloud = null) =>
   [...s.comets, ...s.shards].filter((c) => c.loop && (cloud ? crosses(c.loop, [cloud], s.view, R).length
     : Math.hypot(c.loop.x - loop.x, c.loop.y - loop.y) < R.cloudSize * sizeAt(s.view, R))).length - 1;
 /** Gas a comet on this loop takes from a cloud. */
+/** How ripe a cloud in the nursery is, from 0 when fresh to 1. */
+const ripeOf = (c, R = RULES) => (R.nursery.on ? Math.min(1, Math.max(0, (c.gas / c.full - 1) / (R.nursery.most - 1))) : 0);
 const haulOf = (s, loop, R = RULES, cloud = null) =>
-  R.haul * (has(s, "convoy") && loop ? 1 + R.convoy.more * Math.max(0, Math.min(R.convoy.most, matesOf(s, loop, R, cloud))) : 1);
+  R.haul * (cloud ? 1 + R.nursery.haul * ripeOf(cloud, R) : 1) * (has(s, "convoy") && loop ? 1 + R.convoy.more * Math.max(0, Math.min(R.convoy.most, matesOf(s, loop, R, cloud))) : 1);
 const streamFlow = (s, R = RULES) => R.stream.flow * gasping(s) * (has(s, "after") && s.shock > 0 ? R.after.streams : 1);
 
 // A bigger star pulls harder, so laps of the same length get quicker as the sky widens.
@@ -1091,6 +1097,13 @@ function step(s, R = RULES) {
     landed(c.fuel, feed(s, c.fuel, c.gas, R, c.sun ?? 0), c.links - 1, c.sun ?? 0);
   }
 
+  // In the nursery, a cloud left alone ripens: no loop crosses it and nothing pours from it. c.full stays the gas it started with.
+  if (R.nursery.on) {
+    const used = new Set([...s.streams.map((v) => v.cloud), ...s.pulls.map((p) => p.cloud)]);
+    for (const c of [...s.comets, ...s.shards]) if (c.loop) for (const o of crosses(c.loop, s.clouds, s.view, R)) used.add(o.id);
+    for (const c of s.clouds) if (!used.has(c.id)) c.gas = Math.min(c.full * R.nursery.most, c.gas + R.nursery.grow * c.full * dt);
+  }
+
   // New clouds drift in, of whichever fuel is scarcest.
   s.cloudWait -= dt;
   if (s.cloudWait <= 0) {
@@ -1129,7 +1142,7 @@ function step(s, R = RULES) {
       }
       s.clouds = s.clouds.filter((c) => Math.hypot(c.x, c.y) >= s.star);
       if (h.time > R.hole.hold) h.light = Math.max(0, h.light - R.difficulty * R.hole.drain * (1 + R.hole.climb * h.time) * dt);
-      h.empty = Math.max(0, h.empty + (h.light > 0 ? -dt : dt));
+      h.empty = Math.max(0, h.empty + (h.light > 0 ? -3 * dt : dt)); // feeding it wins back its dark seconds quickly
       if (h.empty >= R.grace) {
         s.ending = "collapse";
         s.lost = "hole";
@@ -1602,11 +1615,11 @@ const SKIES=[
  /* The companion*/{base:'#030304',dust:['#f2dcc0','#a9bcd8'],n:.15,core:.15,kind:'halo',at:[[.62,-1.12,.72,'#38200f','#1a0f08'],[-.62,1.12,.72,'#16243c','#0a111d']],rock:[1.5,150],shed:['#16243c','#38200f','#1a2940']},
  /* Empty sea    */{base:'#020807',dust:['#cfe3d8','#86a89c'],n:.15,core:.15,kind:'shore',turn:0,edge:'calm',at:[[.50,'#0c2a24','#06140f'],[.86,'#081d19','#05100d']],rock:[.8,160],shed:['#081d19','#0c2822','#102f28']},
  /* Frozen gale  */{base:'#05080a',dust:['#e6eef2','#9fb2bc'],n:1.2,core:.6,dash:'round',kind:'stream',arms:2,twist:9,cut:.35,from:[.30,.42],tone:['#1c272e','#0e1418'],spin:.012,shed:['#12191d','#192329','#1f2b32']},
- /* Wild giant   */{base:'#080306',dust:['#ffd9b0','#d8704a','#8ea4d8'],n:1,core:1.2,kind:'halo',at:[[0,0,.98,'#0e1a3c','#070d1e'],[0,0,.56,'#3a1216','#1c090c','crest']],spin:.003,shed:['#0c1736','#36101a','#4a1418'],rim:'crest'},
+ /* The nursery  */{base:'#070404',dust:['#eaf2ff','#ffd9b0','#9db8e8'],n:1.1,core:.9,kind:'shore',turn:-6,edge:'pillar',amp:.72,freq:4.5,at:[[.56,'#2a1610','#150b08'],[.88,'#3a1d12','#1d0e09']],shed:['#1d0e09','#2a1610','#3a1d12']},
  /* Drifting sea */{base:'#060705',dust:['#dcd9b4','#9a9a6c'],n:.25,core:.2,dash:-24,kind:'shore',turn:-24,edge:'crest',amp:.07,freq:5,at:[[.10,'#15170b','#0c0d07'],[.42,'#1d1f0e','#0f1008'],[.74,'#25280f','#131508']],slide:[.06,120],shed:['#15170b','#1d1f0e','#272a12']},
  /* Twin stars   */{base:'#060405',dust:['#f2dcc0','#a9c0cf'],n:.8,core:.8,kind:'shore',turn:-60,edge:'seam',at:[[.035,'#32150d','#1a0b07'],[.035,'#0f2130','#08121b','flip']],rock:[2.5,110],shed:['#10222f','#3a1710','#14293a']},
  /* The heart    */{base:'#0b0603',dust:['#fff0cc','#f0c070','#c98a3a'],n:1.6,core:2.5,kind:'stream',arms:2,twist:3.2,cut:.30,from:[.18,.35],tone:['#33220a','#1a1006'],spin:.004,shed:['#1c1306','#2c1c08','#392509']}];
-const EDGE={calm:(p,n)=>.012*sin(2.1*p+n)+.006*sin(5.3*p+2*n),seam:p=>.10*sin(3.2*p),
+const EDGE={pillar:(p,n,K)=>{const f=K.freq*p+.35*sin(1.7*p+n)+n*2.6,d=((f/PI%2)+2)%2-1;return-K.amp*(.55+.45*sin(2.3*floor(f/TAU+.5)+3*n))*max(0,1-(d/.24)**2)**.6},calm:(p,n)=>.012*sin(2.1*p+n)+.006*sin(5.3*p+2*n),seam:p=>.10*sin(3.2*p),
   facet:(p,n)=>{const j=floor(p/.34),f=p/.34-j;return lerp(hash(j,n+40),hash(j+1,n+40),f)*.22-.11},
   crest:(p,n,K)=>-K.amp*(1-abs(sin(K.freq*p+.9*sin(2*p+n)+n)))**1.6};
 const torn=(a,n)=>1+.22*(1-abs(sin(4.5*a+.5*sin(2*a)+n)))**1.6;
@@ -1752,9 +1765,12 @@ function drawLoop(l,hit,aim,o=1){const P=px(curve(l)),dry=!hit.length,col=dry?ID
   if(s.comets.length<=6)[...new Set(hit.map(c=>c.fuel))].forEach((f,i)=>{const[x,y]=P[[37,59,30][i]];disc(x,y,8.5*k,TAG);mark(f,x,y,6*k)});
   // The loop's end is where you grab it.
   const on=s.clouds.some(c=>hypot(c.x-l.x,c.y-l.y)<15*sizeAt(s.view));arc(l.x*u,l.y*u,on?30*kc:4,0,TAU,on?1.2:1.4,col,(on?.6:.75)*o)}
-function drawCloud(c,on){const r=22*kc,x=c.x*u,y=c.y*u,left=c.gas/c.full;if(!born.has(c.id))born.set(c.id,T);const a=calm.matches?1:ease(0,.7,T-born.get(c.id));g.save();g.translate(x,y);g.scale(.6+.4*a,.6+.4*a);
+/** How ripe a cloud in the nursery is, 0 to 1. */
+const ripened=new Map();
+function drawCloud(c,on){const ripe=ripeOf(c);if(ripe>=1&&!ripened.has(c.id))ripened.set(c.id,T);const sw=ripened.has(c.id)&&!calm.matches?1+.08*sin(PI*clamp((T-ripened.get(c.id))/.3)):1;if(ripe<1)ripened.delete(c.id);
+  const r=22*kc*(1+R.nursery.size*ripe)*sw,x=c.x*u,y=c.y*u,left=min(1,c.gas/c.full);if(!born.has(c.id))born.set(c.id,T);const a=calm.matches?1:ease(0,.7,T-born.get(c.id));g.save();g.translate(x,y);g.scale(.6+.4*a,.6+.4*a);
   if(s.hole&&s.hole.time>0){const st=1-clamp(swallowIn(c)/3),dir=atan2(c.y,c.x)+PI/2-.5;if(st>0){g.rotate(dir);g.scale(1+.8*st,1-.2*st);g.rotate(-dir)}}
-  disc(0,0,r*1.32,TAG,.8*a);g.globalAlpha=1;mark(c.fuel,0,0,r,mix(HUE[c.fuel],TAG,1-.3*a));g.beginPath();g.rect(-2*r,r-2*r*left,4*r,4*r);g.clip();if(a>.5)mark(c.fuel,0,0,r);g.restore();
+  disc(0,0,r*1.32,ripe?mix(TAG,HUE[c.fuel],.25*ripe):TAG,.8*a);g.globalAlpha=1;mark(c.fuel,0,0,r,mix(HUE[c.fuel],TAG,1-.3*a));g.beginPath();g.rect(-2*r,r-2*r*left,4*r,4*r);g.clip();if(a>.5)mark(c.fuel,0,0,r);g.restore();
   if(on)arc(x,y,r*1.55,0,TAU,2.5,'#ffffff')}
 function drawComet(c,fast,o=1,z0=1){const full=c.cargo.length,hit=full?c.cargo.at(-1).fuel:fuelOf(c.loop,onLoop(c.loop)),col=hit==null?'#dbe2f2':HUE[hit],q=(.45*U/1.083+k*.6)*z0,n=z0<1?10:22,gap=.27/22;let P=[];
   for(let j=0;j<=n;j++){const at=c.lap-j*gap;if(at<0)break;let[x,y]=along(c.loop,at);x*=u;y*=u;if(c.lane){const[e,d]=along(c.loop,at+.004),m=hypot(e*u-x,d*u-y)||1,w=c.lane*13*q/z0*min(1,(s.time-c.since)/1.2)*min(1,(1-c.lap)*6);[x,y]=[x-(d*u-y)/m*w,y+(e*u-x)/m*w]}P.push([x,y])}
@@ -1790,7 +1806,7 @@ function drawHole(E,q){const h=s.hole,c=h.time+R.hole.calm,still=calm.matches; /
     if(c>=.4)disc(0,0,min(E,r-2*q),'#000000');return}
   if(c<2.8&&!still){const z=ease(1.3,2.8,c);arc(0,0,E+z*hypot(W,H)*.6,0,TAU,3*q*(1-z)+.5,'#ffe9c4',.9*(1-z))}
   const won=s.ending==='supernova',L=won?1:clamp(h.light/R.hole.most)*(still?1:ease(1.3,2.4,c)),top=-PI/2,w=won?ease(.3,1.2,T-(overAt??T)):0;
-  if(!won&&!s.ending)arc(0,0,R.hole.zone*s.star*u,0,TAU,1.2*q,'#cfe4ff',.45*ease(1.3,2.4,c));
+  if(!won&&!s.ending)arc(0,0,R.hole.zone*s.star*u,0,TAU,1.2*q,'#cfe4ff',.45*ease(1.3,1.8,c));
   arc(0,0,E+8*q,0,TAU,12*q,'#241608');arc(0,0,E+14*q,0,TAU,1,'#a3593c',.8);
   if(L>.004){arc(0,0,E+4.5*q+12*q*w,top-PI*L,top+PI*L,5*q+20*q*w,'#ffffff');arc(0,0,E+10.5*q+26*q*w,top-PI*L,top+PI*L,7*q+12*q*w,'#cfe4ff')}
   for(const p of puffs){const z=(T-p.at)/.8;if(z<0||z>1)continue;arc(0,0,E+14*q+z*16*q,top-PI*L,top+PI*L,(p.fuel===-2?2:4)*q*(1-z)+.5,'#ffffff',.9*(1-z))}puffs=puffs.filter(p=>T-p.at<.8);
@@ -1920,7 +1936,7 @@ function advise(){if(!s?.suns)return adviseOne();const w=worstSun(),m=withSun(w,
   return/ is (about to flare|filling up)/.test(plain.split('<')[0])?`${Side} star: ${m}`:m}
 function holeSays(){const h=s.hole,left=Math.ceil(R.hole.seconds-max(0,h.time)),L=h.light/R.hole.most;
   if(h.time<0)return beat('The core has collapsed into a black hole.','Nothing gets out of it, not even light. Only gas falling in heats up and shines.');
-  if(h.light<=0)return`The black hole is going dark!<small>Feed it before the count reaches 0</small>`;
+  if(h.light<=0)return`The black hole is going dark!<small>Feed it before the count in its middle reaches 0</small>`;
   if(h.time<R.hole.hold)return`Feed the black hole<small>Send comets now. Its light starts fading in ${secs(Math.ceil(R.hole.hold-h.time))}</small>`;
   if(s.comets.some(c=>falling(s,c)))return'A loop is being dragged in!<small>Drag its end out, or the black hole takes the comet</small>';
   if(h.time<8)return'Feed the black hole<small>Any fuel will do. Loops ending inside the faint ring bring far more light, but it drags them in</small>';
@@ -1952,7 +1968,8 @@ function adviseOne(){
   if(tip&&T-tipAt<tipFor)return tip;
   if(!begun&&s.mate)return'Keep both stars burning<small>Tap the small one to send it a comet</small>';
   if(!begun&&s.suns)return'Two stars, each with its own fuel<small>Whatever you send goes to the star nearer the cloud</small>';
-  if(!begun&&R.hole.on)return'A star over 40 times the mass of the Sun<small>It burns fast. When its core turns to iron, it will collapse into a black hole</small>';
+  if(!begun&&R.nursery.on)return'Clouds no loop touches grow richer<small>Comets carry more from a ripe cloud. Harvest now, or let them ripen</small>';
+  if(!begun&&R.hole.on)return'A star over 40 times the mass of the Sun<small>It lives fast, so every stage is short. When its core turns to iron, it will collapse into a black hole</small>';
   if(!begun&&R.swirl)return'The fuel circles the star<small>Loops stay where you put them and catch what drifts by</small>';
   if(!begun)return'Keep the star burning<small>Drag from it through some fuel, or tap the fuel</small>';
   if(drag?.none)return tool==='pull'?'Freefall is resting':'Every comet is out. Drag a loop\'s end to move it';
@@ -2005,11 +2022,11 @@ function after(events){
     if(e.type==='flare')audio?.flare(s.flare.wait);
     if(e.type==='iron'){audio?.swell();if(!knows('iron')&&s.endless===null){learn('iron');ironAt=T}}
     if(e.type==='land'){audio?.land(e.lost>1);for(let i=0;i<3;i++)puffs.push({at:T+i*.12,fuel:e.fuel});if(e.lost>1)note(`No room for all that ${tag(e.fuel)}`,2)}
-    if(e.type==='stage'){drag=null;audio?.swell();const n=stageOf(s).fuels,fresh=n>R.stages[s.stage-1].fuels,b=R.brings[s.stage];
+    if(e.type==='stage'){audio?.swell();const n=stageOf(s).fuels,fresh=n>R.stages[s.stage-1].fuels,b=R.brings[s.stage];
       const newcomer=!s.mate&&(s.stage===1&&!knows('helium')||s.stage===2&&!knows('pull')),show=()=>card(stageOf(s).name,newcomer?`You gain ${count(b.comet,'comet')}. Pick an upgrade to go with them.${halfDisc()}`:`${CHANGE[s.stage]} You gain ${gains(b)}.${halfDisc()}`,offers());
-      if(newcomer&&!knows(s.stage===1?'newfuel':'ash')){held=show;sceneAt=T}else show()
+      if(newcomer&&!knows(s.stage===1?'newfuel':'ash')){drag=null;held=show;sceneAt=T}else later(show)
       }
-    if(e.type==='halfway'){drag=null;card('Pick an upgrade',e.planet?s.planets===1?'A planet has joined you. Comets sent while it crosses its bright arc carry more.':'Another planet has joined. When their arcs line up, comets carry even more.':knows('pick')?halfDisc():'Your star is growing stronger. Pick one. It lasts until this star is lit or lost.',offers());learn('pick')}
+    if(e.type==='halfway')later(()=>{card('Pick an upgrade',e.planet?s.planets===1?'A planet has joined you. Comets sent while it crosses its bright arc carry more.':'Another planet has joined. When their arcs line up, comets carry even more.':knows('pick')?halfDisc():'Your star is growing stronger. Pick one. It lasts until this star is lit or lost.',offers());learn('pick')})
     if(e.type==='scoop')audio?.sip(e.fuel,e.loop.far/(R.halfHeight*s.view),s.stage,e.loop.x/(R.halfWidth*s.view));
     if(e.type==='beat')audio?.beat(e.planet,s.planets>1&&inTune(s)===s.planets);
     if(e.type==='fed'){puffs.push({at:T,fuel:-1});audio?.note(e.fuel,.2,s.stage,s.mate.x/(R.halfWidth*s.view))}
@@ -2020,7 +2037,7 @@ function after(events){
   if(s.ending&&!ended){drag=null;choice=null;$('foot').hidden=true;ended={at:T+SHOW[s.ending]*(calm.matches&&s.ending==='supernova'?.6:1)};s.ending==='supernova'?audio?.supernova(SILENCE):audio?.dark()}}
 const LESSONS=['story','tap','drag','ring','pick','stages','move','newfuel','why','halves','helium','gravity','stream','ash','drop','pull','fusion','points','choose','iron'],FIRST_SKY=18; // what a first run teaches, and the sky it teaches it on
 // ---- The galaxy. Each star is a run with its own twists. Every run's score fills one bar, and each full bar opens something ----
-const STARS=[['First light',[]],['Cold reach',['cold']],['Windswept',['windy']],['Restless',['wild']],['Blue giant',['giant']],['The companion',['twin']],['Empty sea',['sparse']],['Frozen gale',['swirl']],['Wild giant',['giant','wild']],['Drifting sea',['sparse','windy']],['Twin stars',['pair']],['The heart',['hole']]].map(([name,twists],i)=>{
+const STARS=[['First light',[]],['Cold reach',['cold']],['Windswept',['windy']],['Restless',['wild']],['Blue giant',['giant']],['The companion',['twin']],['Empty sea',['sparse']],['Frozen gale',['swirl']],['The nursery',['nursery']],['Drifting sea',['sparse','windy']],['Twin stars',['pair']],['The heart',['hole']]].map(([name,twists],i)=>{
   const a=i%2*PI+(i>>1)*.6+.5,d=158-(i>>1)*19.500;return{name,twists,x:i===11?0:d*cos(a),y:i===11?0:d*sin(a)}});
 // What opens, in order: a star's number, or upgrades that belong together.
 const OPENS=[1,['cluster','after'],2,['often','harvest'],3,4,['sail','boom'],5,6,['catalyst'],7,8,9,10,11];
@@ -2056,12 +2073,12 @@ const progress=opened=>{const news=knows('points')?'':'<p class="next">Win or lo
 function settleEndless(){const p=floor(s.score),top=p>best,o=pour2(s.score);opening=[...(opening??[]),...o];if(top){best=p;try{localStorage.setItem(bestKey,best)}catch{}}if(p>(save.best[save.chosen]??0)){save.best[save.chosen]=p;keep()}return{o,top}}
 function finish(){const again=[{name:'Same start',cls:'half',run:()=>start(first)},{name:'New run',cls:'half',run:()=>start()},{name:'See the galaxy',cls:'main mid',run:showMap}];
   if(s.ending==='supernova'&&s.suns){const o=settle(true);opening=o;card('A binary star',`The pair has settled into a close orbit, spinning around each other. As many as half of all stars form in pairs like this. You kept the pair burning for ${clock(s.time)} and scored ${points(s.total)}.${progress(o)}`,[again[2]],true)}
-  else if(s.ending==='supernova'&&s.quasar){const o=settle(true);opening=o;card('The heart shines',`A black hole gives off no light of its own: what shines is gas heating up as it falls in. The biggest, at the centers of galaxies, outshine all their stars as quasars. You kept it going for ${clock(s.time)} and scored ${points(s.total)}.${progress(o)}`,[again[2]],true)}
+  else if(s.ending==='supernova'&&s.quasar){const o=settle(true);opening=o;card('The heart shines',`A black hole gives off no light of its own: what shines is gas heating up as it falls in. The biggest, at the centers of galaxies, outshine all their stars as quasars.${s.hole.lost?` It took ${s.hole.lost===1?'one':s.hole.lost} of your comets.`:''} You kept it going for ${clock(s.time)} and scored ${points(s.total)}.${progress(o)}`,[again[2]],true)}
   else if(s.ending==='supernova'){const o=settle(true);opening=o;card('Supernova',`${justLit>=0?`Everything ${STARS[save.chosen].name} made is flying out into the dark, where new stars will form from it.`:`${STARS[save.chosen].name} is alight.`} You kept it burning for ${clock(s.time)} and scored ${points(s.total)}.${progress(o)}`,[{name:'Keep burning',cls:'mid',sub:`Endless mode.${best?` Best ${points(best)}.`:''}`,run:()=>{keepBurning(s);ended=null;overAt=null;backAt=T;tool='comet';acc=0;audio?.carryOn()}},again[2]],true)}
   else if(s.endless!==null){const{o,top}=settleEndless();
     card(points(s.score),`${top?'Your best yet.':`Your best is ${points(best)}.`} ${ranOut()}.${progress(o)}`,again,true)}
   else{const o=settle(false);opening=o;card(s.lost==='mate'?'Its twin went dark':s.lost==='hole'?'The black hole went dark':s.suns?`The ${sideOf(s.lostSun)} star went dark`:'The star went dark',`${ranOut()}${s.hole?`, ${secs(Math.ceil(R.hole.seconds-max(0,s.hole.time)))} before it would have lit the galaxy`:s.iron?`, ${secs(Math.ceil(stageOf(s).seconds-s.stageTime))} from a supernova`:` after ${clock(s.time)}`}. You scored ${points(s.total)}.${progress(o)}`,again)}}
-const ranOut=()=>s.lost==='mate'?'The second star ran out of fuel':s.lost==='hole'?(s.hole.lost?`The black hole took ${s.hole.lost===1?'one':s.hole.lost} of your comets, and nothing fell in for too long`:'Nothing fell in for too long'):s.suns?`The ${sideOf(s.lostSun)} star ran out of ${tag(s.lost)}`:`It ran out of ${tag(s.lost)}`;
+const ranOut=()=>s.lost==='mate'?'The second star ran out of fuel':s.lost==='hole'?(s.hole.lost?`The black hole took ${s.hole.lost===1?'one':s.hole.lost} of your comets, and it stayed dark too long`:'It stayed dark too long'):s.suns?`The ${sideOf(s.lostSun)} star ran out of ${tag(s.lost)}`:`It ran out of ${tag(s.lost)}`;
 
 // ---- Lessons. A first run is a real run on a sky picked for it. At each new idea the clock waits, the board shows
 // the gesture, and it goes on once you've done it. Nothing here changes a rule ----
@@ -2134,7 +2151,7 @@ function drawCue(){const c=lesson,ring=ringAt!=null&&s.time-ringAt<3.5;if(!c&&!r
 
 // ---- The map. The star you choose is thrown large into the corner, and touching it starts the run ----
 const LOOKS=[2,0,1,3,0,2,1,0,3,2,1,4]; // which of the star's five ages each one wears once it's alight
-const LINE={cold:'Comets are slow, but carry more.',windy:'The wind never rests.',wild:'Flares never stop coming.',giant:'Big and hungry. Every stage is short.',sparse:'Few clouds, all of them rich.',twin:'A small star circles this one, and needs feeding too.',pair:'Two stars, each with its own fuel. Whatever you send goes to the nearer one. At the end they fall together.',hole:'A star over 40 times the mass of the Sun. When its core turns to iron, nothing can stop it collapsing into a black hole.',swirl:'The wind blows in circles, and carries the fuel with it.'};
+const LINE={cold:'Comets are slow, but carry more.',windy:'The wind never rests.',wild:'Flares never stop coming.',giant:'Big and hungry. Every stage is short.',sparse:'Few clouds, all of them rich.',nursery:'Clouds no loop touches grow richer, and comets carry more from them. Harvest now, or let them ripen.',twin:'A small star circles this one, and needs feeding too.',pair:'Two stars, each with its own fuel. Whatever you send goes to the nearer one. At the end they fall together.',hole:'A star over 40 times the mass of the Sun. When its core turns to iron, nothing can stop it collapsing into a black hole.',swirl:'The wind blows in circles, and carries the fuel with it.'};
 let selected=0,swung=null,aimed=null,swungAt=-9,mapSize='',P=null,roseAt=-9,rose=null;
 const SWING=.42,RISE=.9;
 /** Where everything goes on a screen w by h. r: the big star's size. R: the comet's track round it. k: the map's scale. */
@@ -2295,7 +2312,7 @@ let eraseAt=0;$('erase').onclick=()=>{const b=$('erase');if(!b.classList.contain
 $('sound').onclick=()=>{silent=!silent;audio?.mute(silent);if(!silent)audio?.pick();try{localStorage.setItem('last-light-sound',silent?'off':'on')}catch{}controls()};
 
 // ---- Touch. Drag out from the star for a new loop, or drag a loop's end to move it. Distances are in pixels, divided by u ----
-const cloudAt=(x,y)=>{let hit=null,d=34/u;for(const c of s.clouds){const q=hypot(c.x-x,c.y-y);if(q<d){d=q;hit=c}}return hit};
+const cloudAt=(x,y)=>{let hit=null,d=34/u;for(const c of s.clouds){const q=hypot(c.x-x,c.y-y)/(1+R.nursery.size*ripeOf(c));if(q<d){d=q;hit=c}}return hit};
 const where=e=>{const r=board.getBoundingClientRect();return[(e.clientX-r.left-CX)/u,(e.clientY-r.top-CY)/u]};
 board.addEventListener('pointerdown',e=>{
   if(lesson?.next&&e.isPrimary){e.preventDefault();return goOn()}
@@ -2315,13 +2332,15 @@ board.addEventListener('pointermove',e=>{if(!e.isPrimary||!drag||drag.none||drag
   if(!drag.loop&&hypot(x-drag.from[0],y-drag.from[1])<8/u)return;drag.home=away({x,y},s)<s.star+(s.suns?16:6)/u;drag.loop=loopTo(s,x,y)});
 function useTool(q,c){if(q==='stream'&&!inReach(s,c))note('Too far for a siphon',2);else if(q==='stream'?pour(s,c):pull(s,c)){tool='comet';used[q]=1;learn(q)}}
 function fly(i,l,mate=false){const moved=!!s.comets[i].loop;if(lesson?.id==='drag'&&choice==null&&onLoop(l).length<2&&++tries<3)return;taught(l,moved);setLoop(s,i,l,mate);if(s.comets[i].pending)note("New route after delivery",2);const was=begun;begun=true;if(!was){controls();if(R.swirl)note('The fuel circles the star<small>Loops stay where you put them and catch what drifts by</small>',6)}audio?.launch(l.far/(R.halfHeight*s.view),l.x/(R.halfWidth*s.view),s.stage)}
+/** An upgrade offer that arrives mid-drag waits for the finger to lift, so it never eats an aim. */
+let waiting=null;const later=fn=>{if(drag&&!drag.none)waiting=fn;else fn()},shown_=()=>{if(waiting){const f=waiting;waiting=null;f()}};
 board.addEventListener('pointerup',e=>{
-  if(!e.isPrimary)return;
+  if(!e.isPrimary)return;queueMicrotask(shown_);
   if(drag?.tool){const c=drag.cloud&&s.clouds.includes(drag.cloud)?drag.cloud:null;if(c)useTool(drag.tool,c);drag=null;return}
   if(drag?.loop){if(drag.home){if(s.comets[drag.comet].loop){setLoop(s,drag.comet,null);if(s.comets[drag.comet].pending)note('Returning after delivery',2)}}else if(nearMate(drag.loop.x,drag.loop.y))send(drag.comet,s.mate);else if(!R.swirl&&!onLoop(drag.loop).length){if(lesson?.id==='drag')tries++;note('Nothing on that loop<small>The comet stays where it was</small>',2)}else{const l=drag.loop,on=R.swirl&&closest(s.clouds.filter(c=>hypot(c.x-l.x,c.y-l.y)<R.cloudSize*1.4*sizeAt(s.view)));fly(drag.comet,on?aimAt(s,on):l)}}
   else if(drag?.held);else if(drag?.tap&&(drag.tap===s.mate||s.clouds.includes(drag.tap)))send(drag.idle,drag.tap);
   if(drag?.none)setTimeout(()=>{if(drag?.none)drag=null},1800);else drag=null});
-board.addEventListener('pointercancel',e=>{if(e.isPrimary)drag=null});
+board.addEventListener('pointercancel',e=>{if(e.isPrimary){drag=null;shown_()}});
 
 // ---- Keyboard: arrows choose a cloud, Enter sends the chosen tool to it ----
 $('pause').onclick=()=>{paused=!paused;controls()};$('x1').onclick=()=>{speed=1;paused=false;controls()};$('x2').onclick=()=>{speed=2;paused=false;controls()};

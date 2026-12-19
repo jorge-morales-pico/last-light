@@ -318,3 +318,15 @@ test('the point of no return: loops near the black hole bring more light, get dr
   assert.ok(s.star > small);
   useTwists();
 });
+
+test('the nursery: a cloud left alone ripens up to its limit, and one being drained does not', () => {
+  useTwists(['nursery']);
+  const s = newRun(3), [a, b] = s.clouds;
+  setLoop(s, 0, loopTo(s, b.x, b.y));
+  for (let i = 0; i < 4000 && s.time < 45; i++) { if (s.offer) take(s, s.offer[0]); step(s); s.layers.fill(5); s.empty.fill(0); }
+  const left = s.clouds.find((c) => c.id === a.id);
+  assert.ok(left && Math.abs(left.gas - left.full * RULES.nursery.most) < 1e-6);
+  const drained = s.clouds.find((c) => c.id === b.id);
+  assert.ok(!drained || drained.gas < drained.full * RULES.nursery.most - 1);
+  useTwists();
+});

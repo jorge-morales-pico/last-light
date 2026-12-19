@@ -83,11 +83,14 @@ export const RULES = {
   // burn: how fast each one burns, next to a lone star.
   pair: { on: false, gap: 0.47, size: 0.68, burn: 0.62 },
   // The last star: so massive that its iron core collapses into a black hole, which only shines while it's fed.
-  // burn: how much faster than a normal star it burns through every stage.
+  // short: how much of each stage before the last it lives, since the most massive stars have the shortest lives.
   // calm: seconds before it starts to fade. seconds: how long it must shine. light: what it starts with, and holds.
   // drain: light lost a second, climbing each second by climb. pull: how fast it drags clouds in. swallowed: the share of a
   // swallowed cloud that becomes light. size: its radius. every: seconds between new clouds.
-  hole: { on: false, burn: 1.15, calm: 3, seconds: 50, start: 20, most: 30, drain: 4, climb: 0.022, pull: 11, swallowed: 0.15, size: 46, every: 0.8,
+  // The nursery: a cloud nothing takes from grows by grow times its starting gas each second, up to most times it.
+  // A comet takes up to 1 + haul times more from a fully ripe cloud, and a ripe cloud is wider by up to size.
+  nursery: { on: false, grow: 0.04, most: 2.5, haul: 1, size: 0.44 },
+  hole: { on: false, short: 0.7, calm: 3, seconds: 50, start: 20, most: 30, drain: 5, climb: 0.022, pull: 11, swallowed: 0.15, size: 46, every: 0.8,
     // The point of no return. Comets bring up to 1 + hot times the light from loops that end close in, inside zone times the
     // hole's size, but gravity drags every loop's end in at drag times a cloud's pace, and a comet whose loop reaches the hole is lost.
     // warn: how close to the hole, in its sizes past the nearest a loop can be, a loop's end counts as falling in.
@@ -116,7 +119,8 @@ export const TWISTS = {
   pair: { text: "Two stars, each with its own fuel. Whatever you send goes to the nearer one", set(R) {
     R.pair.on = true; R.comets = 3; R.stages.forEach((g) => { g.star = Math.round(g.star * R.pair.size); g.clouds += 1; g.every *= 0.85; }); soften(R);
   } },
-  hole: { text: "So massive that its iron core collapses into a black hole", set(R) { R.hole.on = true; R.stages.forEach((g) => { g.burn *= R.hole.burn; }); } },
+  nursery: { text: "Clouds you leave alone grow richer", set(R) { R.nursery.on = true; } },
+  hole: { text: "So massive that its iron core collapses into a black hole", set(R) { R.hole.on = true; R.stages.forEach((g, i) => { if (i < R.stages.length - 1) g.seconds = Math.round(g.seconds * R.hole.short); }); } },
 };
 const PLAIN = structuredClone(RULES);
 /** Puts the rules back to normal, then adds these twists. Call it before newRun. */
@@ -251,7 +255,7 @@ export const outline = (loop, n = 64) => Array.from({ length: n }, (_, i) => {
 /** The clouds a loop passes through. */
 export function crosses(loop, clouds, view = 1, R = RULES) {
   const points = outline(loop);
-  return clouds.filter((c) => points.some(([x, y]) => Math.hypot(x - c.x, y - c.y) < R.cloudSize * sizeAt(view, R)));
+  return clouds.filter((c) => points.some(([x, y]) => Math.hypot(x - c.x, y - c.y) < R.cloudSize * sizeAt(view, R) * (1 + R.nursery.size * ripeOf(c, R))));
 }
 
 export const stageOf = (s, R = RULES) => R.stages[s.stage];
@@ -292,8 +296,10 @@ export const matesOf = (s, loop, R = RULES, cloud = null) =>
   [...s.comets, ...s.shards].filter((c) => c.loop && (cloud ? crosses(c.loop, [cloud], s.view, R).length
     : Math.hypot(c.loop.x - loop.x, c.loop.y - loop.y) < R.cloudSize * sizeAt(s.view, R))).length - 1;
 /** Gas a comet on this loop takes from a cloud. */
+/** How ripe a cloud in the nursery is, from 0 when fresh to 1. */
+export const ripeOf = (c, R = RULES) => (R.nursery.on ? Math.min(1, Math.max(0, (c.gas / c.full - 1) / (R.nursery.most - 1))) : 0);
 export const haulOf = (s, loop, R = RULES, cloud = null) =>
-  R.haul * (has(s, "convoy") && loop ? 1 + R.convoy.more * Math.max(0, Math.min(R.convoy.most, matesOf(s, loop, R, cloud))) : 1);
+  R.haul * (cloud ? 1 + R.nursery.haul * ripeOf(cloud, R) : 1) * (has(s, "convoy") && loop ? 1 + R.convoy.more * Math.max(0, Math.min(R.convoy.most, matesOf(s, loop, R, cloud))) : 1);
 export const streamFlow = (s, R = RULES) => R.stream.flow * gasping(s) * (has(s, "after") && s.shock > 0 ? R.after.streams : 1);
 
 // A bigger star pulls harder, so laps of the same length get quicker as the sky widens.
@@ -872,6 +878,13 @@ export function step(s, R = RULES) {
     landed(c.fuel, feed(s, c.fuel, c.gas, R, c.sun ?? 0), c.links - 1, c.sun ?? 0);
   }
 
+  // In the nursery, a cloud left alone ripens: no loop crosses it and nothing pours from it. c.full stays the gas it started with.
+  if (R.nursery.on) {
+    const used = new Set([...s.streams.map((v) => v.cloud), ...s.pulls.map((p) => p.cloud)]);
+    for (const c of [...s.comets, ...s.shards]) if (c.loop) for (const o of crosses(c.loop, s.clouds, s.view, R)) used.add(o.id);
+    for (const c of s.clouds) if (!used.has(c.id)) c.gas = Math.min(c.full * R.nursery.most, c.gas + R.nursery.grow * c.full * dt);
+  }
+
   // New clouds drift in, of whichever fuel is scarcest.
   s.cloudWait -= dt;
   if (s.cloudWait <= 0) {
@@ -910,7 +923,7 @@ export function step(s, R = RULES) {
       }
       s.clouds = s.clouds.filter((c) => Math.hypot(c.x, c.y) >= s.star);
       if (h.time > R.hole.hold) h.light = Math.max(0, h.light - R.difficulty * R.hole.drain * (1 + R.hole.climb * h.time) * dt);
-      h.empty = Math.max(0, h.empty + (h.light > 0 ? -dt : dt));
+      h.empty = Math.max(0, h.empty + (h.light > 0 ? -3 * dt : dt)); // feeding it wins back its dark seconds quickly
       if (h.empty >= R.grace) {
         s.ending = "collapse";
         s.lost = "hole";

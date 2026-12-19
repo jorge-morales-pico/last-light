@@ -80,25 +80,30 @@ function help(s) {
   return false;
 }
 
+/** Near a black hole, pulls out a loop that is about to be dragged in, to the best loop that is still safe. */
+function rescue(s, oneCloud) {
+  const risky = s.hole.time > 0 ? s.comets.findIndex((c) => falling(s, c)) : -1;
+  if (risky < 0) return false;
+  const now = s.comets.map((c) => (c.loop ? gives(s, c.loop, crosses(c.loop, s.clouds, s.view)) : [0, 0, 0, 0, 0, 0]));
+  const rest = now.filter((_, j) => j !== risky).reduce(add, [0, 0, 0, 0, 0, 0]);
+  const safe = [...tipsAt(s), ...s.clouds.map((c) => aimAt(s, c))].filter((loop) => loop.far > rim(s) + s.star * 2.2)
+    .map((loop) => [loop, gives(s, loop, oneCloud ? crosses(loop, s.clouds, s.view).slice(0, 1) : crosses(loop, s.clouds, s.view))])
+    .sort((a, b) => lack(s, add(rest, a[1])) - lack(s, add(rest, b[1])))[0];
+  setLoop(s, risky, safe ? safe[0] : null);
+  return true;
+}
+
 /** Makes at most one change: the one that helps most. */
 function act(s, oneCloud) {
   const now = s.comets.map((c) => (c.loop ? gives(s, c.loop, crosses(c.loop, s.clouds, s.view)) : [0, 0, 0, 0, 0, 0]));
   const ring = [0, 1, 2, 0, 1, 2].map((f, i) => Math.min(held(s, f) / 12, s.disk.filter((c) => c.fuel === f && (c.sun ?? 0) === Math.floor(i / 3)).length * R.disk.flow));
-  const base = lack(s, add(ring, now.reduce(add)));
+  const base = lack(s, add(ring, now.reduce(add, [0, 0, 0, 0, 0, 0])));
   const tips = [...tipsAt(s), ...s.clouds.map((c) => aimAt(s, c))];
   const options = tips.map((loop) => {
     let hit = crosses(loop, s.clouds, s.view);
     if (oneCloud) hit = hit.slice(0, 1);
     return [loop, gives(s, loop, hit)];
   }).filter(([, g]) => g.some(Boolean));
-  // Near a black hole, first pull out a loop that is about to be dragged in, to the best loop that is still safe.
-  const risky = s.hole && s.hole.time > 0 ? s.comets.findIndex((c) => falling(s, c)) : -1;
-  if (risky >= 0) {
-    const rest = now.filter((_, j) => j !== risky).reduce(add, ring);
-    const safe = options.filter(([loop]) => loop.far > rim(s) + s.star * 2.2).sort((a, b) => lack(s, add(rest, a[1])) - lack(s, add(rest, b[1])))[0];
-    setLoop(s, risky, safe ? safe[0] : null);
-    return true;
-  }
   let best = null, top = base * 0.85 - 0.25; // only moves worth the lost lap
   s.comets.forEach((_, i) => {
     const rest = now.filter((_, j) => j !== i).reduce(add, ring);
@@ -141,7 +146,7 @@ export function play(seed, { mindless = false, cometsOnly = false, every, oneClo
       if (s.mate && going < Math.min(6, s.comets.length - 1) && s.mate.level < R.mate.layer * (0.75 - going * 0.1)) {
         sendToMate(s, idleOne >= 0 ? idleOne : s.comets.findIndex((c) => !c.mate));
         moves++;
-      } else if (mindless ? drift(s) : (!cometsOnly && help(s)) || act(s, oneCloud)) {
+      } else if (mindless ? drift(s) : s.hole ? rescue(s, oneCloud) || act(s, oneCloud) || (!cometsOnly && help(s)) : (!cometsOnly && help(s)) || act(s, oneCloud)) {
         moves++;
         perStage[s.stage]++;
       }
