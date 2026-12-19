@@ -158,7 +158,7 @@ The tilted disk with a bent arch of light over the hole (the film look every gen
 
 ## The nursery
 
-Written 2026-12-18, before it's built. It takes Wild giant's place (9th of 12) and its sky. The sky was tried in a real run at 390 × 844, at hydrogen only. Ripening clouds haven't been seen yet. Not seen on a phone.
+Written 2026-12-18, before it was built. Built since, as described. It takes Wild giant's place (9th of 12) and its sky. The sky was tried in a real run at 390 × 844, at hydrogen only. Ripening clouds haven't been seen yet. Not seen on a phone.
 
 **The idea.** The winds of massive stars squeeze the gas around them into clumps. Here the sky is that gas, pillars reaching toward the star, and the clouds swell like fruit. Ripe means bigger and more colored, so you can read it by squinting.
 

@@ -130,6 +130,8 @@ In Wolf-Rayet 140, two massive stars swing close every eight years. Their winds 
 ### Wind can make stars as well as scatter gas
 Winds from massive stars break up nearby clouds, but can also squeeze dense gas until new stars form.
 - **Idea:** wind leaves new, richer clouds at the edge.
+- **Game:** The nursery. Clouds left alone gather more gas.
+- **Simplified:** what gets squeezed is dense gas, by nearby stars' winds. Nothing ripens because a comet stays away, and it takes far longer.
 - **Source:** [NASA, Webb's star formation discoveries](https://science.nasa.gov/mission/webb/science-overview/science-explainers/webbs-star-formation-discoveries/)
 
 ### Some stars breathe
@@ -152,8 +154,8 @@ A magnetar suddenly sped up, then slowed sharply. One explanation is a starquake
 
 ### Massive stars can end as black holes, and black holes shine only by what falls in
 The most massive stars end in a supernova that leaves a black hole. As many as half of all stars form in pairs. Two black holes that merge make one heavier black hole. A black hole gives off no light itself: what shines is gas spiralling in through a disk and heating up. The center of our galaxy holds a black hole of about 4.6 million suns, Sagittarius A*.
-- **Game:** The heart. Two full stars burn side by side, collapse into a black hole at the end, and the last stage is keeping that black hole fed until it shines as a quasar. The Quasar card's words.
-- **Simplified:** Sagittarius A* didn't form from two stars, and real black holes don't need feeding to exist. Only their light does.
+- **Game:** The heart's last stage, keeping the black hole fed until it shines as a quasar, and the words on its win card. Twin stars' win card, about stars forming in pairs.
+- **Simplified:** real black holes don't need feeding to exist. Only their light does.
 - **Sources:** [OpenStax Astronomy 2e, 23.2](https://openstax.org/books/astronomy-2e/pages/23-2-evolution-of-massive-stars-an-explosive-finish), [23.5](https://openstax.org/books/astronomy-2e/pages/23-5-the-evolution-of-binary-star-systems), [24.6](https://openstax.org/books/astronomy-2e/pages/24-6-evidence-for-black-holes), [25.4](https://openstax.org/books/astronomy-2e/pages/25-4-the-center-of-the-galaxy), [27.2](https://openstax.org/books/astronomy-2e/pages/27-2-supermassive-black-holes-what-quasars-really-are) (opened and read 2026-12-18)
 
 ### How a star becomes a black hole

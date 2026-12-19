@@ -89,13 +89,15 @@ export const RULES = {
   // swallowed cloud that becomes light. size: its radius. every: seconds between new clouds.
   // The nursery: a cloud nothing takes from grows by grow times its starting gas each second, up to most times it.
   // A comet takes up to 1 + haul times more from a fully ripe cloud, and a ripe cloud is wider by up to size.
-  nursery: { on: false, grow: 0.04, most: 2.5, haul: 1, size: 0.44 },
-  hole: { on: false, short: 0.7, calm: 3, seconds: 50, start: 20, most: 30, drain: 5, climb: 0.022, pull: 11, swallowed: 0.15, size: 46, every: 0.8,
+  // Clouds there start with only start times the usual gas.
+  nursery: { on: false, start: 0.4, grow: 0.04, most: 2.5, haul: 1, size: 0.44 },
+  hole: { on: false, short: 0.7, calm: 3, seconds: 50, start: 20, most: 30, drain: 6, climb: 0.022, pull: 11, swallowed: 0.15, size: 46, every: 0.8,
     // The point of no return. Comets bring up to 1 + hot times the light from loops that end close in, inside zone times the
     // hole's size, but gravity drags every loop's end in at drag times a cloud's pace, and a comet whose loop reaches the hole is lost.
     // warn: how close to the hole, in its sizes past the nearest a loop can be, a loop's end counts as falling in.
     // hold: seconds after the collapse before its light starts to fade, so the first comets can reach it.
-    hot: 2, zone: 4, drag: 0.3, warn: 1.2, hold: 5,
+    // mend: how many dark seconds it wins back for each second it shines.
+    hot: 2, zone: 4, drag: 0.3, warn: 1.2, hold: 5, mend: 2,
     // Each unit of light it takes widens it by this share, and its pull grows with it.
     grow: 0.0025 },
   swirl: 0, // how fast the wind carries fuel around the star, in radians a second. Only on some stars
@@ -355,7 +357,7 @@ function addCloud(s, fuel, R) {
     if (R.swirl && (ovalOf(s, x, y, R) < from || ovalOf(s, x, y, R) > R.halfWidth * view - R.cloudSize * size)) continue;
     if (away({ x, y }, s) < from || (s.mate && Math.hypot(x - s.mate.x, y - s.mate.y) < R.cloudGap * size)) continue;
     if (s.clouds.some((c) => Math.hypot(c.x - x, c.y - y) < R.cloudGap * size)) continue;
-    const gas = R.cloudGas * view ** 0.25; // farther clouds are richer
+    const gas = R.cloudGas * view ** 0.25 * (R.nursery.on ? R.nursery.start : 1); // farther clouds are richer
     s.clouds.push({ id: s.nextId++, x, y, fuel, gas, full: gas });
     return;
   }
@@ -387,7 +389,7 @@ export function newRun(seed = 1, { locked = [], turned = 0 } = {}, R = RULES) {
     placeSuns(s, R);
   }
   for (let i = 0; i < R.stages[0].clouds; i++) addCloud(s, 0, R);
-  for (const c of s.clouds) c.gas = R.firstGas;
+  for (const c of s.clouds) c.gas = R.firstGas * (R.nursery.on ? R.nursery.start : 1);
   return s;
 }
 
@@ -879,10 +881,13 @@ export function step(s, R = RULES) {
   }
 
   // In the nursery, a cloud left alone ripens: no loop crosses it and nothing pours from it. c.full stays the gas it started with.
-  if (R.nursery.on) {
+  // Checked every quarter second, since looking up every loop's clouds is slow.
+  s.ripening = R.nursery.on ? (s.ripening ?? 0) + dt : 0;
+  if (s.ripening >= 0.25) {
     const used = new Set([...s.streams.map((v) => v.cloud), ...s.pulls.map((p) => p.cloud)]);
     for (const c of [...s.comets, ...s.shards]) if (c.loop) for (const o of crosses(c.loop, s.clouds, s.view, R)) used.add(o.id);
-    for (const c of s.clouds) if (!used.has(c.id)) c.gas = Math.min(c.full * R.nursery.most, c.gas + R.nursery.grow * c.full * dt);
+    for (const c of s.clouds) if (!used.has(c.id)) c.gas = Math.min(c.full * R.nursery.most, c.gas + R.nursery.grow * c.full * s.ripening);
+    s.ripening = 0;
   }
 
   // New clouds drift in, of whichever fuel is scarcest.
@@ -923,7 +928,7 @@ export function step(s, R = RULES) {
       }
       s.clouds = s.clouds.filter((c) => Math.hypot(c.x, c.y) >= s.star);
       if (h.time > R.hole.hold) h.light = Math.max(0, h.light - R.difficulty * R.hole.drain * (1 + R.hole.climb * h.time) * dt);
-      h.empty = Math.max(0, h.empty + (h.light > 0 ? -3 * dt : dt)); // feeding it wins back its dark seconds quickly
+      h.empty = Math.max(0, h.empty + (h.light > 0 ? -R.hole.mend * dt : dt));
       if (h.empty >= R.grace) {
         s.ending = "collapse";
         s.lost = "hole";

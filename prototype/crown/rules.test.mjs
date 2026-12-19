@@ -330,3 +330,13 @@ test('the nursery: a cloud left alone ripens up to its limit, and one being drai
   assert.ok(!drained || drained.gas < drained.full * RULES.nursery.most - 1);
   useTwists();
 });
+
+test('the nursery: a loop reaches a ripe cloud at its drawn size, and comets take more from it', () => {
+  useTwists(['nursery']);
+  const s = newRun(3), c = s.clouds[0], loop = loopTo(s, c.x, c.y), fresh = haulOf(s, loop, RULES, c);
+  const d = Math.hypot(c.x, c.y), reach = (gas) => { c.gas = gas; let far = 0; for (let k = 0; k < 80; k++) if (crosses(loopTo(s, c.x * (1 - k / d), c.y * (1 - k / d)), [c], s.view).length) far = k; return far; };
+  assert.ok(reach(c.full * RULES.nursery.most) > reach(c.full));
+  c.gas = c.full * RULES.nursery.most;
+  assert.ok(Math.abs(haulOf(s, loop, RULES, c) - 2 * fresh) < 1e-9);
+  useTwists();
+});
