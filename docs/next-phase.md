@@ -1,3 +1,26 @@
+# The galaxy's ending and Second light (2026-12-22)
+
+The rules are in `game-design.md` and the look is in `art-direction.md`. To see the finale without lighting twelve stars, add `?finale` to the game's address. It uses the testing save, so real progress is safe, and it plays on every load.
+
+Wins by simulated players who build combinations, 40 runs each, first light → second light. With 40 runs, gaps under about 15 points mean little.
+
+| Star | One move every 5 s | Every 3 s |
+|---|---|---|
+| First light | 55% → 20% | 88% → 45% |
+| Cold reach | 45% → 15% | 75% → 55% |
+| Windswept | 33% → 33% | 55% → 48% |
+| Restless | 68% → 48% | 73% → 65% |
+| Blue giant | 48% → 15% | 73% → 43% |
+| The companion | 20% → 15% | 58% → 33% |
+| Empty sea | 43% → 23% | 48% → 35% |
+| Frozen gale | 40% → 33% | 83% → 60% |
+| The nursery | 28% → 13% | 65% → 40% |
+| Drifting sea | 30% → 35% | 50% → 48% |
+| Twin stars | 18% → 8% | 28% → 43% |
+| The heart | 15% → 15% | 40% → 35% |
+
+The twists were picked from about twenty pairs. Two stars are odd: Drifting sea and Twin stars win about as often the second time, within the noise. A second companion that let clouds ripen was dropped, because slow bots won only 3% of it. Nobody has played any of these yet.
+
 # Second round of notes (2026-12-18)
 
 | His note | What changed |

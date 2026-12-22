@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { RULES, TWISTS, useTwists, newRun, step, take, setLoop, sendToMate, aimAt, pour, pull, inReach, keepBurning } from './rules.mjs';
+import { RULES, TWISTS, useTwists, newRun, step, take, setLoop, sendToMate, aimAt, pour, pull, inReach, keepBurning, SECOND, secondOf } from './rules.mjs';
 import { packGalaxy, unpackGalaxy, upgradeGalaxy, packRun, unpackRun } from './save.mjs';
 
 // The stars and what they open, read from the page itself.
@@ -32,7 +32,8 @@ function play(s, i) {
 }
 const stored = (s, more) => JSON.parse(JSON.stringify(packRun(s, more)));
 
-for (const [id, name, twists] of STARS) {
+const RUNS = STARS.flatMap(([id, name, twists]) => [[id, name, twists], [id, `${name}, second light`, secondOf(twists)]]);
+for (const [id, name, twists] of RUNS) {
   test(`a run on ${name} plays out the same after being stored and picked up again`, () => {
     useTwists(twists);
     const whole = newRun(7);
@@ -119,4 +120,29 @@ test('progress stays on the right stars when the galaxy is reordered', () => {
   const open = (r, list) => r.opens.slice(0, r.opened).flat().map((o) => (typeof o === 'number' ? list[o] : o)).sort();
   assert.deepEqual(open(moved, ids), open(was, IDS));
   assert.deepEqual(load(packGalaxy(moved, ids, moved.opens)), { ...was, opens: was.opens });
+});
+
+test('every star has a second light, with one new twist on top of its own', () => {
+  assert.deepEqual(Object.keys(SECOND).sort(), STARS.map(([, , twists]) => twists.join()).sort());
+  for (const [, name, twists] of STARS) {
+    const all = secondOf(twists), added = all.slice(twists.length);
+    assert.deepEqual(all.slice(0, twists.length), twists);
+    assert.equal(added.length, twists.length ? 1 : 2, name); // First light has no twist of its own, so it gets two
+    assert.equal(new Set(all).size, all.length, name);
+    for (const t of added) { assert.ok(TWISTS[t], t); assert.match(page.match(/^const ADDS=.*$/m)[0], new RegExp(`\\b${t}:`)); }
+  }
+});
+
+test('second lights are stored by id, and a save from before them starts with none', () => {
+  const again = { seen: true, on: true, lit: [11, 2], best: { 2: 900 }, lost: { 11: 4 } };
+  const data = packGalaxy({ lit: [0], best: {}, lost: {}, chosen: 0, opened: 0, second: again }, IDS, OPENS);
+  assert.deepEqual(data.second, { seen: true, on: true, lit: ['heart', 'windswept'], best: { windswept: 900 }, lost: { heart: 4 } });
+  assert.deepEqual(load(data).second, again);
+  const fewer = IDS.filter((id) => id !== 'heart'), part = load(data, fewer, [1]);
+  assert.deepEqual(part.second.lit, [2]);
+  const back = packGalaxy({ ...part, opened: 0 }, fewer, [1]);
+  assert.deepEqual([...back.second.lit].sort(), ['heart', 'windswept']);
+  assert.deepEqual(back.second.lost, { heart: 4 });
+  assert.deepEqual(load({ lit: ['heart'] }).second, { seen: false, on: false, lit: [], best: {}, lost: {} });
+  assert.deepEqual(load({ second: { seen: 1, on: 'x', lit: 'no', best: 3, lost: null } }).second, { seen: false, on: false, lit: [], best: {}, lost: {} });
 });

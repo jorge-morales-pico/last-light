@@ -124,6 +124,14 @@ export const TWISTS = {
   nursery: { text: "Clouds you leave alone grow richer", set(R) { R.nursery.on = true; } },
   hole: { text: "So massive that its iron core collapses into a black hole", set(R) { R.hole.on = true; R.stages.forEach((g, i) => { if (i < R.stages.length - 1) g.seconds = Math.round(g.seconds * R.hole.short); }); } },
 };
+// Second light: once every star is alight, each can be lit again with one more twist on top of its own.
+// First light has none of its own, so it gets two. Listed by the star's own twists.
+export const SECOND = {
+  "": ["cold", "sparse"], cold: ["giant"], windy: ["wild"], wild: ["cold"], giant: ["windy"], twin: ["windy"], sparse: ["nursery"],
+  swirl: ["wild"], nursery: ["windy"], "sparse,windy": ["wild"], pair: ["wild"], hole: ["cold"],
+};
+/** Every twist a star has the second time it's lit. */
+export const secondOf = (twists) => [...twists, ...SECOND[twists.join()]];
 const PLAIN = structuredClone(RULES);
 /** Puts the rules back to normal, then adds these twists. Call it before newRun. */
 export function useTwists(twists = []) {

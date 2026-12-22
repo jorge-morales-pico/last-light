@@ -57,12 +57,14 @@ Dependencies point one way: `ui` → `render` → `engine`, and `sim` → `engin
 
 ## 4. Give the galaxy an ending
 
-Lighting all twelve stars changes one line of text. It should be the biggest moment in the game.
+**2026-12-22:** a first version is built: the finale, and Second light. The rules are in `game-design.md`, the look in `art-direction.md`, and the numbers in `next-phase.md`. Jorge hasn't played it yet, and only he can say if finishing feels earned.
 
 - A finale when the last star lights.
 - Something that opens afterwards, such as harder versions of each star.
 
 **Done when:** finishing feels earned, and there's a reason to keep the app.
+
+Still open: what happens when every star is lit twice. Today one line of text changes, which is the same problem again.
 
 ## 5. One new surprise at a time
 

@@ -16,6 +16,7 @@ export function packGalaxy(save, stars, opens) {
     lit: [...save.lit.map((i) => stars[i]), ...list(kept.lit)],
     best: named(save.best, kept.best), lost: named(save.lost, kept.lost),
     chosen: stars[save.chosen],
+    second: { ...save.second, lit: [...list(save.second?.lit).map((i) => stars[i]), ...list(kept.second?.lit)], best: named(save.second?.best ?? {}, kept.second?.best), lost: named(save.second?.lost ?? {}, kept.second?.lost) },
     opened: opens.slice(0, save.opened).flat().map((o) => (typeof o === "number" ? stars[o] : o)),
   };
 }
@@ -27,13 +28,18 @@ export function unpackGalaxy(data, stars, opens) {
     const all = counts(o), known = all.filter(([id]) => at(id) >= 0);
     return [Object.fromEntries(known.map(([id, n]) => [at(id), n])), Object.fromEntries(all.filter(([id]) => at(id) < 0))];
   };
-  const lit = [...new Set(list(data.lit).filter((id) => typeof id === "string"))], [best, bestKept] = split(data.best), [lost, lostKept] = split(data.lost);
+  // Everything that names stars. First and second lights keep it the same way.
+  const book = (from) => {
+    const lit = [...new Set(list(from?.lit).filter((id) => typeof id === "string"))], [best, bestKept] = split(from?.best), [lost, lostKept] = split(from?.lost);
+    return [{ lit: lit.map(at).filter((i) => i >= 0), best, lost }, { lit: lit.filter((id) => at(id) < 0), best: bestKept, lost: lostKept }];
+  };
+  const [stored, kept] = book(data), [again, keptAgain] = book(data.second);
   const got = new Set(list(data.opened)), isOpen = (o) => [o].flat().some((q) => got.has(typeof q === "number" ? stars[q] : q));
   const open = opens.filter(isOpen);
   return {
-    lit: lit.map(at).filter((i) => i >= 0), best, lost, chosen: Math.max(0, at(data.chosen)), opened: open.length,
+    ...stored, second: { seen: data.second?.seen === true, on: data.second?.on === true, ...again }, chosen: Math.max(0, at(data.chosen)), opened: open.length,
     opens: [...open, ...opens.filter((o) => !isOpen(o))],
-    kept: { lit: lit.filter((id) => at(id) < 0), best: bestKept, lost: lostKept },
+    kept: keptAgain.lit.length || Object.keys({ ...keptAgain.best, ...keptAgain.lost }).length ? { ...kept, second: keptAgain } : kept,
   };
 }
 

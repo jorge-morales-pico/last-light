@@ -106,6 +106,25 @@ The rules of The heart's black hole are described in `next-phase.md`.
 
 **Endless mode.** After a supernova you can keep burning for a score, with no more upgrades and a burn that keeps climbing. Twin stars and The heart don't have it.
 
+**The ending.** Leaving the end card after the last star is lit plays a finale once. The stars light again in the order they were won, and the embers of lost runs become part of the galaxy's arms. It can be skipped with a tap.
+
+**Second light.** The finale opens it for every star at once. Each star can be lit a second time, with one more twist on top of its own. First light has none of its own, so it gets two. The first version of each star stays playable. Wins, losses and best endless scores are kept apart for each. The list is `SECOND` in `rules.mjs`:
+
+| Star | What Second light adds |
+|---|---|
+| First light | Slow comets that carry more, and few rich clouds |
+| Cold reach | Big and hungry, and every stage is short |
+| Windswept | Flares come one after another |
+| Restless | Slow comets that carry more |
+| Blue giant | The wind never rests |
+| The companion | The wind never rests |
+| Empty sea | Clouds left alone grow richer |
+| Frozen gale | Flares come one after another |
+| The nursery | The wind never rests |
+| Drifting sea | Flares come one after another |
+| Twin stars | Flares come one after another |
+| The heart | Slow comets that carry more |
+
 ## Learning the game
 
 The first run is a real one, on a sky chosen for teaching. New ideas come one at a time and the clock waits for them. `next-phase.md` lists every lesson.

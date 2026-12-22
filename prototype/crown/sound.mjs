@@ -25,6 +25,8 @@ export const SOUND = {
   pulse: [104, 138], // beats a minute when the march starts, and when it ends
   nova: ["D1", "D2", "A2", "D3", "F#3", "A3", "D4", "F#4"],
   menu: ["D5", "A4", "E5", "B4", "F#5", "A4", "D5", "E4", "B4", "A5"], // a slow music box, with nothing under it but one low note
+  finale: ["A3", "B3", "D4", "E4", "F#4", "A4", "B4", "D5", "E5", "F#5", "A5", "D6"], // one for each star, as the whole galaxy lights
+  arms: ["D2", "A2", "D3", "F#3", "A3", "D4"], // the supernova's key, without its blow
   scale: ["D", "E", "F#", "A", "B"], // hydrogen to carbon
   dark: ["D", "E", "F", "A", "C"], // oxygen onward
 };
@@ -257,8 +259,8 @@ export function makeSound(ctx) {
       osc("sine", hz("D3"), env(padMusic, at + 2.4, 0.12, 1.4, 5), at + 2.4, at + 9);
     },
     /** The galaxy: whatever was playing dies away, a breath, then the music box. */
-    menu() {
-      if (inMenu) return; inMenu = true; over = false; letGo(1.4); still();
+    menu(fade = 1.4) {
+      if (inMenu) return; inMenu = true; over = false; letGo(fade); still();
       const at = now(); hiss(env(padBus, at, 0.1, 0.5, 1.6), at, 2.2, "bandpass", 1300, 220, 0.8);
       const g = gain(0, padMusic); g.gain.setValueAtTime(0, at + 1.2); g.gain.linearRampToValueAtTime(0.04, at + 4.5);
       drone = { g, os: [osc("sine", hz("D3"), g, at), osc("sine", hz("D3") * 2.003, gain(0.22, g), at), osc("sine", hz("D2"), gain(0.8, g), at)] };
@@ -278,6 +280,18 @@ export function makeSound(ctx) {
       hiss(env(padBus, at + 0.05, 0.3, 0.6, 0.12), at + 0.05, 0.7, "bandpass", 260, 2600, 0.9); thump(at + 0.75, 58, 0.8);
       for (const [n, v] of [["D3", 0.3], ["A3", 0.2], ["D4", 0.12]]) osc("triangle", hz(n), env(noteMusic, at + 0.75, v, 0.01, 2.4), at + 0.75, at + 3.4);
     },
+    /** The galaxy's ending begins: whatever was playing dies away. */
+    finale() { over = true; inMenu = false; letGo(1); still(); ease(tone.frequency, 1100, 0.3); padLevel.gain.cancelScheduledValues(now()); ease(padLevel.gain, 1, 0.3); },
+    /** Star n catches fire: the music box, climbing, left to ring. */
+    finaleNote(n) {
+      const at = now() + 0.01, f = hz(S.finale[n]), last = n === S.finale.length - 1, to = place(noteMusic, Math.sin(n * 2.4) * 0.6), v = last ? 0.24 : 0.17, long = last ? 5 : 4;
+      osc("sine", f, env(to, at, v, 0.004, long), at, at + long + 0.2); osc("sine", f * 2.01, env(to, at, v * 0.18, 0.003, 1.4), at, at + 1.6); osc("sine", f * 5.4, env(to, at, v * 0.05, 0.002, 0.2), at, at + 0.3);
+      if (last) osc("sine", hz("D3"), env(lowMusic, at, 0.3, 0.02, 3), at, at + 3.2);
+    },
+    /** The embers drift inward: one low note and a dry rustle, like sand. */
+    finaleEmbers() { const at = now(); osc("sine", hz("D2"), env(lowMusic, at, 0.34, 0.6, 3), at, at + 3.8); osc("triangle", hz("D3"), env(lowMusic, at, 0.06, 0.6, 2.6), at, at + 3.4); hiss(env(padBus, at, 0.035, 1, 1.4), at, 2.4, "highpass", 4200, 6000, 0.5); },
+    /** The arms light up: one held chord, until the galaxy's own music takes over. */
+    finaleChord() { over = true; inMenu = false; letGo(0.5); still(); padLevel.gain.cancelScheduledValues(now()); ease(padLevel.gain, 1, 0.1); ease(tone.frequency, 2200, 1); chord(S.arms, 1.5, 0.2); },
     /** Carries on from a supernova into endless mode. */
     carryOn() { over = false; letGo(2); },
   };
