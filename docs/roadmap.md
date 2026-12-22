@@ -37,9 +37,21 @@ Three people who have never seen it, on their own phones, with no help. Watch an
 
 The whole game lives in one hand-built page. That has been quick, but every new feature now risks breaking an old one.
 
-- Rewrite `game-design.md` to describe the real-time game. It still describes the turn-based one.
-- Move Crown into the project structure from `CLAUDE.md`, and check that the same seeds and moves give the same runs.
-- Keep saved progress working across the move.
+- ~~Rewrite `game-design.md` to describe the real-time game.~~ Done 2026-12-22.
+- Move Crown into the structure below, and check that the same seeds and moves give the same runs.
+- Keep saved progress working across the move. Since 2026-12-22 it's stored by star id, and a run survives a reload (`prototype/crown/save.mjs`).
+
+The planned structure, with Vite, strict TypeScript and Vitest:
+
+```
+src/engine/     Rules only. Pure functions, no DOM, no timers. Randomness comes from the seed in the state.
+src/content/    Upgrades, star types and crises, as data plus small functions.
+src/sim/        Bots and balance reports. Never shipped to the player.
+src/render/     Draws a game state. Makes no rule decisions.
+src/ui/         Input, screens, sound, saving, tokens.css.
+```
+
+Dependencies point one way: `ui` → `render` → `engine`, and `sim` → `engine`. `content` depends only on `engine`. The commands to set up then: `npm run dev` (reachable from a phone on the same Wi-Fi), `npm test`, `npm run build` and `npm run sim`.
 
 **Done when:** the new build plays the same, and nobody loses progress.
 
@@ -123,7 +135,7 @@ Teach the game without a wall of text. Show fuel as years left. Make early death
 
 ## 3. Upgrades
 
-Add the first set from `game-design.md`, one at a time, then the choice of laws at each fuel change.
+Add the first set from `game-design-turn-based.md`, one at a time, then the choice of laws at each fuel change.
 
 **Done when:**
 - The simulator has bots that play The Dive and The Long Winter, and neither wins more than about twice as often as the other.
