@@ -2,7 +2,7 @@
 // a frantic last act while the core turns to iron, and an endless mode after a supernova.
 // Stellar wind blows all the fuel outward.
 // Switched off for now: planets that keep a beat, and a rival star that steals fuel (see planets and rival in RULES).
-// Not the contract; that is still docs/game-design.md and reference/rules.mjs.
+// docs/game-design.md is the contract for these rules. Every number lives here, in RULES.
 // A comet flies a loop and scoops a little from every cloud it passes, and comes home
 // once its loop has nothing left. A stream pours one
 // nearby cloud straight in (players see "Siphon"). A pull ("Freefall") drops a whole cloud in at once, then rests.
