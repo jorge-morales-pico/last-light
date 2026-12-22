@@ -129,7 +129,7 @@ test('every star has a second light, with one new twist on top of its own', () =
     assert.deepEqual(all.slice(0, twists.length), twists);
     assert.equal(added.length, twists.length ? 1 : 2, name); // First light has no twist of its own, so it gets two
     assert.equal(new Set(all).size, all.length, name);
-    for (const t of added) { assert.ok(TWISTS[t], t); assert.match(page.match(/^const ADDS=.*$/m)[0], new RegExp(`\\b${t}:`)); }
+    for (const t of added) { assert.ok(TWISTS[t], t); assert.match(page.match(/^const LINE=.*$/m)[0], new RegExp(`\\b${t}:`)); }
   }
 });
 
