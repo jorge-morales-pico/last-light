@@ -221,7 +221,7 @@ main.wide{max-width:none;--side:max(20px,env(safe-area-inset-left),env(safe-area
 // a frantic last act while the core turns to iron, and an endless mode after a supernova.
 // Stellar wind blows all the fuel outward.
 // Switched off for now: planets that keep a beat, and a rival star that steals fuel (see planets and rival in RULES).
-// Not the contract; that is still docs/game-design.md and reference/rules.mjs.
+// docs/game-design.md is the contract for these rules. Every number lives here, in RULES.
 // A comet flies a loop and scoops a little from every cloud it passes, and comes home
 // once its loop has nothing left. A stream pours one
 // nearby cloud straight in (players see "Siphon"). A pull ("Freefall") drops a whole cloud in at once, then rests.
@@ -1518,7 +1518,104 @@ function makeSound(ctx) {
 }
 
 return {makeSound}})();
+const {packGalaxy,unpackGalaxy,upgradeGalaxy,packRun,unpackRun}=(()=>{
+// What the game keeps on the phone: the galaxy, and the run being played. Pure functions: the page does the storing.
+// Stars and upgrades are kept by id, so the galaxy can be reordered and stars can be renamed without touching anyone's progress.
+// Never change or reuse an id. In memory, a star is still its number in the page's STARS.
+
+const list = (v) => (Array.isArray(v) ? v : []);
+const counts = (v) => Object.entries(v && typeof v === "object" ? v : {}).filter(([, n]) => Number.isSafeInteger(n) && n >= 0);
+
+// ---- The galaxy ----
+
+/** The galaxy as it's stored. stars: the id of each star. opens: what opens, in order. */
+function packGalaxy(save, stars, opens) {
+  const { kept = {}, ...rest } = save;
+  const named = (o, more) => ({ ...more, ...Object.fromEntries(Object.entries(o).map(([i, n]) => [stars[i], n])) });
+  return {
+    ...rest, v: 2,
+    lit: [...save.lit.map((i) => stars[i]), ...list(kept.lit)],
+    best: named(save.best, kept.best), lost: named(save.lost, kept.lost),
+    chosen: stars[save.chosen],
+    opened: opens.slice(0, save.opened).flat().map((o) => (typeof o === "number" ? stars[o] : o)),
+  };
+}
+
+/** Reads a stored galaxy back. Returns the parts that name stars, and opens with whatever this player has opened moved to the front.
+ * kept: progress on stars this version doesn't have. It goes back into storage untouched. */
+function unpackGalaxy(data, stars, opens) {
+  const at = (id) => stars.indexOf(id), split = (o) => {
+    const all = counts(o), known = all.filter(([id]) => at(id) >= 0);
+    return [Object.fromEntries(known.map(([id, n]) => [at(id), n])), Object.fromEntries(all.filter(([id]) => at(id) < 0))];
+  };
+  const lit = [...new Set(list(data.lit).filter((id) => typeof id === "string"))], [best, bestKept] = split(data.best), [lost, lostKept] = split(data.lost);
+  const got = new Set(list(data.opened)), isOpen = (o) => [o].flat().some((q) => got.has(typeof q === "number" ? stars[q] : q));
+  const open = opens.filter(isOpen);
+  return {
+    lit: lit.map(at).filter((i) => i >= 0), best, lost, chosen: Math.max(0, at(data.chosen)), opened: open.length,
+    opens: [...open, ...opens.filter((o) => !isOpen(o))],
+    kept: { lit: lit.filter((id) => at(id) < 0), best: bestKept, lost: lostKept },
+  };
+}
+
+// Saves from before 2026-12-22 used a star's number. The galaxy was reordered once, in the version published on 2026-12-19.
+// Before that, 5 was called Twin stars but played as The companion does now. Far twins (9) became The companion too, and Wild giant (8) was cut.
+const SAME = ["first-light", "cold-reach", "windswept", "restless", "blue-giant", "companion", "empty-sea", "frozen-gale"];
+const BEFORE = [...SAME, "wild-giant", "companion", "drifting-sea", "heart"];
+const AFTER = [...SAME, "nursery", "drifting-sea", "twin-stars", "heart"];
+const OPENED = [1, ["cluster", "after"], 2, ["often", "harvest"], 3, 4, ["sail", "boom"], 5, 6, ["catalyst"], 7, 8, 9, 10, 11];
+
+/** Turns a save that used star numbers into one that uses ids.
+ * before: true if nothing newer than the old order ever ran on this phone, so every number is certain to mean the old star.
+ * Otherwise a win on star 8, 9 or 10 could be from either side of the change, and it stays on the star the player sees lit today. */
+function upgradeGalaxy(old, before) {
+  const names = before ? BEFORE : AFTER, whole = (i) => Number.isInteger(i) && i >= 0 && i < names.length;
+  const named = (o, join) => {
+    const out = {};
+    for (const [i, n] of counts(o)) if (whole(Number(i))) out[names[i]] = names[i] in out ? join(out[names[i]], n) : n;
+    return out;
+  };
+  const lit = list(old.lit).filter(whole).map((i) => names[i]), best = named(old.best, Math.max);
+  // Twin stars has no endless mode, so an endless score on 10 can only have come from Drifting sea in the old order.
+  if (!before && best["twin-stars"]) {
+    lit.push("drifting-sea");
+    best["drifting-sea"] = Math.max(best["drifting-sea"] ?? 0, best["twin-stars"]);
+    delete best["twin-stars"];
+  }
+  const opened = Number.isInteger(old.opened) ? Math.max(0, old.opened) : 0;
+  return {
+    ...old, v: 2, lit: [...new Set(lit)], best, lost: named(old.lost, (a, b) => a + b),
+    chosen: whole(old.chosen) ? names[old.chosen] : names[0],
+    // What has opened stays open. It went by place in the list, so this uses today's names either way.
+    opened: OPENED.slice(0, opened).flat().map((o) => (typeof o === "number" ? AFTER[o] : o)),
+  };
+}
+
+// ---- The run being played ----
+
+/** The run as it's stored. more: which star, which seed, and anything else the page needs back. */
+const packRun = (s, more) => ({ v: 1, ...more, state: s });
+
+/** The run's state, ready to play on, or null if it can't be trusted. fresh: a new run on the same star, to check it against.
+ * Anything a newer version added to the state starts at its fresh value. */
+function unpackRun(data, fresh) {
+  const s = data?.v === 1 ? data.state : null;
+  if (!s || typeof s !== "object") return null;
+  for (const [k, was] of Object.entries(fresh)) {
+    if (!(k in s)) continue;
+    if (Array.isArray(was) ? !Array.isArray(s[k]) : typeof was === "number" ? !Number.isFinite(s[k]) : typeof was === "boolean" && typeof s[k] !== "boolean") return null;
+  }
+  const out = { ...fresh, ...s };
+  if (out.layers.length !== fresh.layers.length || out.empty.length !== fresh.empty.length) return null;
+  // The first of a pair shares its fuel with the run itself, and storing it made two copies.
+  if (out.suns) Object.assign(out.suns[0], { layers: out.layers, empty: out.empty });
+  return out;
+}
+
+return {packGalaxy,unpackGalaxy,upgradeGalaxy,packRun,unpackRun}})();
 const $=id=>document.getElementById(id),R=RULES,TAU=Math.PI*2,{sin,cos,hypot,exp,min,max,abs,sqrt,floor,round,log,atan2,acos,PI}=Math;
+// Settings arrived in the last version with the old star order, and are stored as soon as the game opens. None means an older save. Read before they're stored below.
+let beforeSettings=false;try{beforeSettings=localStorage.getItem('last-light-settings')===null}catch{}
 const PREFS=Object.assign({music:1,fx:1,mix:true,motion:'auto'},(()=>{try{return JSON.parse(localStorage.getItem('last-light-settings'))||{}}catch{return{}}})());
 // calm: whether to keep things still. The phone's own setting, unless Settings says otherwise.
 const phoneCalm=matchMedia('(prefers-reduced-motion:reduce)'),calm={get matches(){return PREFS.motion==='less'||PREFS.motion!=='full'&&phoneCalm.matches}};
@@ -1526,7 +1623,7 @@ const keepPrefs=()=>{try{localStorage.setItem('last-light-settings',JSON.stringi
 let s,first,tool='comet',tip='',tipAt=-9,speed=1,paused=false,begun=false,drag=null,acc=0,last=0,puffs=[],said='',T=0,overAt=null,backAt=-9,choice=null,spare=0,best=0,lv=[0,0,0],mid=[-PI/2,PI/2,PI*5/6],half=[PI,0,0],born=new Map();
 const ask=new URLSearchParams(location.search),openAll=ask.has('all');
 const storageKey=name=>'last-light-'+name+(openAll?'-testing':'');
-const galaxyKey=storageKey('galaxy'),bestKey=storageKey('best');
+const saveKey=storageKey('save'),runKey=storageKey('run'),bestKey=storageKey('best');
 try{const n=Number(localStorage.getItem(bestKey));if(Number.isSafeInteger(n)&&n>0)best=n}catch{}
 
 // ---- Colors. The star ages from blue-white to crimson, one layer at a time: [crest, trough, share of the radius] ----
@@ -2015,6 +2112,12 @@ const CHANGE=['',`The ${tag(1)} it made is burning too.`,`The ${tag(2)} it made 
 let ended=null;
 /** The first time a half disc is on a card, say what it is. */
 const halfDisc=()=>{if(knows('fusion')||!knows('pick')||!s.offer?.some(q=>fusionOf(q)))return'';learn('fusion');return' A half disc is half of a fusion. Own both halves and they become one.'};
+/** The cards a new stage brings. A newcomer hears what the new fuel is first. */
+function offerStage(){const b=R.brings[s.stage];
+  const newcomer=!s.mate&&(s.stage===1&&!knows('helium')||s.stage===2&&!knows('pull')),show=()=>card(stageOf(s).name,newcomer?`You gain ${count(b.comet,'comet')}. Pick an upgrade to go with them.${halfDisc()}`:`${CHANGE[s.stage]} You gain ${gains(b)}.${halfDisc()}`,offers());
+  if(newcomer&&!knows(s.stage===1?'newfuel':'ash')){drag=null;held=show;sceneAt=T}else later(show)}
+/** The cards halfway through a stage. */
+function offerHalf(planet){card('Pick an upgrade',planet?s.planets===1?'A planet has joined you. Comets sent while it crosses its bright arc carry more.':'Another planet has joined. When their arcs line up, comets carry even more.':knows('pick')?halfDisc():'Your star is growing stronger. Pick one. It lasts until this star is lit or lost.',offers());learn('pick')}
 function after(events){
   for(const e of events){
     if(s.hole&&(e.type==='deliver'||e.type==='land'))puffs.push({at:T,fuel:-1});
@@ -2027,11 +2130,8 @@ function after(events){
     if(e.type==='flare')audio?.flare(s.flare.wait);
     if(e.type==='iron'){audio?.swell();if(!knows('iron')&&s.endless===null){learn('iron');ironAt=T}}
     if(e.type==='land'){audio?.land(e.lost>1);for(let i=0;i<3;i++)puffs.push({at:T+i*.12,fuel:e.fuel});if(e.lost>1)note(`No room for all that ${tag(e.fuel)}`,2)}
-    if(e.type==='stage'){audio?.swell();const n=stageOf(s).fuels,fresh=n>R.stages[s.stage-1].fuels,b=R.brings[s.stage];
-      const newcomer=!s.mate&&(s.stage===1&&!knows('helium')||s.stage===2&&!knows('pull')),show=()=>card(stageOf(s).name,newcomer?`You gain ${count(b.comet,'comet')}. Pick an upgrade to go with them.${halfDisc()}`:`${CHANGE[s.stage]} You gain ${gains(b)}.${halfDisc()}`,offers());
-      if(newcomer&&!knows(s.stage===1?'newfuel':'ash')){drag=null;held=show;sceneAt=T}else later(show)
-      }
-    if(e.type==='halfway')later(()=>{card('Pick an upgrade',e.planet?s.planets===1?'A planet has joined you. Comets sent while it crosses its bright arc carry more.':'Another planet has joined. When their arcs line up, comets carry even more.':knows('pick')?halfDisc():'Your star is growing stronger. Pick one. It lasts until this star is lit or lost.',offers());learn('pick')})
+    if(e.type==='stage'){audio?.swell();offerStage()}
+    if(e.type==='halfway')later(()=>offerHalf(e.planet))
     if(e.type==='scoop')audio?.sip(e.fuel,e.loop.far/(R.halfHeight*s.view),s.stage,e.loop.x/(R.halfWidth*s.view));
     if(e.type==='beat')audio?.beat(e.planet,s.planets>1&&inTune(s)===s.planets);
     if(e.type==='fed'){puffs.push({at:T,fuel:-1});audio?.note(e.fuel,.2,s.stage,s.mate.x/(R.halfWidth*s.view))}
@@ -2042,27 +2142,27 @@ function after(events){
   if(s.ending&&!ended){drag=null;choice=null;$('foot').hidden=true;ended={at:T+SHOW[s.ending]*(calm.matches&&s.ending==='supernova'?.6:1)};s.ending==='supernova'?audio?.supernova(SILENCE):audio?.dark()}}
 const LESSONS=['story','tap','drag','ring','pick','stages','move','newfuel','why','halves','helium','gravity','stream','ash','drop','pull','fusion','points','choose','iron'],FIRST_SKY=18; // what a first run teaches, and the sky it teaches it on
 // ---- The galaxy. Each star is a run with its own twists. Every run's score fills one bar, and each full bar opens something ----
-const STARS=[['First light',[]],['Cold reach',['cold']],['Windswept',['windy']],['Restless',['wild']],['Blue giant',['giant']],['The companion',['twin']],['Empty sea',['sparse']],['Frozen gale',['swirl']],['The nursery',['nursery']],['Drifting sea',['sparse','windy']],['Twin stars',['pair']],['The heart',['hole']]].map(([name,twists],i)=>{
-  const a=i%2*PI+(i>>1)*.6+.5,d=158-(i>>1)*19.500;return{name,twists,x:i===11?0:d*cos(a),y:i===11?0:d*sin(a)}});
+// The first word of each is its id in saved progress. Order, names and twists can change. An id can't.
+const STARS=[['first-light','First light',[]],['cold-reach','Cold reach',['cold']],['windswept','Windswept',['windy']],['restless','Restless',['wild']],['blue-giant','Blue giant',['giant']],['companion','The companion',['twin']],['empty-sea','Empty sea',['sparse']],['frozen-gale','Frozen gale',['swirl']],['nursery','The nursery',['nursery']],['drifting-sea','Drifting sea',['sparse','windy']],['twin-stars','Twin stars',['pair']],['heart','The heart',['hole']]].map(([id,name,twists],i)=>{
+  const a=i%2*PI+(i>>1)*.6+.5,d=158-(i>>1)*19.500;return{id,name,twists,x:i===11?0:d*cos(a),y:i===11?0:d*sin(a)}});
 // What opens, in order: a star's number, or upgrades that belong together.
 const OPENS=[1,['cluster','after'],2,['often','harvest'],3,4,['sail','boom'],5,6,['catalyst'],7,8,9,10,11];
 const GALAXY={first:1800,more:350,most:5000,win:1.5}; // points to fill the first bar, how much each next one adds, its limit, and what a win multiplies
-const NEW_SAVE={lit:[],best:{},lost:{},bar:0,opened:0,found:[],chosen:0,played:false,learned:[]};let save={...NEW_SAVE};
+const NEW_SAVE={lit:[],best:{},lost:{},bar:0,opened:0,found:[],chosen:0,played:false,learned:[],kept:{}};let save={...NEW_SAVE};
 const validStar=i=>Number.isInteger(i)&&i>=0&&i<STARS.length;
 const unique=(list,valid)=>Array.isArray(list)?[...new Set(list.filter(valid))]:[];
-const records=obj=>Object.fromEntries(Object.entries(obj??{}).filter(([i,n])=>validStar(Number(i))&&Number.isSafeInteger(n)&&n>=0));
+const IDS=STARS.map(q=>q.id);
+// Progress moved to its own place on 2026-12-22, with stars kept by id. The old entry stays as a backup.
+for(const more of['','-testing'])try{const old=localStorage.getItem('last-light-galaxy'+more);if(old&&!localStorage.getItem('last-light-save'+more))localStorage.setItem('last-light-save'+more,JSON.stringify(upgradeGalaxy(JSON.parse(old),beforeSettings)))}catch{}
 try{
-  const data=JSON.parse(localStorage.getItem(galaxyKey)||'{}');
-  save={lit:unique(data.lit,validStar),found:unique(data.found,id=>typeof id==='string'&&Object.hasOwn(FUSIONS,id)),
-    best:records(data.best),lost:records(data.lost),played:data.played===true,
+  const data=JSON.parse(localStorage.getItem(saveKey)||'{}'),{opens,...stars}=unpackGalaxy(data,IDS,OPENS);OPENS.splice(0,OPENS.length,...opens);
+  save={...stars,found:unique(data.found,id=>typeof id==='string'&&Object.hasOwn(FUSIONS,id)),played:data.played===true,
     bar:Number.isFinite(data.bar)?clamp(data.bar,0,GALAXY.most):0,
-    opened:Number.isInteger(data.opened)?clamp(data.opened,0,OPENS.length):0,
-    chosen:validStar(data.chosen)?data.chosen:0,
     // Anyone who played before the lessons existed has no need of them.
     // Story beats came later than some lessons, so anyone past a lesson has no need of the beats that lead to it.
     learned:Array.isArray(data.learned)?unique([...data.learned,...Object.entries({tap:['story'],helium:['stages','newfuel','why','halves'],stream:['gravity'],pull:['ash','drop','fusion']}).flatMap(([id,beats])=>data.learned.includes(id)?beats:[])],id=>LESSONS.includes(id)):data.played===true||openAll?[...LESSONS]:[]};
 }catch{}
-const keep=()=>{try{localStorage.setItem(galaxyKey,JSON.stringify(save))}catch{}};
+const keep=()=>{try{localStorage.setItem(saveKey,JSON.stringify(packGalaxy(save,IDS,OPENS)))}catch{}};
 const reached=()=>openAll?OPENS.length:save.opened,isOpen=i=>i===0||OPENS.slice(0,reached()).includes(i),lockedGifts=()=>OPENS.slice(reached()).flat().filter(o=>typeof o==='string');
 const barSize=()=>min(GALAXY.most,GALAXY.first+GALAXY.more*save.opened),nameOf=o=>typeof o==='number'?STARS[o].name:o.map(q=>GIFTS[q].name).join(' and '),prize=o=>typeof o==='number'?`a new star, ${STARS[o].name}`:o.length>1?`${o.length} new upgrades`:'a new upgrade';
 let settled=false,fresh=null,justLit=-1;
@@ -2070,7 +2170,7 @@ let settled=false,fresh=null,justLit=-1;
 function settle(won){if(settled)return[];settled=true;let gain=won?max(s.total*GALAXY.win,barSize()-save.bar):s.total;const i=save.chosen,out=[];
   if(won){if(!save.lit.includes(i)){save.lit.push(i);justLit=i}}else save.lost[i]=(save.lost[i]??0)+1;
   return pour2(gain,out)}
-function pour2(gain,out=[]){save.bar+=gain;while(save.opened<OPENS.length&&save.bar>=barSize()){save.bar-=barSize();out.push(OPENS[save.opened++])}if(save.opened>=OPENS.length)save.bar=0;save.played=true;keep();return out}
+function pour2(gain,out=[]){save.bar+=gain;while(save.opened<OPENS.length&&save.bar>=barSize()){save.bar-=barSize();out.push(OPENS[save.opened++])}if(save.opened>=OPENS.length)save.bar=0;save.played=true;keep();dropRun();return out}
 const sorted=o=>[['New star','New stars',o.filter(x=>typeof x==='number').map(nameOf)],['New upgrades','New upgrades',o.filter(x=>typeof x!=='number').flat().map(q=>GIFTS[q].name)]].filter(g=>g[2].length).map(([one,many,l])=>`<p class="next">${l.length>1?many:one.replace('upgrades','upgrade')}: <b>${l.join(', ')}</b></p>`).join('');
 // The same comet as on the menu, on a straight track.
 const progress=opened=>{const news=knows('points')?'':'<p class="next">Win or lose, every run’s points count toward what opens next.</p>';if(save.played)learn('points');const at=100*clamp(save.bar/barSize()),left=Math.ceil(barSize()-save.bar);return`${opened?.length?sorted(opened):''}${save.opened<OPENS.length?`<div class="gauge"><i style="width:${at}%"></i><b style="left:${at}%"></b></div><p class="next">${points(left)} point${left===1?'':'s'} to <b>${prize(OPENS[save.opened])}</b></p>`:''}${news}`};
@@ -2294,7 +2394,7 @@ function frame(now){const dt=min(.1,(now-last)/1000);last=now;T=now/1000;work(be
   if(ended&&!ended.shown&&T>ended.at){ended.shown=true;finish()}
   const n=stageOf(s).fuels,least=s.hole?s.hole.light:min(...(s.suns??[s]).flatMap(o=>o.layers.slice(0,n)),s.mate?s.mate.level:99);
   if(audio&&!$('map').hidden)audio.idle();else if(audio&&!s.ending)audio.live({hole:!!s.hole,waiting:!!lesson?.halt,stage:s.stage,iron:ironOf(s),low:least<s.layer*.25,empty:least<=0,pouring:s.streams.filter(v=>v.pouring).length,orbits:s.comets.filter(c=>c.loop).length,quiet:paused||!!s.offer||!begun||!!fusing,hush:s.wind?.wait>0||!!fusing,rival:s.rival&&{x:s.rival.x/(R.halfWidth*s.view),near:s.rival.wait>0?0:1-abs(s.rival.at*2-1)}});
-  if($('map').hidden){draw();drawRise();drawFusion()}else drawMenu();requestAnimationFrame(frame)}
+  if($('map').hidden){draw();drawRise();drawFusion()}else drawMenu();if(!well||s.time!==keptAt.run&&T-keptAt.T>2){well=true;keepRun()}requestAnimationFrame(frame)}
 
 // ---- Sound starts with the first touch, as phones require ----
 let audio=null,silent=false;try{silent=localStorage.getItem('last-light-sound')==='off'}catch{}
@@ -2313,7 +2413,7 @@ $('mixAudio').onchange=()=>{PREFS.mix=$('mixAudio').checked;keepPrefs();session(
 $('motion').onchange=()=>{PREFS.motion=$('motion').value;keepPrefs()};
 // Erasing asks twice. Settings stay.
 let eraseAt=0;$('erase').onclick=()=>{const b=$('erase');if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Tap again to erase every star and upgrade';const at=eraseAt=Date.now();setTimeout(()=>{if(eraseAt===at){b.classList.remove('sure');b.textContent='Erase all progress'}},4000);return}
-  try{for(const k of Object.keys(localStorage))if(k.startsWith('last-light-')&&k!=='last-light-settings'&&k!=='last-light-sound'&&k!=='last-light-shape')localStorage.removeItem(k);sessionStorage.setItem('last-light-erased','1')}catch{}location.reload()};
+  try{for(const k of Object.keys(localStorage))if(k.startsWith('last-light-')&&k!=='last-light-settings'&&k!=='last-light-sound'&&k!=='last-light-shape')localStorage.removeItem(k);sessionStorage.setItem('last-light-erased','1')}catch{}erased=true;location.reload()};
 $('sound').onclick=()=>{silent=!silent;audio?.mute(silent);if(!silent)audio?.pick();try{localStorage.setItem('last-light-sound',silent?'off':'on')}catch{}controls()};
 
 // ---- Touch. Drag out from the star for a new loop, or drag a loop's end to move it. Distances are in pixels, divided by u ----
@@ -2355,12 +2455,26 @@ document.addEventListener('keydown',e=>{if(!$('map').hidden)return;const busy=e.
   if(e.key==='Enter'){const c=choice==='mate'?s.mate:s.clouds.find(c=>c.id===choice);if(!c||s.offer||s.ending)return;if(tool!=='comet'&&c!==s.mate)return useTool(tool,c);
     let i=s.comets.findIndex(c=>!c.loop);if(i<0)i=s.comets.findIndex(c=>!onLoop(c.loop).length);if(i<0)i=spare++%s.comets.length;send(i,c);return}
   if(e.key===' '){e.preventDefault();$('pause').click()}const q={c:0,s:1,p:2}[e.key];if(q!=null&&!$('tools').children[q].hidden)$('tools').children[q].click();if(e.key==='1')$('x1').click();if(e.key==='2')$('x2').click()});
-document.addEventListener('visibilitychange',()=>{if(audio)document.hidden?audio.ctx.suspend():audio.ctx.resume();if(document.hidden&&begun&&!s.ending){drag=null;paused=true;controls()}});
+document.addEventListener('visibilitychange',()=>{if(audio)document.hidden?audio.ctx.suspend():audio.ctx.resume();if(document.hidden&&begun&&!s.ending){drag=null;paused=true;controls()}if(document.hidden)keepRun()});
+addEventListener('pagehide',()=>keepRun());
 
 function start(n){board.inert=false;twins.length=0;wearSky(save.chosen);first=n??floor(Math.random()*1e6);useTwists(STARS[save.chosen].twists);settled=false;opening=null;$('map').hidden=true;s=newRun(first,{locked:lockedGifts(),turned:s?.turned??0});begun=false;paused=false;drag=null;choice=null;tool='comet';tip='';acc=0;puffs=[];overAt=null;backAt=-9;shown='';lv=[0,0,0];half=[PI,0,0];mid=[-PI/2,PI/2,PI*5/6];born.clear();ended=null;hinting='';came.length=0;lesson=null;tries=0;ringAt=null;scene=0;sceneAt=T;held=null;fusing=null;reserve=[0,0,0];bursts=[];audio?.again();$('card').hidden=true;$('foot').hidden=false;controls()}
+// ---- The run being played is kept every two seconds and whenever the page is hidden, so a reload or a closed app picks it up again ----
+// A run counts until its points are added to the galaxy. One started from a link with ?seed= always starts over.
+let well=false,erased=false;const keptAt={run:-1,T:-9}; // well: this page has drawn a whole frame, so what it would keep is known to work
+function keepRun(){if(!well||erased||!begun||!$('map').hidden||ended?.shown||ask.has('seed'))return;keptAt.run=s.time;keptAt.T=T;try{localStorage.setItem(runKey,JSON.stringify(packRun(s,{star:IDS[save.chosen],seed:first,speed,tries:0})))}catch{}}
+function dropRun(){try{localStorage.removeItem(runKey)}catch{}}
+/** Picks up the run this phone was playing, paused. False if there isn't one. */
+function resume(){if(ask.has('seed'))return false;let r=null;const was=save.chosen;try{r=JSON.parse(localStorage.getItem(runKey))}catch{}if(!r)return false;
+  // A run that keeps breaking the page is let go after three tries, so the game always opens.
+  const i=IDS.indexOf(r.star),tries=(r.tries??0)+1;let back=null;if(i>=0&&tries<=3)try{localStorage.setItem(runKey,JSON.stringify({...r,tries}));save.chosen=i;start(r.seed);back=unpackRun(r,s)}catch{}
+  if(!back||!R.stages[back.stage]){save.chosen=was;dropRun();return false}
+  s=back;begun=true;speed=r.speed===2?2:1;paused=!s.ending&&!s.offer;
+  if(s.ending)after([]);else if(s.offer){s.stageTime===0?offerStage():offerHalf(false);paused=!!held}
+  controls();return true}
 // The first star is ready at once. The rest are drawn while you play.
 document.fonts?.load('400 20px "Last Light Stencil"');sizeBoard();makeBody(0);work(400);for(let i=1;i<5;i++){makeBody(i);if(SHELL[i].length)makeShell(i)}makeRest();jobs.unshift(...jobs.splice(jobs.indexOf(bite),1));
-const asked=ask.get('seed');const requested=Number(ask.get('star'));if(ask.has('star')&&validStar(requested))save.chosen=requested;start(asked===null?undefined:Number(asked)||0);if(asked===null)showMap();
+const asked=ask.get('seed');const requested=Number(ask.get('star'));if(ask.has('star')&&validStar(requested))save.chosen=requested;if(!resume()){start(asked===null?undefined:Number(asked)||0);if(asked===null)showMap()}
 requestAnimationFrame(t=>{last=t;frame(t)});
 }
 // On the web the game can be installed like an app. This keeps a copy on the phone, so it also opens offline.
