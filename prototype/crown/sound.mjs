@@ -25,6 +25,9 @@ export const SOUND = {
   pulse: [104, 138], // beats a minute when the march starts, and when it ends
   nova: ["D1", "D2", "A2", "D3", "F#3", "A3", "D4", "F#4"],
   menu: ["D5", "A4", "E5", "B4", "F#5", "A4", "D5", "E4", "B4", "A5"], // a slow music box, with nothing under it but one low note
+  finale: ["A3", "B3", "D4", "E4", "F#4", "A4", "B4", "D5", "E5", "F#5", "A5", "D6"], // one for each star, as the whole galaxy lights
+  arms: ["D2", "A2", "D3", "F#3", "A3", "D4"], // the supernova's key, without its blow
+  calls: [["D5", "A5"], ["D4", "A4"], ["D3", "A3"]], // the two notes each fuel calls with. D and A fit every chord
   scale: ["D", "E", "F#", "A", "B"], // hydrogen to carbon
   dark: ["D", "E", "F", "A", "C"], // oxygen onward
 };
@@ -130,6 +133,10 @@ export function makeSound(ctx) {
     const f = pitch(fuel, far, stage);
     const v = 0.34 / Math.sqrt(1 + ringing.length * 0.5), to = place(noteBus, x);
     if (tune) osc("sine", f * 2, env(to, at + 0.06, v * 0.5, 0.01, 1.5), at + 0.06, at + 1.8);
+    play(fuel, f, at, v, to);
+  }
+  /** One note on a fuel's own instrument. */
+  function play(fuel, f, at, v, to) {
     if (fuel === 0) { // glass
       osc("sine", f, env(to, at, v, 0.005, 1.8), at, at + 2); osc("sine", f * 2, env(to, at, v * 0.22, 0.004, 0.9), at, at + 1.2); osc("sine", f * 5.4, env(to, at, v * 0.05, 0.002, 0.18), at, at + 0.3);
     } else if (fuel === 1) { // breath
@@ -209,6 +216,25 @@ export function makeSound(ctx) {
     /** 0 to 1 each. Squared, so the slider's middle sounds like the middle. */
     levels(music, fx) { musicLevel.forEach((p) => ease(p, music ** 2, 0.05)); fxLevel.forEach((p) => ease(p, fx ** 2, 0.05)); },
     pause(on) { ease(muffle.frequency, on ? 420 : 18000, 0.15); },
+    // ---- Cues: what the game used to say in words. A fuel speaks in its own instrument: up a fifth, it has arrived. Down a fifth, it's needed ----
+    call(fuel, arrived, x = 0, wait = 0) {
+      const at = now() + 0.01 + wait, to = place(noteBus, x), low = hz(S.calls[fuel][0]), high = hz(S.calls[fuel][1]);
+      (arrived ? [[low, 0], [high, wait > 1 ? 1.4 : 1.25]] : [[high, 0], [low, 0.22]]).forEach(([f, d]) => play(fuel, f, at + d, 0.3, to));
+    },
+    /** Something can't be done. */
+    no() { const at = now(); for (const d of [0, 0.08]) { const w = ctx.createBiquadFilter(); w.type = "lowpass"; w.frequency.value = 420; w.connect(env(noteBus, at + d, 0.3, 0.004, 0.09)); osc("triangle", hz("D3"), w, at + d, at + d + 0.14); osc("triangle", hz("D4"), w, at + d, at + d + 0.14); } },
+    /** A loop starts sliding into the black hole. */
+    sink() { const at = now(), o = osc("triangle", hz("D4"), env(noteBus, at, 0.26, 0.05, 1.2), at, at + 1.4); o.frequency.exponentialRampToValueAtTime(hz("D3"), at + 1.1); },
+    /** A new stage: the top note of its chord, in the music box's voice. */
+    stage(n) { const at = now() + 0.02, f = hz(up(S.chords[n].at(-1))); osc("sine", f, env(noteMusic, at, 0.24, 0.004, 3), at, at + 3.2); osc("sine", f * 2.01, env(noteMusic, at, 0.04, 0.003, 1.2), at, at + 1.4); },
+    /** The opening: gravity presses in, burning pushes back, the fuel runs down, clouds bloom, comets arrive. */
+    press() { const at = now(); for (const [n, v] of [["D2", 0.5], ["D3", 0.16]]) osc(n === "D2" ? "sine" : "triangle", hz(n), env(lowBus, at, v, 1.6, 0.7), at, at + 2.5); },
+    push() { const at = now(); for (const [n, v] of [["D3", 0.3], ["A3", 0.22], ["D4", 0.2]]) osc("triangle", hz(n), env(noteBus, at, v, 0.15, 2), at, at + 2.4); },
+    heart() { const at = now(); for (const d of [0.7, 1.8]) { thump(at + d, 90, 0.5); thump(at + d + 0.17, 80, 0.34); } },
+    bloom(count) { const at = now() + 0.02; for (let i = 0; i < count; i++) play(0, hz(["D5", "E5", "A5"][i % 3]), at + i * 0.25, 0.26, place(noteBus, i * 0.5 - 0.5)); },
+    arrive2() { this.launch(0.5, -0.4, 0); setTimeout(() => this.launch(0.3, 0.4, 0), 300); },
+    /** The five stages of a star's life, one note each. */
+    five() { const at = now() + 0.2; ["D4", "E4", "F#4", "A4", "D5"].forEach((n, i) => { osc("sine", hz(n), env(noteBus, at + i * 0.4, 0.2, 0.004, 1.6), at + i * 0.4, at + i * 0.4 + 1.8); }); },
     launch(far, x, stage) { // every tap answers: a breath of air and a soft pluck at the orbit's own pitch
       const at = now(), to = place(noteBus, x), scale = scaleOf(stage), up = Math.round((1 - Math.max(0, Math.min(1, far))) * 8), f = hz(scale[up % 5] + (4 + Math.floor(up / 5)));
       hiss(env(to, at, 0.12, 0.05, 0.45), at, 0.5, "bandpass", 500, 2400 - 1200 * far, 1.6); osc("triangle", f, env(to, at, 0.16, 0.004, 0.5), at, at + 0.7);
@@ -218,7 +244,7 @@ export function makeSound(ctx) {
     // Two close notes, rising. They beat against each other. During the march they rise in harmony.
     flare(warn) { const at = now(), g = gain(0, noteBus); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.055, at + warn); g.gain.linearRampToValueAtTime(0, at + warn + 0.5); for (const f of [hz("A4"), hz("A4") * (marching ? 1.5 : 1.013)]) { const o = osc("triangle", f, g, at, at + warn + 0.6); o.frequency.linearRampToValueAtTime(f * 1.335, at + warn); } },
     swell() { const at = now(); hiss(env(padBus, at, 0.12, 0.9, 2.6), at, 3.4, "bandpass", 180, 1500, 0.8); thump(at + 0.85, 62, 0.5); },
-    /** Called every frame with what's true right now. */
+    /** Called every frame with what's true right now. Returns true on each heartbeat, so the picture can beat with it. */
     live({ stage, iron, low, empty, pouring, orbits, quiet, waiting, rival, hush: dip, hole }) {
       if (over || inMenu || now() < hold) return;
       if (hole) iron = 0.99; // the black hole holds the march on its last chord, until the quasar resolves it
@@ -236,7 +262,7 @@ export function makeSound(ctx) {
       ease(padLevel.gain, ((quiet ? 0.6 : 1) * (iron ? 1 : 1.35 - 0.09 * S.chords[stage].length) + 0.35 * iron) * (dip ? 0.45 : 1), 0.8);
       ease(air.gain, quiet ? 0 : Math.min(0.16, pouring * 0.07), 0.25);
       ease(wind.gain, quiet ? 0 : 0.16 * iron ** 2, 0.4); ease(windTone.frequency, 260 + 2400 * iron ** 2, 0.4);
-      if (!quiet && (marching ? empty : low || empty) && now() > beat) { beat = now() + 60 / (empty ? 110 : 55); thump(now() + 0.01, 90, empty ? 0.5 : 0.3); thump(now() + 0.17, 80, empty ? 0.34 : 0.2); }
+      if (!quiet && (marching ? empty : low || empty) && now() > beat) { beat = now() + 60 / (empty ? 110 : 55); thump(now() + 0.01, 90, empty ? 0.5 : 0.3); thump(now() + 0.17, 80, empty ? 0.34 : 0.2); return true; }
     },
     supernova(silence) {
       over = true; marching = false; const at = now(), boom = at + silence;
@@ -257,8 +283,8 @@ export function makeSound(ctx) {
       osc("sine", hz("D3"), env(padMusic, at + 2.4, 0.12, 1.4, 5), at + 2.4, at + 9);
     },
     /** The galaxy: whatever was playing dies away, a breath, then the music box. */
-    menu() {
-      if (inMenu) return; inMenu = true; over = false; letGo(1.4); still();
+    menu(fade = 1.4) {
+      if (inMenu) return; inMenu = true; over = false; letGo(fade); still();
       const at = now(); hiss(env(padBus, at, 0.1, 0.5, 1.6), at, 2.2, "bandpass", 1300, 220, 0.8);
       const g = gain(0, padMusic); g.gain.setValueAtTime(0, at + 1.2); g.gain.linearRampToValueAtTime(0.04, at + 4.5);
       drone = { g, os: [osc("sine", hz("D3"), g, at), osc("sine", hz("D3") * 2.003, gain(0.22, g), at), osc("sine", hz("D2"), gain(0.8, g), at)] };
@@ -278,6 +304,18 @@ export function makeSound(ctx) {
       hiss(env(padBus, at + 0.05, 0.3, 0.6, 0.12), at + 0.05, 0.7, "bandpass", 260, 2600, 0.9); thump(at + 0.75, 58, 0.8);
       for (const [n, v] of [["D3", 0.3], ["A3", 0.2], ["D4", 0.12]]) osc("triangle", hz(n), env(noteMusic, at + 0.75, v, 0.01, 2.4), at + 0.75, at + 3.4);
     },
+    /** The galaxy's ending begins: whatever was playing dies away. */
+    finale() { over = true; inMenu = false; letGo(1); still(); ease(tone.frequency, 1100, 0.3); padLevel.gain.cancelScheduledValues(now()); ease(padLevel.gain, 1, 0.3); },
+    /** Star n catches fire: the music box, climbing, left to ring. */
+    finaleNote(n) {
+      const at = now() + 0.01, f = hz(S.finale[n]), last = n === S.finale.length - 1, to = place(noteMusic, Math.sin(n * 2.4) * 0.6), v = last ? 0.24 : 0.17, long = last ? 5 : 4;
+      osc("sine", f, env(to, at, v, 0.004, long), at, at + long + 0.2); osc("sine", f * 2.01, env(to, at, v * 0.18, 0.003, 1.4), at, at + 1.6); osc("sine", f * 5.4, env(to, at, v * 0.05, 0.002, 0.2), at, at + 0.3);
+      if (last) osc("sine", hz("D3"), env(lowMusic, at, 0.3, 0.02, 3), at, at + 3.2);
+    },
+    /** The embers drift inward: one low note and a dry rustle, like sand. */
+    finaleEmbers() { const at = now(); osc("sine", hz("D2"), env(lowMusic, at, 0.34, 0.6, 3), at, at + 3.8); osc("triangle", hz("D3"), env(lowMusic, at, 0.06, 0.6, 2.6), at, at + 3.4); hiss(env(padBus, at, 0.035, 1, 1.4), at, 2.4, "highpass", 4200, 6000, 0.5); },
+    /** The arms light up: one held chord, until the galaxy's own music takes over. */
+    finaleChord() { over = true; inMenu = false; letGo(0.5); still(); padLevel.gain.cancelScheduledValues(now()); ease(padLevel.gain, 1, 0.1); ease(tone.frequency, 2200, 1); chord(S.arms, 1.5, 0.2); },
     /** Carries on from a supernova into endless mode. */
     carryOn() { over = false; letGo(2); },
   };

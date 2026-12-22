@@ -185,12 +185,12 @@ Wild giant's sky was a blue halo around a torn crimson crown. That read as flare
 - **Alegreya Sans** (500 and 700) for everything else. It's drawn with the same kind of pen, so the two sound like one voice. It runs small, so nothing goes below 15px, which looks about like 13px in most fonts.
 - Anything that counts up is in Alegreya Sans with `lining-nums tabular-nums`. Sirin's digits have different widths and would jitter.
 - Sentence case everywhere. No spaced-out capitals, no monospace, no labels above headings.
-- Words are set from the left. Two things are centered: the word on a round star, and the short messages under the board.
+- Words are set from the left. Two things are centered: the word on a round star, and a fusion's name as it forms.
 
 ## Shapes and spacing
 
-- **Round** means one press, one symbol: pause, speed, sound.
-- **Bands** are for choices made of words. They're flat, with square corners and no outline, and separated by a 3px gap. On cards they run from edge to edge, like the layers of the star.
+- **Round** means one press, one symbol: pause, speed, sound, settings.
+- **Bands** are for choices made of words, and for the tools, which are a mark and a count. They're flat, with square corners and no outline, and separated by a 3px gap. On cards they run from edge to edge, like the layers of the star.
 - **Sheets** cover the bottom of the screen in the color of the sky. No border, no rounded corners, no see-through panel.
 - **Halves.** An upgrade that can fuse shows half a disc. A found fusion is a whole disc with its mark cut out. One not found yet is two halves apart.
 - Words start 22px from the side. Anything you press is at least 44px to the finger, even when it's drawn shorter.
@@ -210,7 +210,7 @@ Wild giant's sky was a blue halo around a torn crimson crown. That read as flare
 - The usual space game: purple nebulas, glow on everything, lens flares, science fiction lettering, glass panels.
 - The usual generated page: an elegant serif logo, spaced capitals over a heading, a wide flat button, a row of statistics, boxes inside boxes.
 - Circles, triangles and squares as a set, which belong to Mini Metro.
-- Ruler marks, guide lines and keys that explain the picture.
+- Ruler marks, guide lines and keys that explain the picture. The lessons' fingertip is the one exception, and it leaves at the first touch.
 
 ## Sound
 
@@ -221,3 +221,116 @@ Jorge edits audio professionally, so bring him options and raw files, not finish
 - **The supernova begins with silence.** The gap before it is what makes it large.
 - **The menu is a different place.** Jorge asked for a bigger change between the galaxy and a run. The galaxy is a slow music box over one very low note. Igniting a star cuts it off.
 - **The star grows a note at a time.** Hydrogen is two notes and each stage adds one. The iron core is a march in a bright key, and the supernova is the chord it was heading for.
+
+## Cues instead of words
+
+Written 2026-12-22, then built and checked in a simulated phone browser. Nobody has heard it, and Jorge hasn't judged it. He asked for as little text as possible.
+
+**Words that stay:** names (star, upgrade, fusion, tool on a card), numbers, one short line per upgrade, buttons. The message line under the board is hidden and kept for screen readers. A fusion's name, and the upgrade names while paused, used that line, so they need a visible place of their own.
+
+**Three habits, so cues don't have to be learned one by one**
+- **A fuel speaks in its own instrument.** Up a fifth means it has arrived, down a fifth means it's needed. Hydrogen is D5 and A5, helium D4 and A4, carbon D3 and A3. D and A fit every stage's chord.
+- **The cue happens on the thing it's about.** Nothing appears in a corner to explain something in the middle.
+- **Every sound has a picture**, and every moving cue has a still one.
+
+Sizes are in `q`, about 1px on a phone. "In-out" is `cubic-bezier(.3,0,.1,1)`.
+
+### The opening (13 s, plays by itself, a tap skips to the next beat)
+| Beat | Length | Seen | Heard |
+|---|---|---|---|
+| Alone | 1.6 s | The star, no ring | The run's first two notes, as now |
+| Gravity | 2.4 s | `#cdb097` arcs press in. The star shrinks to .94 over 1.6 s, ease-in | D2, with D3 quietly above it for small speakers, swelling for 1.6 s |
+| Burning | 2.4 s | `#cfe4ff` arcs push out. The star goes to 1.04 in .5 s, then 1 by 1.2 s | D3, A3, D4 together, soft attack of .15 s |
+| Running down | 2.6 s | The ring appears full, drains to .12 in 1.8 s, and the star dims with it. It then returns to its real level | Two heartbeats, 1.1 s apart |
+| Clouds | 2 s | They bloom from nothing to full size, .35 s each, .25 s apart | One glass note each: D5, E5, A5 |
+| Comets | 2 s | Two fly in and settle into orbit, in .9 s | The launch sound for each, .3 s apart |
+
+The outward arcs were helium gold. They take the star's color, because gold means helium.
+
+### The fingertip
+A `#fff0d8` disc, radius 13q, .55 alpha, resting 9q below and right of its target so it never hides a fuel's mark. It waits 1 s before it first shows, and leaves the moment the player touches the screen. It makes no sound.
+- **Tap** (1.8 s cycle): slides in 24q over .3 s, shrinks to .8 in .12 s, lifts. The target's ring opens from the press.
+- **Hold** (2.4 s): the same, staying down for 1 s while comets leave one by one.
+- **Drag** (3 s): presses for .3 s, travels for 1.2 s in-out with the loop drawing under it, waits .5 s, lifts.
+
+Lessons with nothing to do play once, without stopping the clock or asking for a tap. For the five stages, a disc in each stage's color flies from the star to its circle. For the ring's halves, each mark swells in turn. The fingertip has a thin dark rim, so it shows on the white star.
+
+It also comes back when a fuel has been low for 4 seconds with a comet at rest, and points at the nearest cloud of that fuel.
+
+### Events
+| Event | Seen | Heard |
+|---|---|---|
+| **New fuel** (3 s, before the cards) | 0 to 1.2 s: 14 grains, radius 2.2q, sink from the ring to the middle, ease-in. Each changes color at once, .35 of the way out from the center. 1.2 s: the new fuel's mark, 16q on a 20q `#0c0506` disc, opens to 1.2 and settles at 1. It holds for .5 s, so its shape can be read. 2 to 2.6 s: it travels to its place, in-out, and its part of the ring fills outward from it | Its instrument, up a fifth: first note at 1.2 s, second when it lands |
+| **Low** (under 25%, over again above 35%) | Its mark on the ring swells to 1.25 and back every 1.1 s, on the heartbeat. Clouds of fuels that aren't low fade to .75 over .4 s | Down a fifth, once, notes .22 s apart. Then the heartbeat, as now |
+| **Empty** | The same every .55 s, other clouds at .55, and the countdown | The faster heartbeat, as now |
+| **New stage** (as the cards close, after any fusion) | One flat band in the new `AGE` color rolls out behind the clouds: 28q wide thinning to 4q, .5 alpha to 0, out to .6 of the diagonal in .9 s, ease-out. Its circle at top right goes to 1.5 and back in .5 s | The new chord's top note, an octave up, in the music box's voice: B4, A4, E5, F5 |
+| **Iron begins** | The star holds its breath: it shrinks to .95 by .5 s, stays, and springs back at .85 s. Only then do the whitening and trembling begin | The swell, as now. Its thump lands at .85 s. Then the march |
+| **Refused** | The thing at fault shakes 4q each way, three times in .3 s (below) | Two muted D3 taps .08 s apart, quiet. At most once every .4 s |
+| **Loop dragged in** | The white closing ring, as now | One slide from D4 to D3 over 1.1 s, when it starts and not again |
+| **Comet lost** | The thin puff where it went in. On the comet button, one hollow 6px ring for each lost comet | The heavy landing, as now |
+
+- **No rings on clouds for low fuel.** A ring already means selected, a loop's end, or a lesson. Fading the others says "these ones" and works as a still picture. A cloud under the finger or in a lesson never fades. In the first stage there's nothing to fade, and the ring is enough.
+- **What refuses:** an empty loop shrinks back into the star in .25 s. For a cloud out of reach, the siphon's dotted circle goes from 2.2 to 4q wide and back over .8 s, and the cloud shakes. For a resting freefall, its button shakes. With no comet free, the comet button shakes and every flying comet swells once to 1.6 over .4 s.
+- **Already clear without words:** flares (white arches, then dark notches racing along the crown toward its mark while the fuel burns off), wind (the closing ring), the rival (violet), being in tune (rings on the waiting comets), a new route waiting (the dashed line).
+
+### Tools and settings
+- A tool button is its mark, 28px, and its count, 20px bold, 8px apart, in the same band as before. Marks are drawn like the upgrades': a 24 box, 2.6 wide, round ends.
+- A stage card shows "+1" and the mark, and keeps the tool's name. That's where the player learns what the mark means.
+- Settings on the map is a gear in a round 44px button.
+
+### Reduced motion
+Nothing pulses, shakes or travels. The opening still advances, one still picture per beat, with the star at .94 and 1.04. The fingertip rests, pressed, on its target or at the end of a finished loop. New fuel shows its mark in the middle for 1 s, then in its place. A low mark stays at 1.25. A new stage only gives its circle a 3q ring for 1 s. Iron keeps the whitening, and its ring at top right turns a steady `#ffbe4c`. A refusal turns the thing at fault white for .3 s.
+
+## The galaxy's ending
+
+Written 2026-12-22, then built and checked in a simulated phone browser at 390 × 844, 320 × 568 and 844 × 390. Nobody has heard it, and it hasn't been seen on a real phone.
+
+**The idea.** For the whole game the arms have been dull orange dust. Here the player's stars, and the runs they lost, light them. Sizes are in map units, and `K` is how many pixels one unit takes.
+
+### The picture
+- The ground is `#060304`, with no interface. Upright, the galaxy's middle is at half the width and .44 of the height, `K = W/350`, and it's 1.45 times as tall as it is wide (the map uses 1.15), less on short phones so the words have room. That is about 350 × 510px on a phone. On its side, use .6 of the width, so the words fit beside it, .44 of the height, .6 as tall, and `K = min(W/350, H/250)`.
+- Turn the flat `plate(1)` first, then stretch it, so the galaxy turns within its own plane. The stars ride on the arms but are always drawn round, with a radius of `13K`.
+- It turns clockwise, so the arms trail behind.
+
+### Timeline (12.4 s, then it holds)
+1. **0 to 1.2 s.** The galaxy fades in over .8 s. The arms are as they've always been. Every star is out: a `#140907` disc with a 2px edge in `#7d2412`. The embers sit where the map has them.
+2. **1.2 to 5.8 s.** The stars catch fire in the order of `save.lit`. Star `n` (0 to 10) lights at `1.2 + .5n - .012n²`, so they come a little faster each time. The last waits .8 s and lights at 5.8 s.
+3. **6.2 to 8.6 s.** The embers let go and become dust.
+4. **8 to 10.8 s.** The arms light from the middle outward, and the galaxy begins to turn. It goes from still to .06 radians a second by 10 s and doesn't stop.
+5. **11 s.** The words fade in over .6 s. The button follows at 11.8 s.
+
+With no lost runs there are no embers, so steps 4 and 5 come 1.2 s sooner. A tap after the first .6 s jumps to the end, and the button ignores touches for .5 s after that. Mark the finale as seen when it ends or is skipped, not when it starts. A save that already has all twelve gets it on the next visit to the galaxy. If the game opens on it, the dark galaxy waits with "The galaxy is waiting. Tap to light it.", because sound needs a touch first.
+
+### Star flare
+A `#ffffff` disc at 1.6 times the star's size for .09 s, then the layered star at full size. Behind it, a flat torn crown (`torn`) in the star's own `AGE` color shrinks from 2.4 times the star's size to nothing in .7 s. The last star's crown starts at 5 times and takes 1.4 s. No ring and no glow.
+
+### Embers
+- Each lets go at `6.2 + .6 × hash` and travels for 1.8 s, easing in and out. It follows its own arm inward (`a = arm × π + .6t + .5`, `d = 158 - 19.5t`), with `t` growing by .9 to 2.5 and stopping at 7. The heart's embers circle once into the middle.
+- They stay `#e47d51` and shrink from 1.5 to .8. No trails: up to 144 dots moving together already draw the spiral.
+
+### Lit dust
+- The same grains in the same places, so the arms light up and don't change shape. Within 50 of the middle they're `#fff0cc`, from 50 to 110 `#ffcc86`, and beyond that `#cfe4ff`. Shift each grain's distance by up to 25 at random, so the colors mix as grain and not as a gradient. Alpha goes from `.16 + .6r` to `.35 + .6r`.
+- A share of the grains stays `#e47d51`: `.16 × min(1, lost/40)`, where `lost` is every run lost. Each player's arms keep the color of their own losses.
+- The light spreads as a circle growing from 0 to 200, its edge wavering by 6. Lit dust is drawn inside it and old dust outside.
+
+### Words
+"Every star is alight" in the stencil at 36px, 22px from the left, straight on the sky. Under it in `#cdb097`: "You lost 41 runs on the way. They're in the arms now." With none lost: "Not one went dark." Then a line in cream: "Now each star can be lit again, with something new to face." The button is a full-width band, 64px tall, `#fff0d8` with `#140907` letters: "Second light". It fades to the map in .6 s.
+
+### The map afterward
+- The arms stay lit, at .85 of the finale's alpha so the twelve stars still come first. The arms don't turn here. An earlier version turned the dust while the stars stayed put, so the stars slid off their own arms.
+- The old embers are gone, because they're in the arms. Runs lost on a second light leave new ones, so count those separately.
+- **Lit twice:** a broken ring in the star's own `AGE` color, radius 13.6 and 2.4 wide, in two arcs of 140° with the gaps at upper right and lower left. The dark disc behind the star grows from 13 to 16.5, and embers start at 17. The star stays 22px and the mark is about 31px across. It can't be taken for an unlit star, which is hollow, or for the chosen one, whose ring is cream, wider and has one gap.
+- **First or second light:** two bands side by side, "As before" and "Second light", 30px tall (44px to the finger), 16px, 3px apart, 22px from the left. They start 10px below the words, in the room the comet left when everything opened, so the map doesn't shrink. On its side, they're the last line of the words. The chosen band takes `--star` and `--on`, the other is `#20120e`. Don't write "First light" here, because that's a star's name.
+- The big star answers too. "As before" shows it burning, with "Play again". A second light not yet won shows the eclipse, with "Ignite". The description keeps the star's own twist and adds the new one: "The wind never rests. This time flares never stop coming as well." The run doesn't repeat it, so the map is where it has to be clear. "Second light" is chosen when the finale ends, and the choice stays as you move between stars.
+- The line under "Last Light" counts again: "3 of 12 lit twice".
+
+### Reduced motion
+Show the final picture at once, lit and still, with the words and the button. The chord still plays. The map changes without a fade.
+
+### Leave out
+A white flash over the screen, camera moves, shooting stars, lines joining the stars, a glow at the middle, a count of runs ticking up, confetti of any kind, and a second button.
+
+### Sound (intent only; Jorge judges)
+- **The stars** climb in the music box's voice: A3, B3, D4, E4, F♯4, A4, B4, D5, E5, F♯5, A5, then the last on D6 after its breath. All of them ring on.
+- **The embers** are almost silence: the notes fade over one low D, with a faint dry rustle, like sand.
+- **The arms** are a D major chord (D2, A2, D3, F♯3, A3, D4) that swells over 1.5 s. It's the supernova's key without its blow: no boom and no noise. It holds until the button is pressed, then melts into the music box over 3 s. The music box must not start before that.

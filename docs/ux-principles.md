@@ -4,7 +4,7 @@ The `ux-critic` agent judges builds against this page. If the page is wrong, cha
 
 ## Principles
 
-1. **The star is the status display.** Its size, color and steadiness should show how it's doing. Numbers are backup.
+1. **The star is the status display.** Its size, color and steadiness should show how it's doing. Numbers are backup, and sentences are a last resort: a picture, a movement and a sound say what's happening.
 2. **Show connections, not the total.** Before a player commits, show which planets will line up and how often. Don't show the final light. If they can see it, the best play is to try all 36 spots.
 3. **Deaths must be explainable.** The end screen says what happened and when. Warn before any choice that can end the run this year.
 4. **The year is the reward.** About three seconds, worth watching, always skippable with a tap.
@@ -39,7 +39,7 @@ The `ux-critic` agent judges builds against this page. If the page is wrong, cha
 - Mass is shown by number and size, never by color alone. The same goes for fuel danger.
 - Text contrast of at least 4.5:1, and 3:1 for orbits, planets and controls.
 - With reduced motion on, planets jump between steps instead of gliding. No flashing at the supernova.
-- Each year's result is announced to screen readers.
+- Each year's result is announced to screen readers. Every cue has a sentence for them, which isn't shown on screen.
 - The game is complete with sound off.
 
 ## Moments that deserve extra care

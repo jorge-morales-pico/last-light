@@ -1,3 +1,36 @@
+# Pictures and sounds instead of narration (2026-12-22)
+
+Jorge asked for the narration to go, with visual and sound cues in its place and as little text as possible. What each cue looks and sounds like is in `art-direction.md`, "Cues instead of words". No rule changed, so nothing was simulated again.
+
+- **The message line** under the board is only for screen readers now. The sentences are still in `advise()` in `template.html`, and must stay true when something changes.
+- **What's still written:** names, numbers, one short line per upgrade, buttons, and a few words for a star's twist on the map.
+- **Science gone from the screen:** the story lines and the sentences about binary stars and quasars.
+- **Skip** now skips only the opening or the lesson showing. Before, it dropped every lesson.
+- **The nearest cloud of a low fuel** gets the fingertip after 4 seconds, if a comet is free.
+
+# The galaxy's ending and Second light (2026-12-22)
+
+The rules are in `game-design.md` and the look is in `art-direction.md`. To see the finale without lighting twelve stars, add `?finale` to the game's address. It uses the testing save, so real progress is safe, and it plays on every load.
+
+Wins by simulated players who build combinations, 40 runs each, first light → second light. With 40 runs, gaps under about 15 points mean little.
+
+| Star | One move every 5 s | Every 3 s |
+|---|---|---|
+| First light | 55% → 20% | 88% → 45% |
+| Cold reach | 45% → 15% | 75% → 55% |
+| Windswept | 33% → 33% | 55% → 48% |
+| Restless | 68% → 48% | 73% → 65% |
+| Blue giant | 48% → 15% | 73% → 43% |
+| The companion | 20% → 15% | 58% → 33% |
+| Empty sea | 43% → 23% | 48% → 35% |
+| Frozen gale | 40% → 33% | 83% → 60% |
+| The nursery | 28% → 13% | 65% → 40% |
+| Drifting sea | 30% → 35% | 50% → 48% |
+| Twin stars | 18% → 8% | 28% → 43% |
+| The heart | 15% → 15% | 40% → 35% |
+
+The twists were picked from about twenty pairs. Two stars are odd: Drifting sea and Twin stars win about as often the second time, within the noise. A second companion that let clouds ripen was dropped, because slow bots won only 3% of it. Nobody has played any of these yet.
+
 # Second round of notes (2026-12-18)
 
 | His note | What changed |
@@ -102,26 +135,26 @@ On First light, picking upgrades at random wins 28%, 43% and 48%, and sending co
 
 ## The first run
 
-A new player sees one dark star, a line of story and "Ignite". The rest of the galaxy stays out of sight until the first run ends. The first run is a real one, on a sky picked for teaching (seed 18). Nothing about the rules changes.
+A new player sees one dark star and "Ignite". The rest of the galaxy stays out of sight until the first run ends. The first run is a real one, on a sky picked for teaching (seed 18). Nothing about the rules changes.
 
 | When | The lesson | Time |
 |---|---|---|
-| The opening | Five beats of story. Each brings one thing onto an empty board and says what it means: the star, gravity pressing in, the fuel ring, the clouds, the comets | Waits for a tap |
+| The opening | Six beats without words: the star, gravity pressing in, burning pushing back, the ring running down, the clouds, the comets | Plays in 13 seconds. A tap moves on |
 | Then | Tap a cloud to send a comet | Waits |
 | First delivery | The fuel reached the ring | Runs. The first comet flies at double time, so this comes in about 4 seconds |
 | 4 seconds later | One loop can pass two clouds | Waits |
 | First upgrade | A pick lasts until this star is lit or lost | Waits, as on any card |
-| Just after it | A star's life has five stages, shown by the circles at the top | Waits for a tap |
+| Just after it | A star's life has five stages, shown by the circles at the top | Runs |
 | A cloud runs dry | Drag a loop to fresh fuel | Waits |
-| Helium | Before the cards: burning hydrogen leaves helium behind, and the star can burn that too. After them: the ring has two halves | Waits for a tap |
+| Helium | Before the cards: hydrogen sinks to the center and becomes helium. After them: the ring has two halves | Plays in 3 seconds, then runs |
 | Then | Send a comet to the new fuel | Waits |
 | Helium, 12 seconds in | Gravity can help too. The Siphon button appears, then use it | Waits |
 | Carbon | Before the cards: burning helium makes carbon. Later: gravity is stronger, the Freefall button appears, then use it | Waits |
-| First card with a half disc | It's half of a fusion | Waits, as on any card |
+| First card with a half disc | It says what it fuses with | Waits, as on any card |
 | First ending | Win or lose, points open the next thing | |
 | First new star | Tap any star on the map to choose it | |
 
-A lesson ends when the player does it. Only a loop the player drew counts for the loop lesson, so tapping any first cloud still leads to it. It also lets a player through after three tries, if the loop passes one cloud. "Skip lessons" is there whenever time waits. Other hints stay quiet until a stage's lessons are done, and the first upgrade card leaves out fusions. A lesson someone hasn't reached comes up in a later run. Anyone who played before this existed never sees them, unless they press "Play the lessons again".
+A lesson ends when the player does it. Only a loop the player drew counts for the loop lesson, so tapping any first cloud still leads to it. It also lets a player through after three tries, if the loop passes one cloud. "Skip" is there during every lesson, and skips only that one. Other hints stay quiet until a stage's lessons are done, and the first upgrade card leaves out fusions. A lesson someone hasn't reached comes up in a later run. Anyone who played before this existed never sees them, unless they press "Play the lessons again".
 
 For everyone, not only new players: letting go of a loop that passes no cloud no longer sends the comet. It stays where it was.
 
