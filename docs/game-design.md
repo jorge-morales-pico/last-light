@@ -2,169 +2,147 @@
 
 *Last Light is a working title.*
 
-A minimalist roguelite about keeping a star alight. Each year you either put a body into orbit, where it helps make light, or drop it into the star, which makes the star heavier. Heavy enough, and it ends as a supernova. Too light or out of fuel, and it fades to a white dwarf.
+A minimalist roguelite about keeping a star alight, played in real time on a phone. You send comets for fuel, and keep every layer of the star burning through five stages until it goes supernova. Let one layer stay empty and the star collapses.
+
+`prototype/crown/rules.mjs` is the working version of this document, and every number below comes from its `RULES`. If they disagree, stop and ask. The original turn-based design is in `game-design-turn-based.md`.
 
 ## Pillars
 
 1. **The star is what you protect.** Every decision reads as good or bad for the star.
-2. **One choice a year: feed it or grow around it.** New ideas have to sharpen that choice.
-3. **Luck comes before the decision, never after.** The deal is random. What follows from a choice is not.
+2. **Fuel is always running down.** The choice is where your few comets do the most good right now.
+3. **Danger is announced.** Flares and wind give a warning before they arrive. The same seed and the same choices always give the same run.
 4. **The science does the design work.** When stuck on a rule, look at what real stars do first (`research.md`).
-5. **A run takes about ten minutes**, in one hand.
+5. **A run takes about seven and a half minutes**, in one hand.
 
-## Rules (version 1)
+## The run
 
-`reference/rules.mjs` is the working version of this section. If they disagree, stop and ask.
+This is First light. The other stars change parts of it. The star starts with two comets and three clouds of hydrogen.
 
-### Setup
-
-- A star of mass 2 with a full tank.
-- Three orbits (inner 0, middle 1, outer 2) with 12 spots each, numbered clockwise from the top.
-- Two starting planets in random spots: mass 1 on the inner orbit, mass 2 on the outer.
-
-### The run
-
-Twelve years, in five fuel stages that get shorter:
-
-| Stage | Years |
-|---|---|
-| Hydrogen | 1–5 |
-| Helium | 6–8 |
-| Carbon | 9–10 |
-| Oxygen | 11 |
-| Silicon | 12 |
-
-### Each year
-
-1. **Deal.** Three bodies of mass 1, 2 or 3. You use one and the rest are gone.
-2. **Shed, if you want to.** Once per run, lose 2 star mass to move every planet out one orbit. Outer planets stay where they are, and planets that meet merge. This doesn't use up the year.
-3. **Act.** Do one:
-   - **Orbit:** place the body in a spot. If a planet is there, they merge and add their masses. An orbit holds three planets, but merging is always allowed.
-   - **Feed:** drop it into the star. The star gains its mass.
-4. **The year turns** in 12 steps. Each step, planets move clockwise by 4 spots (inner), 2 (middle) or 1 (outer).
-5. **Light.** At each step, any two or three planets in the same spot number are lined up with the star. Multiply their masses together, then by the star's mass. That much light becomes fuel.
-6. **Burn.** Fuel used = 6 × 1.45^(year − 1) × star mass^1.2. If fuel drops below zero, the star dies. The tank holds two years of the current burn, and anything extra is lost.
-
-### The Turn (end of year 8)
-
-1. **Mass check.** Under mass 8, the star can't burn carbon. The run ends as a white dwarf.
-2. **The star swells.** It swallows the inner orbit and every planet on it. That orbit stays closed.
-3. **The thaw.** From now on, outer planets count for three times their mass.
-
-### Endings
-
-| Ending | When |
-|---|---|
-| White dwarf, starved | Fuel runs out in any year |
-| White dwarf, too light | Under mass 8 at the Turn, or at the end of year 12 |
-| Supernova | Mass 8 or more at the end of year 12 |
-
-## What these rules lead to
-
-**How often two planets line up depends only on their orbits and the gap between them:**
-
-| Pair | Times a year |
-|---|---|
-| Inner and middle | 2 if the gap is even, otherwise never |
-| Inner and outer | 3 if the gap divides by 3, otherwise never |
-| Middle and outer | Always 1 |
-
-- Planets on the same orbit never line up with each other.
-- After the Turn only middle and outer planets remain, so every pair meets exactly once. Placement gets simpler just as the burn gets fierce.
-- **Feeding has two costs:** a year without a new planet, and a hungrier star. Burn rises faster than mass, while light rises in step with it.
-- **Shedding has two uses:** saving the inner orbit before the Turn, and easing the burn in a crisis.
-
-## Balance so far
-
-`node reference/simulate.mjs 400` plays 400 runs with each bot:
-
-| Bot | Supernova | Starved | Too light |
+| Stage | Seconds | Fuels to feed | You gain at its start |
 |---|---|---|---|
-| Never feeds | 0% | 0% | 100% |
-| Always feeds | 0% | 100% | 0% |
-| Feeds from year 1 | 0% | 100% | 0% |
-| Feeds from year 3 | 49% | 51% | 0% |
-| Feeds from year 5 | 37% | 63% | 0% |
-| Feeds from year 7 | 31% | 21% | 49% |
-| Feeds when the tank allows | 49% | 51% | 0% |
-| Same, and sheds at the Turn if heavy enough | 63% | 37% | 0% |
-| Feeds extra on purpose, then sheds | 52% | 48% | 0% |
+| Hydrogen | 55 | Hydrogen | |
+| Helium | 80 | and helium | 2 comets, 1 siphon |
+| Carbon | 95 | and carbon | 2 comets, 1 freefall |
+| Oxygen | 110 | the same three | 2 comets |
+| Silicon | 110 | the same three | 2 comets |
 
-In a separate 200-run test, a bot that avoided merging did as well as one that merged freely (50% each). Placing planets at random won 1% of runs.
+- **Layers.** Each fuel is a layer that holds 10 and starts at 8. Every layer in use burns down all the time, faster in each stage. From Helium on, the burn climbs to the stage's full rate over the first 40% of the stage.
+- **Collapse.** A layer that is empty for 8 seconds ends the run. Time with fuel in it wins those seconds back at the same rate.
+- **The sky widens** and the star swells at each stage, so loops get longer and clouds are farther away. New clouds drift in, of whichever fuel is scarcest.
+- **Iron.** For the last 35 seconds of Silicon the core turns to iron. The burn climbs by up to 70%, comets fly up to 50% faster, and flares come every 7 seconds or so.
+- **Supernova.** Reach the end of Silicon and the star is lit.
 
-**What this shows:** extremes fail, several plans work, and placement matters. **What it doesn't show:** whether it's fun. The bots also check every spot, which people won't, so expect new players to win far less often.
+## Tools
 
-## Known problems to watch
+| Tool | What it does | Its limit |
+|---|---|---|
+| **Comet** | Flies a loop you draw, takes 1 unit from every cloud on it, and delivers when it's back. It keeps going round until the loop has nothing left | A comet carrying fuel delivers it before it takes a new route |
+| **Siphon** (`stream` in the code) | Pours one nearby cloud straight in | Only reaches clouds on or inside the dotted circle |
+| **Freefall** (`pull`) | Drops one whole cloud in, from anywhere | Rests 10 seconds after it lands. What doesn't fit is lost |
 
-- **Feeding your heaviest body in year 1 ends the run at once about two times in three** (500 starts tested). The prototype warns how much light you need to survive the year, but a new player may still find it unfair. One fix to try is a bigger starting tank.
-- **Big numbers.** Fuel goes from about 28 to over 4,000. The final game should show years of fuel instead.
-- **Simpler endgame.** Years 9–12 have fewer interesting placements. Upgrades should add choices there.
-- **One-column habit.** Stacking three planets in a line is the obvious strategy. Upgrades need to reward other shapes.
+## What goes wrong
+
+- **Flares,** from Helium on. One fuel burns up to 2.2 times as fast for 14 seconds, after an 8-second warning. They are milder in Helium and Carbon.
+- **Stellar wind,** from Oxygen on. It blows every cloud outward for 4 seconds, after a 4-second warning.
 
 ## Upgrades
 
-Not in the prototype. Add them in milestone 3, in this order. Nothing here has been simulated except where noted.
+Three cards, choose one: at the start of each stage after the first, and halfway through every stage. That is 9 choices in a run, and 2 rerolls for the whole run. From Carbon on, at least one card fits something you own, if any does. An upgrade lasts until the run ends.
 
-### First set
+A card can be one more comet, siphon or freefall, or one of these:
 
-| Upgrade | Kind | Effect | Pulls you toward |
-|---|---|---|---|
-| **Ice** | Trait | Thaws on the middle orbit too, not only the outer | Surviving early, blooming late |
-| **Iron** | Trait | Adds double mass when fed, but costs a year's worth of fuel | Rushing to mass 8 |
-| **Hydrogen-rich** | Trait | Feeding it adds one year to the current stage | Buying time |
-| **Echo** | Moon | Its planet's first lineup each year counts twice | One star planet |
-| **Retrograde** | Law | The outer orbit runs backward | Rebuilding around a new best pair |
-
-Retrograde's effect follows from the orbit math. Inner and outer planets then meet once a year at any gap. Middle and outer planets meet 3 times if the gap divides by 3, otherwise never.
-
-### Second set
-
-- **Ringed** (trait): also lines up with planets one spot away. Likely too strong, so test it alone.
-- **Volcanic** (trait): gains 1 mass every third lineup.
-- **Mirror** (moon): copies the mass of the heaviest planet it meets.
-- **Neutrino alert** (moon): shows the next crisis a year early.
-- **Crowded sky** (law): orbits hold four planets.
-- **Slow burn** (law): less burn, but you can't feed two years in a row.
-- **Nudge** (single use): shift one planet by one spot.
-
-**Pacing:** traits arrive on dealt bodies, a moon or nudge every other year, and a choice of one law from three at each fuel change. Merged planets keep both sets of traits.
-
-### Builds to aim for
-
-- **The Dive:** iron and a fast-growing star, racing the fuel gauge.
-- **The Long Winter:** ice on the middle and outer orbits, barely alive until the Turn.
-- **The Swarm:** many small worlds with Ringed and Crowded sky.
-- **The Giant:** one merged planet with every trait and an Echo moon.
-
-## Crises
-
-- **Great Eruption:** a star far over mass 8 erupts. It loses mass and scorches the inner orbit. Always warned a year ahead.
-- **Failed supernova:** a secret ending for a star that ends far too heavy. It falls straight into a black hole.
-
-## Endless mode: the pulsar
-
-A supernova unlocks endless mode with the neutron star it leaves behind.
-
-- Most planets are flung loose. You rebuild from debris.
-- The pulsar's beam sweeps around and sets off each planet it crosses.
-- The beam slows every year. Feeding the pulsar spins it back up, but adds mass.
-- Too much mass and it becomes a black hole, which swallows one orbit at a time.
-- The score is how many years you last.
-
-It's the same feed-or-grow choice, with a new reason to say no.
-
-## Between runs
-
-Stars scatter the elements later stars form from. A supernova unlocks new traits, laws and star types. A white dwarf unlocks less, but never nothing.
-
-**Unlocks add options, never permanent bonuses.** A first run and a fiftieth start equally strong.
-
-| Star type | Rule change |
+| Upgrade | Effect |
 |---|---|
-| **Red dwarf** | No stages and no supernova. Survive its flares for a set time |
-| **Binary** | Two centers. A white dwarf can reignite once using its companion's mass |
-| **Blue giant** | Starts heavy and hungry, with very short stages |
+| **Convoy** | Each comet carries 20% more from a cloud for every other comet that visits it, up to 3 |
+| **Split** | A comet breaks in two after crossing 2 clouds |
+| **Mixed cargo** | 25% more from laps through 2 or more clouds |
+| **Boomerang** | A comet with nothing left finds one more loop itself |
+| **Solar sail** | Wind comes often, speeds comets up and leaves fuel alone |
+| **Twin siphon** | Siphons also pour a second cloud, which counts double |
+| **Whirlpool** | Siphons reach farther and drag clouds closer |
+| **Cluster** | Each freefall drops in a second cloud too |
+| **Aftershock** | Comets and siphons rush for 4 seconds after a freefall lands |
+| **Stormy star** | Far more flares |
+| **Flare harvest** | A flaring fuel gains 50% more from every delivery |
+| **Overflow** | Half of what doesn't fit turns into the next fuel |
+| **Catalyst** | Your lowest fuel gains 35% more from everything |
+| **Night watch** | Comets at rest gather a little of your lowest fuel |
+| **Last gasp** | Comets, siphons and freefalls move twice as fast while a fuel is empty |
+
+**Fusions.** Own both halves of a pair and they become something new:
+
+| Halves | Fusion | Effect |
+|---|---|---|
+| Convoy, Split | **Meteor shower** | Faster comets split at every cloud and use less fuel |
+| Twin siphon, Whirlpool | **Accretion disk** | A poured cloud and its neighbors join a ring that feeds the star |
+| Cluster, Aftershock | **Chain reaction** | After a freefall lands, a cloud of your lowest fuel follows it in. Freefall then rests 12 seconds |
+| Stormy star, Flare harvest | **Flare star** | Flares fill their fuel instead of burning it |
+| Solar sail, Boomerang | **Slipstream** | Wind sends waiting comets out by itself |
+
+## The galaxy
+
+Twelve stars. Each is a run with its own twist, and a win lights it.
+
+| Star | Id | Twist |
+|---|---|---|
+| First light | `first-light` | None |
+| Cold reach | `cold-reach` | Comets fly much slower, but carry more |
+| Windswept | `windswept` | The wind never rests |
+| Restless | `restless` | Flares come one after another |
+| Blue giant | `blue-giant` | Big and hungry, and every stage is short |
+| The companion | `companion` | A small second star to feed. Only comets you send there bring it fuel |
+| Empty sea | `empty-sea` | Few clouds, each one rich |
+| Frozen gale | `frozen-gale` | The wind blows in circles and carries the fuel around the star |
+| The nursery | `nursery` | Clouds left alone grow richer |
+| Drifting sea | `drifting-sea` | Few rich clouds, and the wind never rests |
+| Twin stars | `twin-stars` | Two stars, each with its own three fuels. Whatever you send goes to the nearer one. Wins as a binary |
+| The heart | `heart` | A massive star with shorter stages. Its iron core collapses into a black hole that must be kept shining for 50 seconds |
+
+The rules of The heart's black hole are described in `next-phase.md`.
+
+**Opening things.** Every unit of fuel burned is 10 points. Each run's points fill one bar, won or lost. A win counts its points 1.5 times and always fills at least one bar. The first bar takes 1,800 points and each later one 350 more, up to 5,000. A full bar opens the next star or the next pair of upgrades.
+
+**Openings add options, never permanent bonuses.** A first run and a fiftieth start equally strong.
+
+**Endless mode.** After a supernova you can keep burning for a score, with no more upgrades and a burn that keeps climbing. Twin stars and The heart don't have it.
+
+**The ending.** Leaving the end card after the last star is lit plays a finale once. The stars light again in the order they were won, and the embers of lost runs become part of the galaxy's arms. It can be skipped with a tap.
+
+**Second light.** The finale opens it for every star at once. Each star can be lit a second time, with one more twist on top of its own. First light has none of its own, so it gets two. The first version of each star stays playable. Wins, losses and best endless scores are kept apart for each. The list is `SECOND` in `rules.mjs`:
+
+| Star | What Second light adds |
+|---|---|
+| First light | Slow comets that carry more, and few rich clouds |
+| Cold reach | Big and hungry, and every stage is short |
+| Windswept | Flares come one after another |
+| Restless | Slow comets that carry more |
+| Blue giant | The wind never rests |
+| The companion | The wind never rests |
+| Empty sea | Clouds left alone grow richer |
+| Frozen gale | Flares come one after another |
+| The nursery | The wind never rests |
+| Drifting sea | Flares come one after another |
+| Twin stars | Flares come one after another |
+| The heart | Slow comets that carry more |
+
+## Learning the game
+
+The first run is a real one, on a sky chosen for teaching. New ideas come one at a time and the clock waits for them. `next-phase.md` lists every lesson.
+
+## Saved progress
+
+- A run survives a reload or a closed app. It comes back as it was, paused unless upgrade cards are open, and counts only once, when it ends.
+- Lit stars, best scores and losses are stored by star id, never by a star's place in the list.
+- Everything stays on the player's device. There are no accounts.
+
+## Balance so far
+
+Simulated players only. The latest numbers for each star are in `next-phase.md`, and `node prototype/crown/simulate.mjs` makes new ones. Bots check every spot and never get tired, so their win rates compare versions and don't predict people. `difficulty` in `RULES` is the one dial for the whole game.
+
+## In the code, but switched off
+
+Planets that keep a beat, and a rival star that steals fuel.
 
 ## Not planned
 
-Timers, lives, currency, ads, accounts, story text, permanent stat boosts.
+Lives, currency, ads, accounts, permanent stat boosts.

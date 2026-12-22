@@ -1,4 +1,4 @@
-// Puts the rules, the sound, the fonts and the design values into the page, so it opens by double-clicking.
+// Puts the rules, the sound, the saving, the fonts and the design values into the page, so it opens by double-clicking.
 // Run:  node prototype/crown/build.mjs        Add a file name to build a copy beside it.
 import { readFileSync, writeFileSync } from "node:fs";
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -7,5 +7,5 @@ const fonts = () => [font("last-light-stencil", "Last Light Stencil", 400), font
 const inline = (p) => read(p).replace(/^export /gm, "");
 const out = process.argv[2] ?? "index.html";
 writeFileSync(new URL(out, import.meta.url),
-  read("template.html").replace("/*FONTS*/", fonts).replace("/*TOKENS*/", () => read("../../src/ui/tokens.css")).replace("/*RULES*/", () => inline("rules.mjs")).replace("/*SOUND*/", () => `const {makeSound}=(()=>{\n${inline("sound.mjs")}\nreturn {makeSound}})();`));
+  read("template.html").replace("/*FONTS*/", fonts).replace("/*TOKENS*/", () => read("../../src/ui/tokens.css")).replace("/*RULES*/", () => inline("rules.mjs")).replace("/*SOUND*/", () => `const {makeSound}=(()=>{\n${inline("sound.mjs")}\nreturn {makeSound}})();`).replace("/*SAVE*/", () => `const {packGalaxy,unpackGalaxy,upgradeGalaxy,packRun,unpackRun}=(()=>{\n${inline("save.mjs")}\nreturn {packGalaxy,unpackGalaxy,upgradeGalaxy,packRun,unpackRun}})();`));
 console.log(`Built prototype/crown/${out}`);

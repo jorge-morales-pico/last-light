@@ -1,4 +1,4 @@
-# Puts the game on the web each time main is updated.
+# Puts the game on the web each time main is updated, but only if every test passes.
 name: Publish the game
 on:
   push:
@@ -12,7 +12,13 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test prototype/crown/*.test.mjs
   publish:
+    needs: test
     runs-on: ubuntu-latest
     environment:
       name: github-pages

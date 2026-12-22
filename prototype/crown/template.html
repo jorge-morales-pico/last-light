@@ -73,15 +73,23 @@ canvas:focus-visible{outline:none}
 #sky{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #sky g[role=button]{outline:none}#sky .pick{fill:none;stroke:var(--ink);stroke-width:3.2}#sky [aria-pressed=false] .pick{display:none}
 #sky .hit{fill:none}#sky g:focus-visible .hit{stroke:var(--ink);stroke-width:1.5}
-#sky.done #arms{animation:spin 240s linear infinite;transform-origin:0 0}
 #sky .ripple{fill:none;stroke:#ffeeb4;animation:ripple 2.2s .5s ease-out both}#sky .dawn{animation:dawn 1.1s .4s ease-out both;transform-box:fill-box;transform-origin:center}#sky .draw{stroke-dasharray:46;animation:draw 1.2s .5s ease-out both}
-@keyframes spin{to{rotate:360deg}}@keyframes ripple{from{r:4px;stroke-width:5;opacity:1}to{r:60px;stroke-width:.5;opacity:0}}@keyframes dawn{from{scale:6;opacity:0}}@keyframes draw{from{stroke-dashoffset:46}}
+@keyframes ripple{from{r:4px;stroke-width:5;opacity:1}to{r:60px;stroke-width:.5;opacity:0}}@keyframes dawn{from{scale:6;opacity:0}}@keyframes draw{from{stroke-dashoffset:46}}
 #way{font:500 var(--size-small) var(--text);font-variant-numeric:var(--figures);fill:var(--dim)}#way .what{fill:var(--ink);font-weight:700}
 #mark{position:absolute;left:max(var(--edge),env(safe-area-inset-left));top:20px;pointer-events:none}#mark h1{font-size:var(--size-mark)}#mark p{margin-top:5px;font-size:var(--size-small);color:var(--dim)}
 #found{position:absolute;right:max(var(--edge),env(safe-area-inset-right));top:10px;height:44px;display:flex;align-items:center;gap:8px}#found svg{width:20px;height:20px}#found span{color:var(--dim)}
 #about{position:absolute;left:max(var(--edge),env(safe-area-inset-left));width:290px;pointer-events:none}#about h2{font-size:var(--size-name);margin-left:-2px;white-space:nowrap}#about p{margin-top:7px;max-width:250px;color:var(--dim);text-wrap:pretty}#about #news{color:var(--ink);margin-top:4px}#about p:empty{display:none}#again{position:relative;height:30px;padding:0 12px;margin-top:8px;pointer-events:auto;background:var(--band);font-size:16px;line-height:1}#again::after{content:"";position:absolute;inset:-7px 0}
 #launch{position:absolute;translate:-50% -50%;border-radius:50%;display:grid;place-content:center;text-align:center;font:400 var(--size-face)/1.05 var(--display);transition:scale var(--press)}#launch:active{scale:.97}#launch:focus-visible{outline-offset:-12px;outline-width:3px;outline-color:currentColor}
 #launch small{display:block;margin-top:4px;font:500 var(--size-small)/1.1 var(--text);font-variant-numeric:var(--figures)}
+
+#lights{position:absolute;left:max(var(--edge),env(safe-area-inset-left));display:flex;gap:var(--seam)}#about #lights{position:static;margin-top:10px;pointer-events:auto}
+#lights button{position:relative;height:30px;padding:0 12px;background:var(--band);font-size:16px;line-height:1;white-space:nowrap}#lights button::after{content:"";position:absolute;inset:-7px 0}#lights button[aria-pressed=true]{background:var(--star);color:var(--on)}
+
+/* The finale. The canvas draws the galaxy. This layer holds the words and the button */
+#finale{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;outline:none}#map.away{visibility:hidden}
+#finale div{padding:0 var(--edge) 22px;opacity:0;transition:opacity .6s}#finale div.on{opacity:1}#finale p span{display:block;margin-top:4px;color:var(--ink)}#finale p{margin-top:9px;color:var(--dim);text-wrap:pretty}
+#finaleGo{height:calc(64px + max(0px,env(safe-area-inset-bottom)));padding:0 var(--edge) max(0px,env(safe-area-inset-bottom));text-align:left;background:var(--ink);color:var(--unlit);font:400 var(--size-face)/1 var(--display);opacity:0;visibility:hidden;transition:opacity .6s}#finaleGo.on{opacity:1;visibility:visible}#finaleGo:focus-visible{outline-color:var(--unlit);outline-offset:-6px}
+.wide #finale div{padding-bottom:14px}.wide #finaleGo{height:54px}
 
 /* Fusions */
 #library,#settings{position:fixed;inset:0;margin:auto;width:100%;max-width:430px;height:100%;max-height:900px;padding:calc(22px + env(safe-area-inset-top)) 0 max(20px,env(safe-area-inset-bottom));border:0;background:var(--night);color:var(--ink);overflow-y:auto}#library::backdrop,#settings::backdrop{background:var(--night)}
@@ -129,8 +137,10 @@ main.wide{max-width:none;--side:max(20px,env(safe-area-inset-left),env(safe-area
   <button type="button" id="found" aria-haspopup="dialog"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M23.200 2v44A22 22 0 0 1 23.200 2M24.800 2v44A22 22 0 0 0 24.800 2"/></svg>Fusions <span id="fusionCount"></span></button>
   <button type="button" id="openSettings" aria-haspopup="dialog">Settings</button>
   <div id="about" aria-live="polite"><h2 id="starName"></h2><p id="description"></p><p id="news"></p><button type="button" id="again">Play the lessons again</button></div>
+  <div id="lights" role="group" aria-label="Which light" hidden><button type="button" id="asBefore">As before</button><button type="button" id="secondLight">Second light</button></div>
   <button type="button" id="launch"></button>
 </div>
+<div id="finale" tabindex="-1" hidden><div id="finaleSays" aria-live="polite"><h2 id="finaleTitle"></h2><p id="finaleText"></p></div><button type="button" id="finaleGo">Second light</button></div>
 <dialog id="library" aria-labelledby="libraryTitle"><header><h2 id="libraryTitle">Fusions</h2><button type="button" id="closeLibrary" aria-label="Close fusions"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M4 20 20 4"/></svg></button></header><p>Two upgrades that belong together become one.</p><div id="recipes"></div></dialog>
 <dialog id="settings" aria-labelledby="settingsTitle"><header><h2 id="settingsTitle">Settings</h2><button type="button" id="closeSettings" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M4 20 20 4"/></svg></button></header><div id="prefsList">
   <label class="slide"><span>Music</span><input type="range" id="musicVol" min="0" max="100" step="5"></label>
@@ -144,15 +154,18 @@ main.wide{max-width:none;--side:max(20px,env(safe-area-inset-left),env(safe-area
 {
 /*RULES*/
 /*SOUND*/
+/*SAVE*/
 const $=id=>document.getElementById(id),R=RULES,TAU=Math.PI*2,{sin,cos,hypot,exp,min,max,abs,sqrt,floor,round,log,atan2,acos,PI}=Math;
+// Settings arrived in the last version with the old star order, and are stored as soon as the game opens. None means an older save. Read before they're stored below.
+let beforeSettings=false;try{beforeSettings=localStorage.getItem('last-light-settings')===null}catch{}
 const PREFS=Object.assign({music:1,fx:1,mix:true,motion:'auto'},(()=>{try{return JSON.parse(localStorage.getItem('last-light-settings'))||{}}catch{return{}}})());
 // calm: whether to keep things still. The phone's own setting, unless Settings says otherwise.
 const phoneCalm=matchMedia('(prefers-reduced-motion:reduce)'),calm={get matches(){return PREFS.motion==='less'||PREFS.motion!=='full'&&phoneCalm.matches}};
 const keepPrefs=()=>{try{localStorage.setItem('last-light-settings',JSON.stringify(PREFS))}catch{}document.documentElement.classList.toggle('calm',PREFS.motion==='less');document.documentElement.classList.toggle('moving',PREFS.motion==='full')};keepPrefs();
 let s,first,tool='comet',tip='',tipAt=-9,speed=1,paused=false,begun=false,drag=null,acc=0,last=0,puffs=[],said='',T=0,overAt=null,backAt=-9,choice=null,spare=0,best=0,lv=[0,0,0],mid=[-PI/2,PI/2,PI*5/6],half=[PI,0,0],born=new Map();
-const ask=new URLSearchParams(location.search),openAll=ask.has('all');
+const ask=new URLSearchParams(location.search),openAll=ask.has('all')||ask.has('finale'); // ?finale lights every star in the testing save and plays the ending
 const storageKey=name=>'last-light-'+name+(openAll?'-testing':'');
-const galaxyKey=storageKey('galaxy'),bestKey=storageKey('best');
+const saveKey=storageKey('save'),runKey=storageKey('run'),bestKey=storageKey('best');
 try{const n=Number(localStorage.getItem(bestKey));if(Number.isSafeInteger(n)&&n>0)best=n}catch{}
 
 // ---- Colors. The star ages from blue-white to crimson, one layer at a time: [crest, trough, share of the radius] ----
@@ -580,7 +593,7 @@ function adviseOne(){
     if(drag.tool==='stream')return!inReach(s,c)?'Too far for a siphon':s.streams.some(v=>v.cloud===c.id)?'Already pouring':`Pour in this ${tag(c.fuel)}`;
     const room=s.layer-s.layers[c.fuel]+burnOf(s,c.fuel)*away(c)/(R.pull.speed*sizeAt(s.view));return c.gas>room+1?`Only part of this ${tag(c.fuel)} will fit`:`Drop in this ${tag(c.fuel)}`}
   if(s.ending||s.offer&&!held)return'';
-  if(paused)return`Paused${build().length?`<small>${build().join(', ')}</small>`:''}${begun?`<small>Ending the run keeps ${points(s.endless===null?s.total:s.score)} ${floor(s.endless===null?s.total:s.score)===1?"point":"points"}${s.endless===null?', but counts as a loss':''}.</small>`:''}`;
+  if(paused)return`Paused${relit?`<small>Second light. ${addsTo(STARS[save.chosen].twists)}</small>`:''}${build().length?`<small>${build().join(', ')}</small>`:''}${begun?`<small>Ending the run keeps ${points(s.endless===null?s.total:s.score)} ${floor(s.endless===null?s.total:s.score)===1?"point":"points"}${s.endless===null?', but counts as a loss':''}.</small>`:''}`;
   if(lesson)return tip.startsWith('Too far')&&T-tipAt<tipFor||tip.startsWith('Nothing on')&&lesson.id!=='drag'&&T-tipAt<tipFor?tip:lesson.text;
   if(s.hole)return holeSays();
   const n=stageOf(s).fuels,f=s.layers.reduce((a,v,i)=>i<n&&v<=0&&(a<0||s.empty[i]>s.empty[a])?i:a,-1); // the empty fuel closest to ending the run
@@ -599,6 +612,7 @@ function adviseOne(){
   if(tip&&T-tipAt<tipFor)return tip;
   if(!begun&&s.mate)return'Keep both stars burning<small>Tap the small one to send it a comet</small>';
   if(!begun&&s.suns)return'Two stars, each with its own fuel<small>Whatever you send goes to the star nearer the cloud</small>';
+  if(!begun&&relit)return`Second light<small>${addsTo(STARS[save.chosen].twists)}</small>`;
   if(!begun&&R.nursery.on)return'Clouds no loop touches grow richer<small>Comets carry more from a ripe cloud. Harvest now, or let them ripen</small>';
   if(!begun&&R.hole.on)return'A star over 40 times the mass of the Sun<small>It lives fast, so every stage is short. When its core turns to iron, it will collapse into a black hole</small>';
   if(!begun&&R.swirl)return'The fuel circles the star<small>Loops stay where you put them and catch what drifts by</small>';
@@ -641,6 +655,12 @@ const CHANGE=['',`The ${tag(1)} it made is burning too.`,`The ${tag(2)} it made 
 let ended=null;
 /** The first time a half disc is on a card, say what it is. */
 const halfDisc=()=>{if(knows('fusion')||!knows('pick')||!s.offer?.some(q=>fusionOf(q)))return'';learn('fusion');return' A half disc is half of a fusion. Own both halves and they become one.'};
+/** The cards a new stage brings. A newcomer hears what the new fuel is first. */
+function offerStage(){const b=R.brings[s.stage];
+  const newcomer=!s.mate&&(s.stage===1&&!knows('helium')||s.stage===2&&!knows('pull')),show=()=>card(stageOf(s).name,newcomer?`You gain ${count(b.comet,'comet')}. Pick an upgrade to go with them.${halfDisc()}`:`${CHANGE[s.stage]} You gain ${gains(b)}.${halfDisc()}`,offers());
+  if(newcomer&&!knows(s.stage===1?'newfuel':'ash')){drag=null;held=show;sceneAt=T}else later(show)}
+/** The cards halfway through a stage. */
+function offerHalf(planet){card('Pick an upgrade',planet?s.planets===1?'A planet has joined you. Comets sent while it crosses its bright arc carry more.':'Another planet has joined. When their arcs line up, comets carry even more.':knows('pick')?halfDisc():'Your star is growing stronger. Pick one. It lasts until this star is lit or lost.',offers());learn('pick')}
 function after(events){
   for(const e of events){
     if(s.hole&&(e.type==='deliver'||e.type==='land'))puffs.push({at:T,fuel:-1});
@@ -653,11 +673,8 @@ function after(events){
     if(e.type==='flare')audio?.flare(s.flare.wait);
     if(e.type==='iron'){audio?.swell();if(!knows('iron')&&s.endless===null){learn('iron');ironAt=T}}
     if(e.type==='land'){audio?.land(e.lost>1);for(let i=0;i<3;i++)puffs.push({at:T+i*.12,fuel:e.fuel});if(e.lost>1)note(`No room for all that ${tag(e.fuel)}`,2)}
-    if(e.type==='stage'){audio?.swell();const n=stageOf(s).fuels,fresh=n>R.stages[s.stage-1].fuels,b=R.brings[s.stage];
-      const newcomer=!s.mate&&(s.stage===1&&!knows('helium')||s.stage===2&&!knows('pull')),show=()=>card(stageOf(s).name,newcomer?`You gain ${count(b.comet,'comet')}. Pick an upgrade to go with them.${halfDisc()}`:`${CHANGE[s.stage]} You gain ${gains(b)}.${halfDisc()}`,offers());
-      if(newcomer&&!knows(s.stage===1?'newfuel':'ash')){drag=null;held=show;sceneAt=T}else later(show)
-      }
-    if(e.type==='halfway')later(()=>{card('Pick an upgrade',e.planet?s.planets===1?'A planet has joined you. Comets sent while it crosses its bright arc carry more.':'Another planet has joined. When their arcs line up, comets carry even more.':knows('pick')?halfDisc():'Your star is growing stronger. Pick one. It lasts until this star is lit or lost.',offers());learn('pick')})
+    if(e.type==='stage'){audio?.swell();offerStage()}
+    if(e.type==='halfway')later(()=>offerHalf(e.planet))
     if(e.type==='scoop')audio?.sip(e.fuel,e.loop.far/(R.halfHeight*s.view),s.stage,e.loop.x/(R.halfWidth*s.view));
     if(e.type==='beat')audio?.beat(e.planet,s.planets>1&&inTune(s)===s.planets);
     if(e.type==='fed'){puffs.push({at:T,fuel:-1});audio?.note(e.fuel,.2,s.stage,s.mate.x/(R.halfWidth*s.view))}
@@ -668,44 +685,51 @@ function after(events){
   if(s.ending&&!ended){drag=null;choice=null;$('foot').hidden=true;ended={at:T+SHOW[s.ending]*(calm.matches&&s.ending==='supernova'?.6:1)};s.ending==='supernova'?audio?.supernova(SILENCE):audio?.dark()}}
 const LESSONS=['story','tap','drag','ring','pick','stages','move','newfuel','why','halves','helium','gravity','stream','ash','drop','pull','fusion','points','choose','iron'],FIRST_SKY=18; // what a first run teaches, and the sky it teaches it on
 // ---- The galaxy. Each star is a run with its own twists. Every run's score fills one bar, and each full bar opens something ----
-const STARS=[['First light',[]],['Cold reach',['cold']],['Windswept',['windy']],['Restless',['wild']],['Blue giant',['giant']],['The companion',['twin']],['Empty sea',['sparse']],['Frozen gale',['swirl']],['The nursery',['nursery']],['Drifting sea',['sparse','windy']],['Twin stars',['pair']],['The heart',['hole']]].map(([name,twists],i)=>{
-  const a=i%2*PI+(i>>1)*.6+.5,d=158-(i>>1)*19.500;return{name,twists,x:i===11?0:d*cos(a),y:i===11?0:d*sin(a)}});
+// The first word of each is its id in saved progress. Order, names and twists can change. An id can't.
+const STARS=[['first-light','First light',[]],['cold-reach','Cold reach',['cold']],['windswept','Windswept',['windy']],['restless','Restless',['wild']],['blue-giant','Blue giant',['giant']],['companion','The companion',['twin']],['empty-sea','Empty sea',['sparse']],['frozen-gale','Frozen gale',['swirl']],['nursery','The nursery',['nursery']],['drifting-sea','Drifting sea',['sparse','windy']],['twin-stars','Twin stars',['pair']],['heart','The heart',['hole']]].map(([id,name,twists],i)=>{
+  const a=i%2*PI+(i>>1)*.6+.5,d=158-(i>>1)*19.500;return{id,name,twists,x:i===11?0:d*cos(a),y:i===11?0:d*sin(a)}});
 // What opens, in order: a star's number, or upgrades that belong together.
 const OPENS=[1,['cluster','after'],2,['often','harvest'],3,4,['sail','boom'],5,6,['catalyst'],7,8,9,10,11];
 const GALAXY={first:1800,more:350,most:5000,win:1.5}; // points to fill the first bar, how much each next one adds, its limit, and what a win multiplies
-const NEW_SAVE={lit:[],best:{},lost:{},bar:0,opened:0,found:[],chosen:0,played:false,learned:[]};let save={...NEW_SAVE};
+const NEW_SAVE={lit:[],best:{},lost:{},bar:0,opened:0,found:[],chosen:0,played:false,learned:[],kept:{},
+  // Opens once every star is alight. seen: whether the finale has played. on: whether the second light is the one chosen on the map. The rest is as above, for second lights.
+  second:{seen:false,on:false,lit:[],best:{},lost:{}}};let save=structuredClone(NEW_SAVE);
 const validStar=i=>Number.isInteger(i)&&i>=0&&i<STARS.length;
 const unique=(list,valid)=>Array.isArray(list)?[...new Set(list.filter(valid))]:[];
-const records=obj=>Object.fromEntries(Object.entries(obj??{}).filter(([i,n])=>validStar(Number(i))&&Number.isSafeInteger(n)&&n>=0));
+const IDS=STARS.map(q=>q.id);
+// Progress moved to its own place on 2026-12-22, with stars kept by id. The old entry stays as a backup.
+for(const more of['','-testing'])try{const old=localStorage.getItem('last-light-galaxy'+more);if(old&&!localStorage.getItem('last-light-save'+more))localStorage.setItem('last-light-save'+more,JSON.stringify(upgradeGalaxy(JSON.parse(old),beforeSettings)))}catch{}
 try{
-  const data=JSON.parse(localStorage.getItem(galaxyKey)||'{}');
-  save={lit:unique(data.lit,validStar),found:unique(data.found,id=>typeof id==='string'&&Object.hasOwn(FUSIONS,id)),
-    best:records(data.best),lost:records(data.lost),played:data.played===true,
+  const data=JSON.parse(localStorage.getItem(saveKey)||'{}'),{opens,...stars}=unpackGalaxy(data,IDS,OPENS);OPENS.splice(0,OPENS.length,...opens);
+  save={...stars,found:unique(data.found,id=>typeof id==='string'&&Object.hasOwn(FUSIONS,id)),played:data.played===true,
     bar:Number.isFinite(data.bar)?clamp(data.bar,0,GALAXY.most):0,
-    opened:Number.isInteger(data.opened)?clamp(data.opened,0,OPENS.length):0,
-    chosen:validStar(data.chosen)?data.chosen:0,
     // Anyone who played before the lessons existed has no need of them.
     // Story beats came later than some lessons, so anyone past a lesson has no need of the beats that lead to it.
     learned:Array.isArray(data.learned)?unique([...data.learned,...Object.entries({tap:['story'],helium:['stages','newfuel','why','halves'],stream:['gravity'],pull:['ash','drop','fusion']}).flatMap(([id,beats])=>data.learned.includes(id)?beats:[])],id=>LESSONS.includes(id)):data.played===true||openAll?[...LESSONS]:[]};
 }catch{}
-const keep=()=>{try{localStorage.setItem(galaxyKey,JSON.stringify(save))}catch{}};
+if(ask.has('finale')){save.lit=[...new Set([...save.lit,...STARS.keys()])];save.played=true;save.opened=OPENS.length;save.second.seen=false;save.learned=[...LESSONS];if(!Object.keys(save.lost).length)save.lost={1:2,3:4,4:1,6:3,8:5,9:6,10:4,11:9}}
+const keep=()=>{try{localStorage.setItem(saveKey,JSON.stringify(packGalaxy(save,IDS,OPENS)))}catch{}};
 const reached=()=>openAll?OPENS.length:save.opened,isOpen=i=>i===0||OPENS.slice(0,reached()).includes(i),lockedGifts=()=>OPENS.slice(reached()).flat().filter(o=>typeof o==='string');
 const barSize=()=>min(GALAXY.most,GALAXY.first+GALAXY.more*save.opened),nameOf=o=>typeof o==='number'?STARS[o].name:o.map(q=>GIFTS[q].name).join(' and '),prize=o=>typeof o==='number'?`a new star, ${STARS[o].name}`:o.length>1?`${o.length} new upgrades`:'a new upgrade';
+const allLit=()=>STARS.every((_,i)=>save.lit.includes(i)),runsLost=()=>Object.values(save.lost).reduce((a,b)=>a+b,0);
+/** Whether the map shows second lights, and the wins, losses and best scores that go with what it shows. */
+const second=()=>save.second.seen&&save.second.on&&allLit(),book=()=>second()?save.second:save;
+let relit=false; // whether this run is a second light
 let settled=false,fresh=null,justLit=-1;
 /** Adds a run to the galaxy once. A win always fills the bar at least once. Returns what opened. */
-function settle(won){if(settled)return[];settled=true;let gain=won?max(s.total*GALAXY.win,barSize()-save.bar):s.total;const i=save.chosen,out=[];
-  if(won){if(!save.lit.includes(i)){save.lit.push(i);justLit=i}}else save.lost[i]=(save.lost[i]??0)+1;
+function settle(won){if(settled)return[];settled=true;let gain=won?max(s.total*GALAXY.win,barSize()-save.bar):s.total;const i=save.chosen,out=[],b=relit?save.second:save;
+  if(won){if(!b.lit.includes(i)){b.lit.push(i);justLit=i}}else b.lost[i]=(b.lost[i]??0)+1;
   return pour2(gain,out)}
-function pour2(gain,out=[]){save.bar+=gain;while(save.opened<OPENS.length&&save.bar>=barSize()){save.bar-=barSize();out.push(OPENS[save.opened++])}if(save.opened>=OPENS.length)save.bar=0;save.played=true;keep();return out}
+function pour2(gain,out=[]){save.bar+=gain;while(save.opened<OPENS.length&&save.bar>=barSize()){save.bar-=barSize();out.push(OPENS[save.opened++])}if(save.opened>=OPENS.length)save.bar=0;save.played=true;keep();dropRun();return out}
 const sorted=o=>[['New star','New stars',o.filter(x=>typeof x==='number').map(nameOf)],['New upgrades','New upgrades',o.filter(x=>typeof x!=='number').flat().map(q=>GIFTS[q].name)]].filter(g=>g[2].length).map(([one,many,l])=>`<p class="next">${l.length>1?many:one.replace('upgrades','upgrade')}: <b>${l.join(', ')}</b></p>`).join('');
 // The same comet as on the menu, on a straight track.
 const progress=opened=>{const news=knows('points')?'':'<p class="next">Win or lose, every run’s points count toward what opens next.</p>';if(save.played)learn('points');const at=100*clamp(save.bar/barSize()),left=Math.ceil(barSize()-save.bar);return`${opened?.length?sorted(opened):''}${save.opened<OPENS.length?`<div class="gauge"><i style="width:${at}%"></i><b style="left:${at}%"></b></div><p class="next">${points(left)} point${left===1?'':'s'} to <b>${prize(OPENS[save.opened])}</b></p>`:''}${news}`};
 /** Adds an endless score to the galaxy and the best scores. Returns what opened and whether it's a new best. */
-function settleEndless(){const p=floor(s.score),top=p>best,o=pour2(s.score);opening=[...(opening??[]),...o];if(top){best=p;try{localStorage.setItem(bestKey,best)}catch{}}if(p>(save.best[save.chosen]??0)){save.best[save.chosen]=p;keep()}return{o,top}}
+function settleEndless(){const p=floor(s.score),top=p>best,o=pour2(s.score),b=relit?save.second:save;opening=[...(opening??[]),...o];if(top){best=p;try{localStorage.setItem(bestKey,best)}catch{}}if(p>(b.best[save.chosen]??0)){b.best[save.chosen]=p;keep()}return{o,top}}
 function finish(){const again=[{name:'Same start',cls:'half',run:()=>start(first)},{name:'New run',cls:'half',run:()=>start()},{name:'See the galaxy',cls:'main mid',run:showMap}];
   if(s.ending==='supernova'&&s.suns){const o=settle(true);opening=o;card('A binary star',`The pair has settled into a close orbit, spinning around each other. As many as half of all stars form in pairs like this. You kept the pair burning for ${clock(s.time)} and scored ${points(s.total)}.${progress(o)}`,[again[2]],true)}
   else if(s.ending==='supernova'&&s.quasar){const o=settle(true);opening=o;card('The heart shines',`A black hole gives off no light of its own: what shines is gas heating up as it falls in. The biggest, at the centers of galaxies, outshine all their stars as quasars.${s.hole.lost?` It took ${s.hole.lost===1?'one':s.hole.lost} of your comets.`:''} You kept it going for ${clock(s.time)} and scored ${points(s.total)}.${progress(o)}`,[again[2]],true)}
-  else if(s.ending==='supernova'){const o=settle(true);opening=o;card('Supernova',`${justLit>=0?`Everything ${STARS[save.chosen].name} made is flying out into the dark, where new stars will form from it.`:`${STARS[save.chosen].name} is alight.`} You kept it burning for ${clock(s.time)} and scored ${points(s.total)}.${progress(o)}`,[{name:'Keep burning',cls:'mid',sub:`Endless mode.${best?` Best ${points(best)}.`:''}`,run:()=>{keepBurning(s);ended=null;overAt=null;backAt=T;tool='comet';acc=0;audio?.carryOn()}},again[2]],true)}
+  else if(s.ending==='supernova'){const o=settle(true);opening=o;card('Supernova',`${justLit>=0?`Everything ${STARS[save.chosen].name} made is flying out into the dark, where new stars will form from it.`:`${STARS[save.chosen].name} is alight${relit?' twice over':''}.`} You kept it burning for ${clock(s.time)} and scored ${points(s.total)}.${progress(o)}`,[{name:'Keep burning',cls:'mid',sub:`Endless mode.${best?` Best ${points(best)}.`:''}`,run:()=>{keepBurning(s);ended=null;overAt=null;backAt=T;tool='comet';acc=0;audio?.carryOn()}},again[2]],true)}
   else if(s.endless!==null){const{o,top}=settleEndless();
     card(points(s.score),`${top?'Your best yet.':`Your best is ${points(best)}.`} ${ranOut()}.${progress(o)}`,again,true)}
   else{const o=settle(false);opening=o;card(s.lost==='mate'?'Its twin went dark':s.lost==='hole'?'The black hole went dark':s.suns?`The ${sideOf(s.lostSun)} star went dark`:'The star went dark',`${ranOut()}${s.hole?`, ${secs(Math.ceil(R.hole.seconds-max(0,s.hole.time)))} before it would have lit the galaxy`:s.iron?`, ${secs(Math.ceil(stageOf(s).seconds-s.stageTime))} from a supernova`:` after ${clock(s.time)}`}. You scored ${points(s.total)}.${progress(o)}`,again)}}
@@ -783,6 +807,12 @@ function drawCue(){const c=lesson,ring=ringAt!=null&&s.time-ringAt<3.5;if(!c&&!r
 // ---- The map. The star you choose is thrown large into the corner, and touching it starts the run ----
 const LOOKS=[2,0,1,3,0,2,1,0,3,2,1,4]; // which of the star's five ages each one wears once it's alight
 const LINE={cold:'Comets are slow, but carry more.',windy:'The wind never rests.',wild:'Flares never stop coming.',giant:'Big and hungry. Every stage is short.',sparse:'Few clouds, all of them rich.',nursery:'Clouds no loop touches grow richer, and comets carry more from them. Harvest now, or let them ripen.',twin:'A small star circles this one, and needs feeding too.',pair:'Two stars, each with its own fuel. Whatever you send goes to the nearer one. Keep both lit and they settle into a tight, fast orbit.',hole:'A star over 40 times the mass of the Sun. When its core turns to iron, nothing can stop it collapsing into a black hole.',swirl:'The wind blows in circles, and carries the fuel with it.'};
+// What a second light adds, to go after "This time".
+const ADDS={cold:'comets are slow but carry more',windy:'the wind never rests',wild:'flares never stop coming',giant:'it’s big and hungry, and every stage is short',sparse:'clouds are few but rich',nursery:'clouds left alone grow richer'};
+// What a second light keeps, for the stars whose own line is long.
+const STILL={nursery:'Clouds left alone grow richer.',pair:'Two stars, each with its own fuel.',hole:'Its iron core collapses into a black hole.'};
+/** What a second light changes, in a sentence. */
+const addsTo=twists=>`This time ${secondOf(twists).slice(twists.length).map(t=>ADDS[t]).join(', and ')}${twists.length?' as well':''}.`;
 let selected=0,swung=null,aimed=null,swungAt=-9,mapSize='',P=null,roseAt=-9,rose=null;
 const SWING=.42,RISE=.9;
 /** Where everything goes on a screen w by h. r: the big star's size. R: the comet's track round it. k: the map's scale. */
@@ -793,14 +823,16 @@ function place(w,h){
 const onMap=i=>[P.mx+STARS[i].x*P.k,P.my+STARS[i].y*P.tall*P.k];
 const spot=(r,deg)=>[P.x+r*cos(deg*PI/180),P.y+r*sin(deg*PI/180)].map(v=>v.toFixed(1)),track=(r,a,b)=>`M${spot(r,a)}A${r} ${r} 0 ${b-a>180?1:0} 1 ${spot(r,b)}`;
 // The two arms, in dust alone. Its own seed keeps it the same every time.
+// lit: the same grains once every star is alight. A share of them keeps the color of the runs lost on the way.
 const plates=new Map();
-function plate(tall){
-  if(plates.has(tall))return plates.get(tall);
+function dust(tall,lit=false){const key=[tall,lit&&runsLost()].join();if(plates.has(key))return plates.get(key);
   const c=document.createElement('canvas'),S=3,z=c.getContext('2d');c.width=372*S;c.height=round(358*tall*S);z.translate(c.width/2,c.height/2);z.scale(S,S*tall);
-  let n=723;const r=()=>(n=n*16807%2147483647)/2147483647;
+  let n=723,n2=311;const r=()=>(n=n*16807%2147483647)/2147483647,r2=()=>(n2=n2*16807%2147483647)/2147483647,kept=.16*min(1,runsLost()/40);
   for(let arm=0;arm<2;arm++)for(let j=0;j<26000;j++){const t=r()*7.9-.15,e=r()+r()+r()-1.5,a=arm*PI+t*.6+.5,d=158-t*19.5+e*(10+r()*43),q=max(0,t-5.2)**2*5,x=d*cos(a)+q*(r()-.5),y=d*sin(a)+q*(r()-.5),w=.24+r()**6*.9;
-    z.fillStyle=r()<.2?'#ffcc86':'#e65825';z.globalAlpha=(.16+.6*r())*min(1,(t+.15)*2)*(1-abs(e)*.54);z.fillRect(x,y,w,w)}
-  const data=c.toDataURL();plates.set(tall,data);return data}
+    z.fillStyle=r()<.2?'#ffcc86':'#e65825';z.globalAlpha=((lit?.35:.16)+.6*r())*min(1,(t+.15)*2)*(1-abs(e)*.54);
+    if(lit){const far=hypot(x,y)+50*r2()-25;z.fillStyle=r2()<kept?'#e47d51':far<50?'#fff0cc':far<110?'#ffcc86':'#cfe4ff'}z.fillRect(x,y,w,w)}
+  plates.set(key,c);return c}
+const plateUrls=new WeakMap(),plate=(tall,lit)=>{const c=dust(tall,lit);if(!plateUrls.has(c))plateUrls.set(c,c.toDataURL());return plateUrls.get(c)};
 const portraits=new Map(),portrait=age=>{if(!bodies[age].ready)return'';if(!portraits.has(age))portraits.set(age,bodies[age].toDataURL());return portraits.get(age)};
 // The big star is worked out sharp at its own size, a few rows at a time. Until then it borrows the small one.
 const bigs=[];
@@ -813,7 +845,7 @@ function dustBall(){if(ball?.size===P.r)return ball;ball=document.createElement(
   for(let i=0;i<5200;i++){const q=P.r*sqrt(r()),e=r()*TAU,o=(q/P.r)**3;disc(q*cos(e),q*sin(e),.4+r()**5*.9,r()<.2?'#ffcc86':'#b5502c',.08+.62*o*r())}});return ball}
 /** Star i at full size around 0, 0, without its fire. from: the way its light comes in. */
 function paintStar(i,from){const r=P.r,age=LOOKS[i];
-  if(save.lit.includes(i)){const b=big(age),small=bodies[age];disc(0,0,r+2,'#060304');
+  if(book().lit.includes(i)){const b=big(age),small=bodies[age];disc(0,0,r+2,'#060304');
     if(!b.ready)b.lent=true;else if(b.lent)b.at??=T;const a=!b.ready?0:b.lent&&!calm.matches?clamp((T-b.at)/.5):1;
     if(a<1){if(small.ready){const z=r*small.width/small.r;g.drawImage(small,-z/2,-z/2,z,z)}else disc(0,0,r,AGE[age])}
     if(a>0){if(!calm.matches&&!(flick%2)){churn+=min(.1,T-churned);churned=T;b.breathe(churn)}const z=r*b.width/b.r;g.globalAlpha=a;g.drawImage(b,-z/2,-z/2,z,z);g.globalAlpha=1}}
@@ -832,7 +864,7 @@ function bigStar(x,y,r,o,fire){
 function drawMenu(){
   if(!sizeBoard())return;if(mapSize!==W+'x'+H)drawMap();
   const t=calm.matches?1:clamp((T-swungAt)/SWING),p=ease(0,1,t),[bx,by]=onMap(selected),[ax,ay]=swung??[bx,by],x=lerp(ax,bx,p),y=lerp(ay,by,p),r=11*P.k;aimed=[x,y];
-  const alight=save.lit.includes(selected);glow.on=lerp(glow.on0,alight?1:0,p);glow.age=alight?glow.on0?lerp(glow.age0,LOOKS[selected],p):LOOKS[selected]:glow.age0;stock();
+  const alight=book().lit.includes(selected);glow.on=lerp(glow.on0,alight?1:0,p);glow.age=alight?glow.on0?lerp(glow.age0,LOOKS[selected],p):LOOKS[selected]:glow.age0;stock();
   g=G;g.setTransform(D,0,0,D,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#060304';g.fillRect(0,0,W,H);
   // The light between them: both circles joined along their outer edges, in one flat tone.
   const a=atan2(P.y-y,P.x-x),b=acos((r-P.r)/hypot(P.x-x,P.y-y));g.fillStyle='#1a0c08';g.beginPath();for(const[cx,cy,q,e]of[[x,y,r,1],[P.x,P.y,P.r,1],[P.x,P.y,P.r,-1],[x,y,r,-1]])g.lineTo(cx+q*cos(a+e*b),cy+q*sin(a+e*b));g.fill();disc(x,y,r,'#1a0c08');
@@ -842,46 +874,53 @@ const rising=()=>calm.matches?1:clamp((T-roseAt)/RISE);
 function drawRise(){const t=rising();if(t>=1||!rose)return;g=G;g.setTransform(D,0,0,D,0,0);if(pane)bigStar(CX,CY,s.star*u,1-ease(.25,.95,t),false)}
 function drawMap(){
   if(!sizeBoard())return;mapSize=W+'x'+H;P=place(W,H);ball=null;
-  const done=save.lit.length===STARS.length,f=n=>n.toFixed(1),newcomer=!save.played&&!openAll,next=openAll||newcomer?undefined:OPENS[save.opened];
-  let o=`<g transform="translate(${f(P.mx)} ${f(P.my)}) scale(${P.k.toFixed(3)})"><g id="arms"><image href="${plate(P.tall)}" x="-186" y="${-179*P.tall}" width="372" height="${358*P.tall}"/></g>`;
-  STARS.forEach((p,i)=>{if(newcomer&&i)return;const open=isOpen(i),lit=save.lit.includes(i),now=justLit===i;let m='';
-    if(lit)m=`<circle r="13" fill="#060304"/><g ${now?'class="dawn"':''}><circle r="10.500" fill="${AGE[LOOKS[i]]}"/><image data-age="${LOOKS[i]}" href="${portrait(LOOKS[i])}" x="-11" y="-11" width="22" height="22"/></g>${now?'<circle class="ripple" r="4"/>':''}`;
+  const done=allLit(),after=done&&save.second.seen,f=n=>n.toFixed(1),newcomer=!save.played&&!openAll,next=openAll||newcomer?undefined:OPENS[save.opened];
+  let o=`<g transform="translate(${f(P.mx)} ${f(P.my)}) scale(${P.k.toFixed(3)})"><g id="arms"><image ${after?'opacity=".85"':''} href="${plate(P.tall,after)}" x="-186" y="${-179*P.tall}" width="372" height="${358*P.tall}"/></g>`;
+  STARS.forEach((p,i)=>{if(newcomer&&i)return;const open=isOpen(i),lit=save.lit.includes(i),twice=after&&save.second.lit.includes(i),now=justLit===i,lost=(after?save.second.lost:save.lost)[i]??0;let m='';
+    if(lit)m=`<circle r="${twice?16.5:13}" fill="#060304"/>${twice?`<circle r="13.600" fill="none" stroke="${AGE[LOOKS[i]]}" stroke-width="2.400" pathLength="360" stroke-dasharray="140 40" transform="rotate(-25)"/>`:''}<g ${now?'class="dawn"':''}><circle r="10.500" fill="${AGE[LOOKS[i]]}"/><image data-age="${LOOKS[i]}" href="${portrait(LOOKS[i])}" x="-11" y="-11" width="22" height="22"/></g>${now?'<circle class="ripple" r="4"/>':''}`;
     else if(open)m=`<circle r="10" fill="#060304"/><circle ${fresh?.includes(i)?'class="draw"':''} r="7.200" fill="#140907" stroke="#fff0d8" stroke-width="2.600"/>`;
     else m='<circle r="7" fill="#060304"/><circle r="4" fill="#94684f"/>';
-    if(open||lit)for(let j=0,n=min(12,save.lost[i]??0);j<n;j++){const a=hash(i,j)*TAU,d=15+hash(j,i+9)*5;m+=`<circle cx="${f(d*cos(a))}" cy="${f(d*sin(a))}" r="1.500" fill="#e47d51"/>`}
-    o+=`<g role="button" tabindex="${i===selected?0:-1}" data-i="${i}" transform="translate(${f(p.x)} ${f(p.y*P.tall)})" aria-label="${p.name}, ${lit?'alight':open?'ready to light':'not open yet'}"><circle class="hit" r="25"/>${m}<circle class="pick" r="19" pathLength="360" stroke-dasharray="265 95" transform="rotate(-32)"/></g>`});
+    if(open||lit)for(let j=0,n=min(12,lost);j<n;j++){const a=hash(i,j)*TAU,d=(twice?17:15)+hash(j,i+9)*5;m+=`<circle cx="${f(d*cos(a))}" cy="${f(d*sin(a))}" r="1.500" fill="#e47d51"/>`}
+    o+=`<g role="button" tabindex="${i===selected?0:-1}" data-i="${i}" transform="translate(${f(p.x)} ${f(p.y*P.tall)})" aria-label="${p.name}, ${twice?'lit twice':lit?'alight':open?'ready to light':'not open yet'}"><circle class="hit" r="25"/>${m}<circle class="pick" r="19" pathLength="360" stroke-dasharray="265 95" transform="rotate(-32)"/></g>`});
   o+='</g>';
   // What opens next: a comet on its way round the star.
   if(next!==undefined){const at=P.from+(P.to-P.from)*clamp(save.bar/barSize()),[hx,hy]=spot(P.R,at),tick=d=>`M${spot(P.R-5,d)}L${spot(P.R+5,d)}`,tail=[...Array(61).keys()].map(j=>[at-(at-P.from)*j/60,3.4*(1-j/60)+1]),left=Math.ceil(barSize()-save.bar);
     o+=`<path d="${track(P.R,P.from,P.to)}" fill="none" stroke="#5b3d30" stroke-width="2"/><path d="${tick(P.from)}${tick(P.to)}" stroke="#94684f" stroke-width="2"/><path fill="#fff0d8" d="M${tail.map(([d,e])=>spot(P.R+e,d)).join('L')}L${tail.reverse().map(([d,e])=>spot(P.R-e,d)).join('L')}Z"/><circle cx="${hx}" cy="${hy}" r="6" fill="#fff"/><path id="wayPath" d="${track(P.R+12,P.from-8,P.to+8)}" fill="none"/><text id="way" text-anchor="middle"><textPath href="#wayPath" startOffset="50%">${points(left)} point${left===1?'':'s'} to <tspan class="what">${prize(next)}</tspan></textPath></text>`}
-  $('sky').setAttribute('viewBox',`0 0 ${W} ${H}`);$('sky').classList.toggle('done',done);$('sky').innerHTML=o;
+  $('sky').setAttribute('viewBox',`0 0 ${W} ${H}`);$('sky').innerHTML=o;
   // Long names are drawn a touch smaller, so they stay on the track.
   const way=$('way');if(way){const room=$('wayPath').getTotalLength()-4,long=way.getComputedTextLength();if(long>room)way.style.fontSize=`${15*room/long}px`}
   for(const img of $('sky').querySelectorAll('image[data-age]')){const age=+img.dataset.age,update=()=>{if(!img.isConnected)return;if(!bodies[age].ready)return requestAnimationFrame(update);img.setAttribute('href',portrait(age))};if(!bodies[age].ready)requestAnimationFrame(update)}
-  $('tally').hidden=$('found').hidden=newcomer;$('tally').textContent=done?'Every star is alight':`${save.lit.length} of ${STARS.length} alight`;
+  $('tally').hidden=$('found').hidden=newcomer;$('tally').textContent=after&&save.second.lit.length?save.second.lit.length===STARS.length?'Every star is lit twice':`${save.second.lit.length} of ${STARS.length} lit twice`:done?'Every star is alight':`${save.lit.length} of ${STARS.length} alight`;
   $('news').textContent=untold&&fresh?.length?`New: ${fresh.map(nameOf).join(', ')}`:!newcomer&&!knows('choose')&&STARS.some((_,i)=>i&&isOpen(i))?'Tap any star on the map to choose it.':'';
   try{if(sessionStorage.getItem('last-light-erased')){sessionStorage.removeItem('last-light-erased');$('news').textContent='Progress erased.'}}catch{}
   $('fusionCount').textContent=`${save.found.length} of ${Object.keys(FUSIONS).length}`;
   $('about').style.bottom=P.words===null?'':P.words+'px';
+  // Which light to choose sits where the comet was. On its side it's the last line of the words.
+  const L=$('lights');L.hidden=!after;if(P.words===null)$('about').append(L);else{$('launch').before(L);L.style.top=H-P.words+10+'px'}
   Object.assign($('launch').style,{left:P.x+'px',top:P.y+'px',width:2*P.r+'px',height:2*P.r+'px'});drawSelection()}
 /** What opens before the item at this place in OPENS, in words: "Two other stars and two upgrades". */
 function ahead(at){const next=OPENS.slice(save.opened,at),stars=next.filter(o=>typeof o==='number').length,ups=next.flat().filter(o=>typeof o==='string').length,say=(n,one)=>`${['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven'][n]??n} ${n===1?one:one+'s'}`;
   const parts=[stars&&say(stars,'other star'),ups&&say(ups,'upgrade').replace(/^./,c=>stars?c.toLowerCase():c)].filter(Boolean);return parts.join(' and ')+(stars+ups===1?' opens':' open')}
 function drawSelection(){
-  const i=selected,p=STARS[i],open=isOpen(i),lit=save.lit.includes(i),wait=OPENS.indexOf(i)-save.opened,age=LOOKS[i],root=document.documentElement.style;
+  const i=selected,p=STARS[i],open=isOpen(i),lit=book().lit.includes(i),wait=OPENS.indexOf(i)-save.opened,age=LOOKS[i],root=document.documentElement.style;
   for(const el of $('sky').querySelectorAll('[data-i]')){el.setAttribute('aria-pressed',+el.dataset.i===i);el.setAttribute('tabindex',+el.dataset.i===i?0:-1)}
   $('starName').textContent=p.name;
-  $('description').textContent=save.lit.length===STARS.length&&justLit>=0?'You lit all twelve. The embers are the ones you lost on the way.':!save.played&&!openAll?'Every star in the galaxy has gone dark. Bring back the first one.':open?p.twists.map(t=>LINE[t]).join(' ')||(knows('choose')?'':'A quiet star. Nothing unusual.'):wait?`${ahead(OPENS.indexOf(selected))} before this one. Every run’s points bring it closer.`:'This star opens next. Every run’s points bring it closer.';
-  $('again').hidden=i!==0||!save.played||!knows('choose');
+  $('description').textContent=second()?[...p.twists.map(t=>STILL[t]??LINE[t]),addsTo(p.twists)].join(' '):!save.played&&!openAll?'Every star in the galaxy has gone dark. Bring back the first one.':open?p.twists.map(t=>LINE[t]).join(' ')||(knows('choose')?'':'A quiet star. Nothing unusual.'):wait?`${ahead(OPENS.indexOf(selected))} before this one. Every run’s points bring it closer.`:'This star opens next. Every run’s points bring it closer.';
+  $('asBefore').setAttribute('aria-pressed',!second());$('secondLight').setAttribute('aria-pressed',second());
+  $('again').hidden=second()||i!==0||!save.played||!knows('choose');
   root.setProperty('--star',lit?AGE[age]:'#fff0d8');root.setProperty('--on',lit?ON[age]:'#140907');
   const b=$('launch'),back=STARS[save.chosen].name;b.setAttribute('aria-label',open?`${lit?'Play again':'Ignite'}: ${p.name}`:`Back to ${back}`);
   if(T-swungAt>SWING||calm.matches)return label();b.getAnimations().forEach(x=>x.cancel());b.animate([{opacity:1},{opacity:0}],140).onfinish=()=>{label();b.animate([{opacity:0},{opacity:1}],260)}}
 function label(){
-  const i=selected,open=isOpen(i),lit=save.lit.includes(i),b=$('launch'),back=STARS[save.chosen].name;b.style.color=lit?'#12161f':'';
+  const i=selected,open=isOpen(i),{lit:all,best:tops}=book(),lit=all.includes(i),b=$('launch'),back=STARS[save.chosen].name;b.style.color=lit?'#12161f':'';
   // "Play again" is 4.3 letters wide, and sits inside the star's innermost ring even as the ring shifts.
-  b.style.fontSize=lit?clamp(2*sqrt(max(0,(BODY[LOOKS[i]].at(-1)[2]*P.r*.9)**2-18**2))/4.3,16,24)+'px':'';b.innerHTML=lit?`Play again${save.best[i]?`<small>Best ${points(save.best[i])}</small>`:''}`:open?'Ignite':`Back to<br>${back}`}
+  b.style.fontSize=lit?clamp(2*sqrt(max(0,(BODY[LOOKS[i]].at(-1)[2]*P.r*.9)**2-18**2))/4.3,16,24)+'px':'';b.innerHTML=lit?`Play again${tops[i]?`<small>Best ${points(tops[i])}</small>`:''}`:open?'Ignite':`Back to<br>${back}`}
+/** Starts the big star's change from what it shows now. */
+function turnOver(){swung=aimed;Object.assign(glow,{age0:glow.age,on0:glow.on});if(pane)onto(was,()=>{g.clearRect(0,0,was.width,was.height);g.drawImage(pane,0,0)});swungAt=performance.now()/1000}
+function chooseLight(on){if(settling())return;wake();audio?.pick();if(on===second())return;turnOver();save.second.on=on;$('news').textContent='';keep();drawSelection()}
+$('asBefore').onclick=()=>chooseLight(false);$('secondLight').onclick=()=>chooseLight(true);
 function choose(i){
-  if(i!==selected){if(!knows('choose')){learn('choose');$('news').textContent=''}swung=aimed;Object.assign(glow,{age0:glow.age,on0:glow.on});if(pane)onto(was,()=>{g.clearRect(0,0,was.width,was.height);g.drawImage(pane,0,0)});swungAt=performance.now()/1000;justLit=-1}
+  if(i!==selected){if(!knows('choose')){learn('choose');$('news').textContent=''}turnOver();justLit=-1}
   selected=i;if(isOpen(i)){save.chosen=i;keep()}
   wake();audio?.pick();drawSelection()}
 $('launch').onclick=()=>{if(settling())return;if(!isOpen(selected))return choose(save.chosen);const[x,y]=onMap(selected);rose={i:selected,x:P.x,y:P.y,r:P.r,from:atan2(y-P.y,x-P.x)};wake();audio?.pick();start(knows('tap')?undefined:FIRST_SKY);roseAt=performance.now()/1000;for(const id of['hud','foot'])$(id).animate?.([{opacity:0},{opacity:0,offset:.7},{opacity:1}],calm.matches?0:1300);board.focus()};
@@ -908,7 +947,48 @@ function showMap(){mapAt=performance.now()/1000;
   if(!isOpen(save.chosen))save.chosen=0;
   const unlocked=fresh?.find(o=>typeof o==='number');
   if(unlocked!==undefined)save.chosen=unlocked;
-  selected=save.chosen;swungAt=-9;drawMap();justLit=-1;untold=false;audio?.menu()}
+  selected=save.chosen;swungAt=-9;drawMap();justLit=-1;untold=false;if(allLit()&&!save.second.seen)startFinale();else audio?.menu()}
+
+// ---- The finale. It plays once, when every star is alight: the stars catch fire again in the order they were lit, the embers of
+// lost runs drift into the arms, and the arms light up and turn. Everything drawn is a function of its own clock ----
+const FINALE={stars:1.2,last:5.8,embers:6.2,arms:8,words:11,button:11.8,sooner:1.2,skip:.6,deaf:.5}; // seconds. sooner: how much earlier the arms and words come with no embers
+let finale=null;
+/** When star n of the finale catches fire. The last one keeps everyone waiting. */
+const firesAt=n=>n===STARS.length-1?FINALE.last:FINALE.stars+.5*n-.012*n*n;
+function startFinale(){const lost=runsLost();finale={t:0,rang:0,lost,cut:lost?0:FINALE.sooner,done:false,endedAt:0,order:[...save.lit]};
+  $('map').classList.add('away');$('finale').hidden=false;$('finaleSays').className=$('finaleGo').className='';$('finaleTitle').textContent='';$('finaleText').textContent='';dust(1);dust(1,true);$('finale').focus();
+  if(calm.matches)return endFinale();
+  // Sound needs a touch first. Someone who opens the game here gives it one.
+  if(!audio){finale.waiting=true;says('The galaxy is waiting','Tap to light it.')}else audio.finale()}
+function says(title,text){$('finaleTitle').textContent=title;$('finaleText').textContent=text;$('finaleSays').className='on'}
+function endFinale(){const F=finale;if(F.done)return;F.done=true;F.waiting=false;F.endedAt=T;F.t=max(F.t,FINALE.words-F.cut);save.second.seen=save.second.on=true;keep();if(!F.held){F.held=true;audio?.finaleChord()}
+  says('Every star is alight',F.lost?`You lost ${F.lost===1?'one run':`${points(F.lost)} runs`} on the way. ${F.lost===1?'It’s':'They’re'} in the arms now.`:'Not one went dark.');$('finaleText').append(Object.assign(document.createElement('span'),{textContent:'Now each star can be lit again, with something new to face.'}))}
+function skipFinale(){const F=finale;if(!F||F.done)return;if(F.waiting){F.waiting=false;$('finaleSays').className='';return audio?.finale()}if(F.t>FINALE.skip){F.t=FINALE.button-F.cut;endFinale()}}
+function closeFinale(){if(!finale?.done||T-finale.endedAt<FINALE.deaf)return;finale=null;$('finale').hidden=true;$('map').classList.remove('away');mapAt=performance.now()/1000;drawMap();audio?.menu(3);
+  if(!calm.matches)for(const el of[$('map'),board])el.animate([{opacity:0},{opacity:1}],600);$('launch').focus({preventScroll:true})}
+$('finale').onclick=skipFinale;$('finaleGo').onclick=e=>{e.stopPropagation();closeFinale()};
+document.addEventListener('keydown',e=>{if(finale&&!finale.done&&['Enter',' ','Escape'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();wake();skipFinale()}},true);
+function drawFinale(dt){if(!sizeBoard())return;const F=finale;if(!F.waiting||F.t<.9)F.t+=dt;const t=F.t,late=t+F.cut,still=calm.matches,n=STARS.length;
+  if(!F.done&&!F.waiting){while(F.rang<n&&t>=firesAt(F.rang))audio?.finaleNote(F.rang++);if(F.lost&&!F.sifted&&t>=FINALE.embers){F.sifted=true;audio?.finaleEmbers()}
+    if(!F.held&&late>=FINALE.arms){F.held=true;audio?.finaleChord()}if(late>=FINALE.words)endFinale()}
+  if(F.done&&!$('finaleGo').className&&(still||late>=FINALE.button)){$('finaleGo').className='on';$('finaleGo').focus({preventScroll:true})}
+  const K=wide?min(W/350,H/250):W/350,tall=wide?.6:clamp((.56*H-200)/(160*K),.8,1.45),q=late-FINALE.arms,spin=still||q<0?0:q<2?.015*q*q:.06*(q-1),lit=still?1:ease(0,2.8,q);
+  g=G;g.setTransform(D,0,0,D,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#060304';g.fillRect(0,0,W,H);
+  g.save();g.translate(wide?W*.6:W/2,H*.44);const show=still?1:ease(0,.8,t);
+  const arms=(on,o)=>{const c=dust(1,on);g.save();g.scale(K,K*tall);g.rotate(spin);g.globalAlpha=o;g.drawImage(c,-186,-179,372,358);g.restore()};
+  if(lit<1)arms(false,show);
+  if(lit>0){g.save();if(lit<1){g.beginPath();for(let j=0;j<120;j++){const a=j/120*TAU,d=K*(200*lit+6*sin(5*a+1)*sin(3*a+t));g.lineTo(d*cos(a),d*tall*sin(a))}g.clip();g.fillStyle='#060304';g.fillRect(-W,-H,2*W,2*H)}arms(true,1);g.restore()}
+  const at=(x,y)=>[K*(x*cos(spin)-y*sin(spin)),K*tall*(x*sin(spin)+y*cos(spin))];
+  // The embers let go and follow their own arm inward.
+  if(F.lost&&!still)STARS.forEach((p,i)=>{for(let j=0,m=min(12,save.lost[i]??0);j<m;j++){const a0=hash(i,j)*TAU,d0=15+hash(j,i+9)*5,v=ease(0,1.8,t-FINALE.embers-.6*hash(i,j+30)),o=show*(1-ease(8.4,10.4,t));if(o<=0)continue;
+    let x=p.x,y=p.y;if(i===11){const a=a0+TAU*v,d=d0*(1-v);x+=d*cos(a);y+=d*sin(a);[x,y]=at(x,y)}else{const k=min(7,(i>>1)+v*(.9+1.6*hash(j,i+50))),a=i%2*PI+k*.6+.5,d=158-k*19.5,w=v*(hash(i+3,j)-.5)*24;[x,y]=at((d+w)*cos(a),(d+w)*sin(a));x+=K*d0*(1-v)*cos(a0);y+=K*d0*(1-v)*sin(a0)}
+    disc(x,y,K*lerp(1.5,.8,v),'#e47d51',o)}});
+  F.order.forEach((i,k)=>{const p=STARS[i],[x,y]=at(p.x,p.y),r=13*K,age=LOOKS[i],since=still?9:t-firesAt(k),last=k===n-1,b=bodies[age];g.save();g.translate(x,y);
+    if(since<0){disc(0,0,r+2*K,'#060304',show);disc(0,0,r-1,'#140907',show);arc(0,0,r-1,0,TAU,2,'#7d2412',show)}
+    else{const v=clamp(since/(last?1.4:.7)),c=r*(last?5:2.4)*(1-v)**2;if(c>r){g.beginPath();for(let j=0;j<120;j++){const a=j/120*TAU,d=c*torn(a,i);g.lineTo(d*cos(a),d*sin(a))}g.fillStyle=AGE[age];g.fill()}
+      disc(0,0,r+1.5*K,'#060304');if(since<.09)disc(0,0,r*1.6,'#ffffff');else if(b?.ready){const z=r*b.width/b.r;g.imageSmoothingQuality='high';g.drawImage(b,-z/2,-z/2,z,z)}else disc(0,0,r,AGE[age])}
+    g.restore()});
+  g.restore()}
 $('skip').onclick=()=>{learn(...LESSONS);if(held){const show=held;held=null;return show()}board.focus()};
 let leaving=false;
 $('leave').onclick=()=>{if(begun&&!s.ending&&!leaving){leaving=true;return}leaving=false;if(begun&&!s.ending){s.endless===null?opening=settle(false):settleEndless();untold=true}showMap()};
@@ -919,12 +999,12 @@ function frame(now){const dt=min(.1,(now-last)/1000);last=now;T=now/1000;work(be
   if(begun&&!paused&&!s.ending&&!s.offer&&!fusing&&T-backAt>.8&&T-turnedAt>1.2&&$('map').hidden&&!lesson?.halt){acc+=dt*(watching()?max(2,speed):speed);while(acc>=R.tick&&!s.ending&&!s.offer){acc-=R.tick;const e=step(s);if(e.length||s.ending)after(e)}}
   if(ended&&!ended.shown&&T>ended.at){ended.shown=true;finish()}
   const n=stageOf(s).fuels,least=s.hole?s.hole.light:min(...(s.suns??[s]).flatMap(o=>o.layers.slice(0,n)),s.mate?s.mate.level:99);
-  if(audio&&!$('map').hidden)audio.idle();else if(audio&&!s.ending)audio.live({hole:!!s.hole,waiting:!!lesson?.halt,stage:s.stage,iron:ironOf(s),low:least<s.layer*.25,empty:least<=0,pouring:s.streams.filter(v=>v.pouring).length,orbits:s.comets.filter(c=>c.loop).length,quiet:paused||!!s.offer||!begun||!!fusing,hush:s.wind?.wait>0||!!fusing,rival:s.rival&&{x:s.rival.x/(R.halfWidth*s.view),near:s.rival.wait>0?0:1-abs(s.rival.at*2-1)}});
-  if($('map').hidden){draw();drawRise();drawFusion()}else drawMenu();requestAnimationFrame(frame)}
+  if(audio&&!$('map').hidden){if(!finale)audio.idle()}else if(audio&&!s.ending)audio.live({hole:!!s.hole,waiting:!!lesson?.halt,stage:s.stage,iron:ironOf(s),low:least<s.layer*.25,empty:least<=0,pouring:s.streams.filter(v=>v.pouring).length,orbits:s.comets.filter(c=>c.loop).length,quiet:paused||!!s.offer||!begun||!!fusing,hush:s.wind?.wait>0||!!fusing,rival:s.rival&&{x:s.rival.x/(R.halfWidth*s.view),near:s.rival.wait>0?0:1-abs(s.rival.at*2-1)}});
+  if(finale)drawFinale(dt);else if($('map').hidden){draw();drawRise();drawFusion()}else drawMenu();if(!well||s.time!==keptAt.run&&T-keptAt.T>2){well=true;keepRun()}requestAnimationFrame(frame)}
 
 // ---- Sound starts with the first touch, as phones require ----
 let audio=null,silent=false;try{silent=localStorage.getItem('last-light-sound')==='off'}catch{}
-function wake(){if(audio){if(audio.ctx.state!=='running'&&!document.hidden)audio.ctx.resume();return}const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;session();try{audio=makeSound(new AC());audio.ctx.resume();audio.levels(PREFS.music,PREFS.fx);if(silent)audio.mute(true);if(!$('map').hidden)audio.menu()}catch{audio=null}}
+function wake(){if(audio){if(audio.ctx.state!=='running'&&!document.hidden)audio.ctx.resume();return}const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;session();try{audio=makeSound(new AC());audio.ctx.resume();audio.levels(PREFS.music,PREFS.fx);if(silent)audio.mute(true);if(!$('map').hidden&&!finale)audio.menu()}catch{audio=null}}
 addEventListener('pointerdown',wake,true);addEventListener('pointerup',wake,true);addEventListener('keydown',wake,true);
 // ambient lets other apps keep playing, and follows the silent switch. playback stops them, and plays through it.
 function session(){try{if(navigator.audioSession)navigator.audioSession.type=PREFS.mix?'ambient':'playback'}catch{}}
@@ -939,7 +1019,7 @@ $('mixAudio').onchange=()=>{PREFS.mix=$('mixAudio').checked;keepPrefs();session(
 $('motion').onchange=()=>{PREFS.motion=$('motion').value;keepPrefs()};
 // Erasing asks twice. Settings stay.
 let eraseAt=0;$('erase').onclick=()=>{const b=$('erase');if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Tap again to erase every star and upgrade';const at=eraseAt=Date.now();setTimeout(()=>{if(eraseAt===at){b.classList.remove('sure');b.textContent='Erase all progress'}},4000);return}
-  try{for(const k of Object.keys(localStorage))if(k.startsWith('last-light-')&&k!=='last-light-settings'&&k!=='last-light-sound'&&k!=='last-light-shape')localStorage.removeItem(k);sessionStorage.setItem('last-light-erased','1')}catch{}location.reload()};
+  try{for(const k of Object.keys(localStorage))if(k.startsWith('last-light-')&&k!=='last-light-settings'&&k!=='last-light-sound'&&k!=='last-light-shape')localStorage.removeItem(k);sessionStorage.setItem('last-light-erased','1')}catch{}erased=true;location.reload()};
 $('sound').onclick=()=>{silent=!silent;audio?.mute(silent);if(!silent)audio?.pick();try{localStorage.setItem('last-light-sound',silent?'off':'on')}catch{}controls()};
 
 // ---- Touch. Drag out from the star for a new loop, or drag a loop's end to move it. Distances are in pixels, divided by u ----
@@ -981,12 +1061,26 @@ document.addEventListener('keydown',e=>{if(!$('map').hidden)return;const busy=e.
   if(e.key==='Enter'){const c=choice==='mate'?s.mate:s.clouds.find(c=>c.id===choice);if(!c||s.offer||s.ending)return;if(tool!=='comet'&&c!==s.mate)return useTool(tool,c);
     let i=s.comets.findIndex(c=>!c.loop);if(i<0)i=s.comets.findIndex(c=>!onLoop(c.loop).length);if(i<0)i=spare++%s.comets.length;send(i,c);return}
   if(e.key===' '){e.preventDefault();$('pause').click()}const q={c:0,s:1,p:2}[e.key];if(q!=null&&!$('tools').children[q].hidden)$('tools').children[q].click();if(e.key==='1')$('x1').click();if(e.key==='2')$('x2').click()});
-document.addEventListener('visibilitychange',()=>{if(audio)document.hidden?audio.ctx.suspend():audio.ctx.resume();if(document.hidden&&begun&&!s.ending){drag=null;paused=true;controls()}});
+document.addEventListener('visibilitychange',()=>{if(audio)document.hidden?audio.ctx.suspend():audio.ctx.resume();if(document.hidden&&begun&&!s.ending){drag=null;paused=true;controls()}if(document.hidden)keepRun()});
+addEventListener('pagehide',()=>keepRun());
 
-function start(n){board.inert=false;twins.length=0;wearSky(save.chosen);first=n??floor(Math.random()*1e6);useTwists(STARS[save.chosen].twists);settled=false;opening=null;$('map').hidden=true;s=newRun(first,{locked:lockedGifts(),turned:s?.turned??0});begun=false;paused=false;drag=null;choice=null;tool='comet';tip='';acc=0;puffs=[];overAt=null;backAt=-9;shown='';lv=[0,0,0];half=[PI,0,0];mid=[-PI/2,PI/2,PI*5/6];born.clear();ended=null;hinting='';came.length=0;lesson=null;tries=0;ringAt=null;scene=0;sceneAt=T;held=null;fusing=null;reserve=[0,0,0];bursts=[];audio?.again();$('card').hidden=true;$('foot').hidden=false;controls()}
+function start(n,light=second()){board.inert=false;twins.length=0;wearSky(save.chosen);first=n??floor(Math.random()*1e6);relit=light;useTwists(relit?secondOf(STARS[save.chosen].twists):STARS[save.chosen].twists);settled=false;opening=null;$('map').hidden=true;s=newRun(first,{locked:lockedGifts(),turned:s?.turned??0});begun=false;paused=false;drag=null;choice=null;tool='comet';tip='';acc=0;puffs=[];overAt=null;backAt=-9;shown='';lv=[0,0,0];half=[PI,0,0];mid=[-PI/2,PI/2,PI*5/6];born.clear();ended=null;hinting='';came.length=0;lesson=null;tries=0;ringAt=null;scene=0;sceneAt=T;held=null;fusing=null;reserve=[0,0,0];bursts=[];audio?.again();$('card').hidden=true;$('foot').hidden=false;controls()}
+// ---- The run being played is kept every two seconds and whenever the page is hidden, so a reload or a closed app picks it up again ----
+// A run counts until its points are added to the galaxy. One started from a link with ?seed= always starts over.
+let well=false,erased=false;const keptAt={run:-1,T:-9}; // well: this page has drawn a whole frame, so what it would keep is known to work
+function keepRun(){if(!well||erased||!begun||!$('map').hidden||ended?.shown||ask.has('seed'))return;keptAt.run=s.time;keptAt.T=T;try{localStorage.setItem(runKey,JSON.stringify(packRun(s,{star:IDS[save.chosen],second:relit,seed:first,speed,tries:0})))}catch{}}
+function dropRun(){try{localStorage.removeItem(runKey)}catch{}}
+/** Picks up the run this phone was playing, paused. False if there isn't one. */
+function resume(){if(ask.has('seed'))return false;let r=null;const was=save.chosen;try{r=JSON.parse(localStorage.getItem(runKey))}catch{}if(!r)return false;
+  // A run that keeps breaking the page is let go after three tries, so the game always opens.
+  const i=IDS.indexOf(r.star),tries=(r.tries??0)+1;let back=null;if(i>=0&&tries<=3)try{localStorage.setItem(runKey,JSON.stringify({...r,tries}));save.chosen=i;save.second.on=r.second===true;start(r.seed,save.second.on);back=unpackRun(r,s)}catch{}
+  if(!back||!R.stages[back.stage]){save.chosen=was;dropRun();return false}
+  s=back;begun=true;speed=r.speed===2?2:1;paused=!s.ending&&!s.offer;
+  if(s.ending)after([]);else if(s.offer){s.stageTime===0?offerStage():offerHalf(false);paused=!!held}
+  controls();return true}
 // The first star is ready at once. The rest are drawn while you play.
 document.fonts?.load('400 20px "Last Light Stencil"');sizeBoard();makeBody(0);work(400);for(let i=1;i<5;i++){makeBody(i);if(SHELL[i].length)makeShell(i)}makeRest();jobs.unshift(...jobs.splice(jobs.indexOf(bite),1));
-const asked=ask.get('seed');const requested=Number(ask.get('star'));if(ask.has('star')&&validStar(requested))save.chosen=requested;start(asked===null?undefined:Number(asked)||0);if(asked===null)showMap();
+const asked=ask.get('seed');const requested=Number(ask.get('star'));if(ask.has('star')&&validStar(requested))save.chosen=requested;if(ask.has('finale')||!resume()){start(asked===null?undefined:Number(asked)||0);if(asked===null)showMap()}
 requestAnimationFrame(t=>{last=t;frame(t)});
 }
 // On the web the game can be installed like an app. This keeps a copy on the phone, so it also opens offline.
