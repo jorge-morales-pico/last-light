@@ -49,7 +49,7 @@ canvas:focus-visible{outline:none}
 .tool{flex:none;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 #tools u{flex:none;width:6px;height:6px;margin-left:-3px;border-radius:50%;box-shadow:0 0 0 1.5px currentColor}#tools button.no{background:var(--ink);color:var(--night)}
 /* A fingertip taps the button a lesson is about */
-#tools button.cue::before{content:"";position:absolute;z-index:1;left:50%;top:50%;width:26px;height:26px;margin:-4px;border-radius:50%;background:var(--ink);opacity:.55;pointer-events:none;animation:fingertip 1.8s infinite}
+#tools button.cue::before{content:"";position:absolute;z-index:1;left:50%;top:50%;width:26px;height:26px;margin:4px 0 0 18px;border-radius:50%;background:var(--ink);opacity:.55;pointer-events:none;animation:fingertip 1.8s infinite}
 @keyframes fingertip{0%{translate:24px 24px;opacity:0}17%{translate:0 0;opacity:.55;scale:1}24%,40%{scale:.8;opacity:.8}52%{scale:1;opacity:.55}70%,100%{scale:1;opacity:0}}
 #tools button[aria-pressed=true]{background:var(--star);color:var(--on)}
 #tools button.cue{outline:3px solid var(--ink);outline-offset:4px}
@@ -133,7 +133,7 @@ main.wide{max-width:none;--side:max(20px,env(safe-area-inset-left),env(safe-area
 <body>
 <main>
 <canvas id="board" tabindex="0" role="application" aria-label="The star and the clouds of fuel around it. Drag out from the star to send a comet, or use the arrow keys to choose a cloud and Enter to use it."></canvas>
-<div id="hud"><p id="stage" class="sr"></p><div id="time"><button type="button" id="pause"></button><button type="button" id="x1" aria-label="Normal speed">1×</button><button type="button" id="x2" aria-label="Double speed">2×</button><button type="button" id="sound"></button><button type="button" id="turn" aria-label="Switch between tall and wide" hidden><svg viewBox="0 0 14 12" style="width:14px"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M1 .75h4.500v10.500H1zM7.500 6.500h5.750v4.750H7.500"/></svg></button><button type="button" id="leave">Galaxy</button><button type="button" id="prefs" hidden aria-haspopup="dialog" aria-label="Settings"><svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.9 9.8L22.8 10.1L22.8 13.9L19.9 14.2L19.1 16.0L21.0 18.4L18.4 21.0L16.0 19.1L14.2 19.9L13.9 22.8L10.1 22.8L9.8 19.9L8.0 19.1L5.6 21.0L3.0 18.4L4.9 16.0L4.1 14.2L1.2 13.9L1.2 10.1L4.1 9.8L4.9 8.0L3.0 5.6L5.6 3.0L8.0 4.9L9.8 4.1L10.1 1.2L13.9 1.2L14.2 4.1L16.0 4.9L18.4 3.0L21.0 5.6L19.1 8.0ZM15.500 12A3.500 3.500 0 1 0 8.500 12A3.500 3.500 0 1 0 15.500 12Z"/></svg></button><button type="button" id="skip" hidden aria-label="Skip lessons">Skip</button></div></div>
+<div id="hud"><p id="stage" class="sr"></p><div id="time"><button type="button" id="pause"></button><button type="button" id="x1" aria-label="Normal speed">1×</button><button type="button" id="x2" aria-label="Double speed">2×</button><button type="button" id="sound"></button><button type="button" id="turn" aria-label="Switch between tall and wide" hidden><svg viewBox="0 0 14 12" style="width:14px"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M1 .75h4.500v10.500H1zM7.500 6.500h5.750v4.750H7.500"/></svg></button><button type="button" id="leave">Galaxy</button><button type="button" id="prefs" hidden aria-haspopup="dialog" aria-label="Settings"><svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.9 9.8L22.8 10.1L22.8 13.9L19.9 14.2L19.1 16.0L21.0 18.4L18.4 21.0L16.0 19.1L14.2 19.9L13.9 22.8L10.1 22.8L9.8 19.9L8.0 19.1L5.6 21.0L3.0 18.4L4.9 16.0L4.1 14.2L1.2 13.9L1.2 10.1L4.1 9.8L4.9 8.0L3.0 5.6L5.6 3.0L8.0 4.9L9.8 4.1L10.1 1.2L13.9 1.2L14.2 4.1L16.0 4.9L18.4 3.0L21.0 5.6L19.1 8.0ZM15.500 12A3.500 3.500 0 1 0 8.500 12A3.500 3.500 0 1 0 15.500 12Z"/></svg></button><button type="button" id="skip" hidden aria-label="Skip this lesson">Skip</button></div></div>
 <i id="edge"></i><p id="score" hidden></p>
 <div id="foot"><p id="msg" class="sr" aria-live="polite"></p><p id="shout" aria-hidden="true"></p><div id="tools"><button type="button"></button><button type="button"></button><button type="button"></button></div></div>
 <div id="card" hidden><div id="cardtop"><h2 id="title"></h2><button type="button" id="reroll"></button></div><p id="text"></p><div id="picks"></div></div>
@@ -366,8 +366,8 @@ function drawFusion(){if(!fusing)return;const t=T-fusing.at,still=calm.matches,d
 const fuseScale=()=>{if(!fusing||calm.matches)return 1;const t=T-fusing.at;return 1-.04*ease(.9,1.15,t)*(1-ease(1.2,1.3,t))+.08*ease(1.2,1.38,t)*(1-ease(1.5,2.1,t))};
 
 // ---- Cues. What used to be said in words. How each one looks and sounds is in docs/art-direction.md, "Cues instead of words" ----
-const CUE={story:[1.6,2.4,2.4,2.6,2,2],fuel:3,stages:3.2,halves:2.4,low:.25,safe:.35}; // seconds each one lasts, and when a fuel counts as low and as safe again
-let nudge=null,beatAt=-9,arriving=null,newStage=null,stageAt=-9,ironFrom=-9,noAt=-9,shake={},snap=null,lows=[[],[]],shade=[[],[]],fallen=[],aimedAt=new Set(),tickAt=-9,cued='',shouted='',startAt=-9;
+const CUE={story:[1.6,2.4,2.4,2.6,2,2],fuel:3,stages:4,halves:2.4,low:.25,safe:.35}; // seconds each one lasts, and when a fuel counts as low and as safe again
+let nudge=null,beatAt=-9,arriving=null,newStage=null,stageAt=-9,ironFrom=-9,noAt=-9,shake={},snap=null,lows=[[],[]],shade=[[],[]],fallen=[],aimedAt=new Set(),lifePop=[],farOff=null,tickAt=-9,cued='',shouted='',startAt=-9;
 const calmCues=()=>{nudge=arriving=newStage=snap=null;beatAt=stageAt=ironFrom=noAt=-9;shake={};lows=[[],[]];shade=[[],[]];fallen=[];cued=''};
 /** How long the lesson showing now has been on. The opening waits until the star has risen. */
 const beatTime=()=>T-max(sceneAt,roseAt+RISE);
@@ -397,7 +397,7 @@ function drawArrival(q,BAND){if(!arriving)return;const{f,at}=arriving,t=T-at,sti
 /** The star's new color rolls out behind the clouds. */
 function drawStageWave(E,q){const p=(T-stageAt)/.9;if(p<0||p>=1||calm.matches)return;const e=1-(1-p)**2;arc(0,0,lerp(E+20*q,hypot(W,H)*.6,e),0,TAU,lerp(28,4,p)*q,AGE[s.stage],.5*(1-p))}
 /** A fingertip, resting just below what it touches. down: 0 lifted, 1 pressed. */
-function finger(x,y,down,o=1){const q=U/1.083,r=13*q*(1-.2*down);disc(x+9*q*(1-down*.4),y+9*q*(1-down*.4),r,'#fff0d8',(.55+.2*down)*o)}
+function finger(x,y,down,o=1){const q=U/1.083,r=13*q*(1-.2*down);const at=9*q*(1-down*.4);arc(x+at,y+at,r+.75*q,0,TAU,1.5*q,TAG,.7*o);disc(x+at,y+at,r,'#fff0d8',(.55+.2*down)*o)}
 /** Plays the sound of a lesson as it comes on, moves it along when it's over, and starts what a new stage shows. */
 function cues(){const id=lesson?lesson.id+(lesson.id==='story'?scene:''):'';
   if(lesson&&id!==cued&&(lesson.id!=='story'||T-roseAt>=RISE)){if(lesson.id!=='story'||scene===0||!cued.startsWith('story'))sceneAt=T;if(audio){if(lesson.id==='story')[()=>{},()=>audio.press(),()=>audio.push(),()=>audio.heart(),()=>audio.bloom(s.clouds.length),()=>audio.arrive2()][scene]();if(lesson.id==='stages')audio.five()}
@@ -537,7 +537,7 @@ function draw(){
   const aim=drag?.loop,lit=new Set(aim?onLoop(aim).map(c=>c.id):drag?.cloud?[drag.cloud.id]:choice!=null&&choice!=='mate'?[choice]:[]),fast=has(s,'after')&&s.shock>0||has(s,'sail')&&s.wind?.wait<=0||has(s,'gasp')&&s.layers.some((x,f)=>f<N&&x<=0);
   g.globalAlpha=1;g.save();
   if(gone<1&&!(s.ending==='supernova'&&fall>=1)){if(fall)g.scale(1-fall**3*.97,1-fall**3*.97);
-    if((drag?.tool||tool)==='stream'&&!s.ending)eachSun(()=>path(Array.from({length:120},(_,i)=>[reachOf(s)*u*cos(i/120*TAU),reachOf(s)*u*sin(i/120*TAU)]),2.2+1.8*(calm.matches?ceil01(shaking('reach',.4)):sin(PI*shaking('reach',.4))),INK,.95,[2.2,8],1));
+    if((drag?.tool||tool)==='stream'&&!s.ending)eachSun(()=>path(Array.from({length:120},(_,i)=>[reachOf(s)*u*cos(i/120*TAU),reachOf(s)*u*sin(i/120*TAU)]),2.2+1.8*(calm.matches?ceil01(shaking('reach',.8)):sin(PI*shaking('reach',.8))),INK,.95,[2.2,8],1));
     if(!gone){drawPlanets(aim?.6:1);drawWind(E,q)}
     if(!gone)s.comets.forEach((c,i)=>{if(c.loop&&!c.mate&&!(drag?.comet===i&&aim))drawLoop(c.loop,onLoop(c.loop),false,aim?.4:1)});
     if(!gone)for(const c of s.comets)if(c.pending?.loop){
@@ -553,7 +553,7 @@ function draw(){
       const o=s.suns?.[m.sun??0]??{x:0,y:0},a=atan2(c.y-o.y,c.x-o.x),d=hypot(c.x-o.x,c.y-o.y)*u,B=BAND+5,A=min(d-12*kc,max(B,m.length*u)),w=s.shock>0?1.8:1;g.save();g.translate(o.x*u,o.y*u);g.rotate(a);
       for(const[e,col]of[[2.5,TAG],[0,HUE[c.fuel]]]){g.fillStyle=col;g.beginPath();g.moveTo(A,-2.5*w-e);g.lineTo(B,-7*w-e);g.lineTo(B,7*w+e);g.lineTo(A,2.5*w+e);g.fill()}
       if(m.pouring)for(let j=0;j<4;j++){const z=1-((s.time*(s.shock>0?2:.9)+j/4)%1),x=lerp(B,A,z),y=lerp(5.4,1.6,z)*w;path([[x+4,-y],[x,0],[x+4,y]],1.8,TAG,.6)}g.restore()}
-    const seen=onStage(4),fade=s.quasar&&s.ending?1-ease(0,.6,over):1;for(const[i,c]of s.clouds.entries()){if(!seen||seen<1&&T-sceneAt<i*.25||fade<=0)continue;g.globalAlpha=fade;if(gone<.6){drawCloud(c,lit.has(c.id));const dim=lit.has(c.id)||lesson?.cloud===c||nudge?.cloud===c?0:shade[nearSun(s,c.x,c.y)][c.fuel]??0;if(dim>.01)disc(c.x*u,c.y*u,29.500*kc*(1+R.nursery.size*ripeOf(c)),ground,dim)}}
+    const seen=onStage(4),fade=s.quasar&&s.ending?1-ease(0,.6,over):1;for(const[i,c]of s.clouds.entries()){if(!seen||seen<1&&T-sceneAt<i*.25||fade<=0)continue;g.globalAlpha=fade;if(gone<.6){const off=c===farOff&&!calm.matches?4*sin((T-noAt)*60)*ceil01(shaking('reach',.3)):0;g.translate(off,0);drawCloud(c,lit.has(c.id)||c===farOff&&shaking('reach',.8)>0);g.translate(-off,0);const dim=lit.has(c.id)||lesson?.cloud===c||nudge?.cloud===c?0:shade[nearSun(s,c.x,c.y)][c.fuel]??0;if(dim>.01)disc(c.x*u,c.y*u,29.500*kc*(1+R.nursery.size*ripeOf(c)),ground,dim)}}
     if(s.mate&&gone<.6)drawMate(q,aim&&nearMate(aim.x,aim.y)||choice==='mate');
     if(aim)drawLoop(aim,onLoop(aim),true);
     if(snap){const p=(T-snap.at)/.25;if(p>=1)snap=null;else{const m=calm.matches?1:1-p;path(px(curve(loopTo(s,snap.loop.x*m,snap.loop.y*m))),2.2,'#ffffff',.9,[5,6],1)}}
@@ -588,6 +588,8 @@ function draw(){
       if(fl&&has(s,'flare')){const on=fl.wait<=0;arc(0,0,BAND+9*q,m-hf,m+hf,2.4*q,'#ffffff',on||calm.matches?.95:.4+.4*sin(T*9),'round');
         if(on)for(let i=0;i<34;i++){const r0=hash(i,f),r1=hash(i,f+9),p=calm.matches?r0:(T*(.5+.4*r1)+r0)%1,a=m+(hash(i,f+20)*2-1)*hf,r=BAND+(1-p)*62*q;disc(r*cos(a),r*sin(a),(.9+1.3*p)*q,hue,min(1,p*3))}}
       else if(fl){const on=fl.wait<=0,z=on?.35+.8*L:.35+.6*(1-fl.wait/R.flare.warn),o=on||calm.matches?1:.88+.12*sin(T*7);for(const e of[-1,1]){const at=m+e*(max(hs,.2)+.08);arch(at,E+11*q,z*q,on?hue:'#ffffff',o)}
+        // The burn itself: dark notches race along the crown toward the mark.
+        if(on&&!calm.matches)for(const e of[-1,1])for(let j=0;j<3;j++){const a=m+e*hs*(1-(T*1.6+j/3)%1);path([[cos(a)*(BAND-w/2),sin(a)*(BAND-w/2)],[cos(a)*(BAND+w/2),sin(a)*(BAND+w/2)]],2.6*q,TAG,.8)}
         if(on)for(let i=0;i<34;i++){const r0=hash(i,f),r1=hash(i,f+9),p=calm.matches?r0:(T*(.5+.4*r1)+r0)%1,a=m+(hash(i,f+20)*2-1)*hs,r=BAND+p*46*q;disc(r*cos(a),r*sin(a),(1.9-1.2*p)*q,hue,1-p)}}}
     for(const p of puffs){const z=(T-p.at)/.8;if(z<0||z>1||p.fuel>=N||p.fuel<0)continue;const f=p.fuel;arc(0,0,BAND+z*16*q,mid[f]-half[f]*lv[f],mid[f]+half[f]*lv[f],4*q*(1-z)+.5,'#ffffff',.9*(1-z))}puffs=puffs.filter(p=>T-p.at<.8);
     const low=lv.slice(0,N).indexOf(min(...lv.slice(0,N)));
@@ -606,10 +608,10 @@ function draw(){
   if(s.hole&&!s.ending)for(const c of s.comets)if(falling(s,c)){const z=calm.matches?.5:(T/.55)%1;arc(c.loop.x*u,c.loop.y*u,(18-10*z)*q,0,TAU,2.2*q,'#ffffff',.35+.65*z)}
   if(s.hole&&gone)disc(0,0,E+hypot(W,H)*gone**2,'#000000');
   if(s.quasar&&s.ending)drawQuasar(E,q,over);
-  if(!s.ending&&rising()>=1)drawCue();
+  lifePop=[];if(!s.ending&&rising()>=1)drawCue();
   g.restore();
   // The star's whole life, top right. The ring around the current stage fills as it passes.
-  if(s.endless===null&&(!s.offer||held)&&s.ending!=='supernova'&&lesson?.id!=='story'){const pad=wide?$('hud').offsetLeft-20:0;let x=W-136-pad-(R.hole.on?32:0);path([[x,31],[W-31-pad,31]],.8,IDLE,.35);[3,4.4,6.2,8.6,11.4].forEach((r,i)=>{x+=[0,17,21,27,33][i];disc(x,31,r+2.5,TAG);i<=s.stage?disc(x,31,r*(i===s.stage&&!calm.matches?1+.5*sin(PI*clamp((T-stageAt)/.5)):1),AGE[i]):arc(x,31,r,0,TAU,1,IDLE,.7);if(i===s.stage&&!s.ending){if(calm.matches&&T-stageAt<1)arc(x,31,r+8,0,TAU,3,AGE[i]);arc(x,31,r+4,0,TAU,1.6,IDLE,.5);arc(x,31,r+4,-PI/2,-PI/2+TAU*s.stageTime/stageOf(s).seconds,2,iron&&(calm.matches||sin(T*6)>0)?'#ffbe4c':'#ffffff')}});if(R.hole.on){x+=32;disc(x,31,13.9,TAG);disc(x,31,11.4,'#000000');arc(x,31,11.4,0,TAU,1,IDLE,.7);if(s.hole)arc(x,31,15.4,-PI/2,-PI/2+TAU*clamp(max(0,s.hole.time)/R.hole.seconds),2,'#cfe4ff')}}
+  if(s.endless===null&&(!s.offer||held)&&s.ending!=='supernova'&&lesson?.id!=='story'){const pad=wide?$('hud').offsetLeft-20:0;let x=W-136-pad-(R.hole.on?32:0);path([[x,31],[W-31-pad,31]],.8,IDLE,.35);[3,4.4,6.2,8.6,11.4].forEach((r,i)=>{x+=[0,17,21,27,33][i];disc(x,31,r+2.5,TAG);i<=s.stage||lifePop[i]?disc(x,31,r*(lifePop[i]||1)*(i===s.stage&&!calm.matches?1+.5*sin(PI*clamp((T-stageAt)/.5)):1),AGE[i]):arc(x,31,r,0,TAU,1,IDLE,.7);if(i===s.stage&&!s.ending){if(calm.matches&&T-stageAt<1)arc(x,31,r+8,0,TAU,3,AGE[i]);arc(x,31,r+4,0,TAU,1.6,IDLE,.5);arc(x,31,r+4,-PI/2,-PI/2+TAU*s.stageTime/stageOf(s).seconds,2,iron&&(calm.matches||sin(T*6)>0)?'#ffbe4c':'#ffffff')}});if(R.hole.on){x+=32;disc(x,31,13.9,TAG);disc(x,31,11.4,'#000000');arc(x,31,11.4,0,TAU,1,IDLE,.7);if(s.hole)arc(x,31,15.4,-PI/2,-PI/2+TAU*clamp(max(0,s.hole.time)/R.hole.seconds),2,'#cfe4ff')}}
   hud();tools();say(advice());shout()}
 
 // ---- Words ----
@@ -627,8 +629,12 @@ const endIt=t=>t.startsWith('Paused')?t:t.split('<small>').map((q,i)=>{const end
 const say=t=>{if(t!==said)$('msg').innerHTML=(said=t)&&`<span>${endIt(t)}</span>`};
 // A hint shows only the first few times it applies. After that the board speaks for itself.
 let used={},told={},hinting='';const hint=(key,text,times=2)=>{if((told[key]??0)>=times&&hinting!==key)return'';if(hinting!==key){hinting=key;told[key]=(told[key]??0)+1}return text};
-let ironAt=-99,tryAt={};const note=(text,secs=4)=>{tip=text;tipAt=T;tipFor=secs};let tipFor=3;
-function advice(){nudge=null;const a=advise();if(!begun&&!nudge&&!lesson&&!s.offer&&!paused&&T-startAt>4)nudge={cloud:s.mate??closest(s.clouds)};if(arriving||T-stageAt<2.5)nudge=null;if(!a)hinting='';return a}
+let lowSince=0,ironAt=-99,tryAt={};const note=(text,secs=4)=>{tip=text;tipAt=T;tipFor=secs};let tipFor=3;
+function advice(){nudge=null;const a=advise();if(!begun&&!nudge&&!lesson&&!s.offer&&!paused&&T-startAt>4)nudge={cloud:s.mate??closest(s.clouds)};if(arriving||T-stageAt<2.5)nudge=null;
+  // Low for a while with a comet at rest: the fingertip points at the nearest cloud of that fuel.
+  if(!nudge&&!lesson&&begun&&!s.hole&&!s.offer&&!s.ending&&!paused&&!fusing&&tool==='comet'){let at=-1,f=-1;lows.forEach((L,i)=>L.forEach((on,q)=>{if(on&&(f<0||(s.suns??[s])[i].layers[q]<(s.suns??[s])[at].layers[q])){at=i;f=q}}));
+    if(f<0||!s.comets.some(c=>!c.loop))lowSince=T;else if(T-lowSince>4)nudge={cloud:closest(s.clouds.filter(c=>c.fuel===f&&nearSun(s,c.x,c.y)===at))}}else lowSince=T;
+  if(nudge&&!nudge.loop&&!nudge.cloud&&nudge.button==null)nudge=null;if(!a)hinting='';return a}
 /** Where each of the pair sits on screen, in words. */
 const sideOf=i=>{const o=s.suns[i];return abs(o.y)>=abs(o.x)?(o.y<0?'upper':'lower'):(o.x<0?'left':'right')};
 /** The star an action in hand will serve, or -1. */
@@ -701,7 +707,7 @@ KINDS.forEach((q,i)=>$('tools').children[i].onclick=()=>{document.body.classList
 function controls(){audio?.pause(paused);$('sound').innerHTML=`<svg viewBox="0 0 14 12" style="width:14px"><path d="M0 4h3l4-4v12L3 8H0z"/><path fill="none" stroke="currentColor" stroke-width="1.5" d="${silent?'M9 4l4 4M13 4l-4 4':'M9 3.5q2.5 2.5 0 5M11 1.5q4.5 4.5 0 9'}"/></svg>`;$('sound').setAttribute('aria-label',silent?'Turn sound on':'Turn sound off');$('pause').innerHTML=paused?'<svg viewBox="0 0 12 12"><path d="M2 0l10 6-10 6z"/></svg>':'<svg viewBox="0 0 12 12"><path d="M1 0h3.5v12H1zM7.5 0H11v12H7.5z"/></svg>';$('pause').setAttribute('aria-label',paused?'Play':'Pause');$('pause').setAttribute('aria-pressed',paused);$('x1').setAttribute('aria-pressed',!paused&&speed===1);$('x2').setAttribute('aria-pressed',!paused&&speed===2)}
 const build=()=>[...s.fused.map(f=>FUSIONS[f].name),...s.gifts.filter(q=>GIFTS[q].once&&!s.fused.includes(fusionOf(q)?.id)).map(q=>GIFTS[q].name+(strength(s,q)?` +${strength(s,q)}%`:''))];
 const mates=q=>s.gifts.filter(o=>GIFTS[o].once&&(GIFTS[o].pairs.includes(q)||GIFTS[q].pairs?.includes(o))).map(o=>GIFTS[o].name);
-const offers=()=>s.offer.map(q=>{const m=GIFTS[q].once?mates(q):[],f=fusionOf(q),done=f&&has(s,f.other),basic=!knows('pick');return{name:done?f.name:GIFTS[q].name,sub:done?f.text:GIFTS[q].text,art:basic&&!TOOL_MARK[q]?'':glyph(q),cls:done?'fuse':'',run:()=>{const id=take(s,q);if(id)startFusion(id)},pair:done?`${GIFTS[f.other].name} + ${GIFTS[q].name}`:basic?'':f?`+ ${GIFTS[f.other].name}`:m.length&&`+ ${m.join(', ')}`}});
+const offers=()=>s.offer.map(q=>{const m=GIFTS[q].once?mates(q):[],f=fusionOf(q),done=f&&has(s,f.other),basic=!knows('pick');return{name:done?f.name:GIFTS[q].name,sub:done?f.text:GIFTS[q].text,art:basic&&!TOOL_MARK[q]?'':glyph(q),cls:done?'fuse':'',run:()=>{const id=take(s,q);if(id)startFusion(id)},pair:done?`${GIFTS[f.other].name} + ${GIFTS[q].name}`:basic?'':f?`Fuses with ${GIFTS[f.other].name}`:m.length&&`Works with ${m.join(', ')}`}});
 // Panels can open mid-tap, so they ignore the first half second.
 let cardAt=-9;const early=()=>performance.now()/1000-cardAt<(window.testing?0:.5);
 function card(title,text,picks,huge=false){if(T-tipAt>=tipFor)tip='';if($('card').hidden)cardAt=performance.now()/1000;$('foot').hidden=true;$('card').hidden=false;$('title').innerHTML=title;$('title').className=huge?'huge':'';$('text').innerHTML=text;
@@ -860,7 +866,7 @@ function drawCue(){const c=lesson??nudge,ring=ringAt!=null&&s.time-ringAt<3.5;if
     if(scene===1||scene===2)for(let j=0;j<3;j++){const out=scene===2,q=still?(j+1)/3:(beatTime()*.55+j/3)%1;for(let a=0;a<4;a++)arc(0,0,rim0+(out?q*70:(1-q)*105),a*PI/2+PI/4-.42,a*PI/2+PI/4+.42,3,out?'#cfe4ff':SAND,min(1,q*1.6)*(1-ease(out?.6:.88,1,q))*(still?1:ease(0,.3,beatTime())))}
     return}
   // The five circles light up one after another.
-  if(c.id==='stages'){let x=W-136-(wide?$('hud').offsetLeft-20:0)-CX;const on=still?5:(beatTime()-.2)/.4;[3,4.4,6.2,8.6,11.4].forEach((q,i)=>{x+=[0,17,21,27,33][i];const p=clamp(on-i);if(on>i)disc(x,31-CY,q*(1+(still?0:.6*sin(PI*p))),AGE[i])});return}
+  if(c.id==='stages'){let x=W-136-(wide?$('hud').offsetLeft-20:0)-CX;const t=beatTime()-.2,on=still?5:t/.6-.75;[3,4.4,6.2,8.6,11.4].forEach((q,i)=>{x+=[0,17,21,27,33][i];const p=clamp(on-i),z=clamp((t-i*.6)/.45);if(!still&&z>0&&z<1){const e=ease(0,1,z),a=lerp(0,x,e),b=lerp(0,31-CY,e);disc(a,b,q+5,TAG);disc(a,b,q+3,AGE[i])}lifePop[i]=on>i?1+(still?0:.6*sin(PI*p)):0});return}
   // The fingertip waits a second, so a player who already knows never sees it.
   const o1=T-(c===lesson?sceneAt:-9)<1&&!still?0:1;
   if(c.cloud){const x=c.cloud.x*u,y=c.cloud.y*u,r=(c.cloud===s.mate?24*q0:30*kc)+2,long=c.hold?2.4:1.8,t=T%long,up=c.hold?1.45:.6;if(!o1||still)ringed(x,y,r);if(!o1)return;if(still)return finger(x,y,1);
@@ -1051,7 +1057,8 @@ function drawFinale(dt){if(!sizeBoard())return;const F=finale;if(!F.waiting||F.t
       disc(0,0,r+1.5*K,'#060304');if(since<.09)disc(0,0,r*1.6,'#ffffff');else if(b?.ready){const z=r*b.width/b.r;g.imageSmoothingQuality='high';g.drawImage(b,-z/2,-z/2,z,z)}else disc(0,0,r,AGE[age])}
     g.restore()});
   g.restore()}
-$('skip').onclick=()=>{learn(...LESSONS);if(held){const show=held;held=null;return show()}board.focus()};
+// Skips the opening, or the lesson showing now. The later lessons still come.
+$('skip').onclick=()=>{board.focus();if(!lesson)return;if(lesson.id==='story')scene=STORY.length-1;if(lesson.auto)goOn(true);else{learn(lesson.id);lesson=null}};
 let leaving=false;
 $('leave').onclick=()=>{if(begun&&!s.ending&&!leaving){leaving=true;return}leaving=false;if(begun&&!s.ending){s.endless===null?opening=settle(false):settleEndless();untold=true}showMap()};
 $('turn').onclick=()=>{shape=wide?'tall':'wide';try{localStorage.setItem('last-light-shape',shape)}catch{}};
@@ -1103,7 +1110,7 @@ const send=(i,c)=>fly(i,c===s.mate?loopTo(s,c.x,c.y):aimAt(s,c),c===s.mate);
 board.addEventListener('pointermove',e=>{if(!e.isPrimary||!drag||drag.none||drag.held)return;const[x,y]=where(e);
   if(drag.tool){drag.cloud=cloudAt(x,y);return}
   if(!drag.loop&&hypot(x-drag.from[0],y-drag.from[1])<8/u)return;drag.home=away({x,y},s)<s.star+(s.suns?16:6)/u;drag.loop=loopTo(s,x,y);feel(drag.home?null:drag.loop)});
-function useTool(q,c){if(q==='stream'&&!inReach(s,c)){note('Too far for a siphon',2);refuse('reach')}else if(q==='stream'?pour(s,c):pull(s,c)){tool='comet';used[q]=1;learn(q)}}
+function useTool(q,c){if(q==='stream'&&!inReach(s,c)){note('Too far for a siphon',2);refuse('reach');farOff=c}else if(q==='stream'?pour(s,c):pull(s,c)){tool='comet';used[q]=1;learn(q)}}
 function fly(i,l,mate=false){const moved=!!s.comets[i].loop;if(lesson?.id==='drag'&&choice==null&&onLoop(l).length<2&&++tries<3)return refuse('loop',l);taught(l,moved);setLoop(s,i,l,mate);if(s.comets[i].pending)note("New route after delivery",2);const was=begun;begun=true;if(!was){controls();if(R.swirl)note('The fuel circles the star<small>Loops stay where you put them and catch what drifts by</small>',6)}audio?.launch(l.far/(R.halfHeight*s.view),l.x/(R.halfWidth*s.view),s.stage)}
 /** An upgrade offer that arrives mid-drag waits for the finger to lift, so it never eats an aim. */
 let waiting=null;const later=fn=>{if(drag&&!drag.none)waiting=fn;else fn()},shown_=()=>{if(waiting){const f=waiting;waiting=null;f()}};

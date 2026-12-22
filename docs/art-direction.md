@@ -224,7 +224,7 @@ Jorge edits audio professionally, so bring him options and raw files, not finish
 
 ## Cues instead of words
 
-Written 2026-12-22 from the code, before it was built. Not seen or heard yet. Jorge asked for as little text as possible during a run.
+Written 2026-12-22, then built and checked in a simulated phone browser. Nobody has heard it, and Jorge hasn't judged it. He asked for as little text as possible.
 
 **Words that stay:** names (star, upgrade, fusion, tool on a card), numbers, one short line per upgrade, buttons. The message line under the board is hidden and kept for screen readers. A fusion's name, and the upgrade names while paused, used that line, so they need a visible place of their own.
 
@@ -253,7 +253,9 @@ A `#fff0d8` disc, radius 13q, .55 alpha, resting 9q below and right of its targe
 - **Hold** (2.4 s): the same, staying down for 1 s while comets leave one by one.
 - **Drag** (3 s): presses for .3 s, travels for 1.2 s in-out with the loop drawing under it, waits .5 s, lifts.
 
-Lessons with nothing to do (the five stages, the ring's halves) play once, without stopping the clock or asking for a tap.
+Lessons with nothing to do play once, without stopping the clock or asking for a tap. For the five stages, a disc in each stage's color flies from the star to its circle. For the ring's halves, each mark swells in turn. The fingertip has a thin dark rim, so it shows on the white star.
+
+It also comes back when a fuel has been low for 4 seconds with a comet at rest, and points at the nearest cloud of that fuel.
 
 ### Events
 | Event | Seen | Heard |
@@ -268,8 +270,8 @@ Lessons with nothing to do (the five stages, the ring's halves) play once, witho
 | **Comet lost** | The thin puff where it went in. On the comet button, one hollow 6px ring for each lost comet | The heavy landing, as now |
 
 - **No rings on clouds for low fuel.** A ring already means selected, a loop's end, or a lesson. Fading the others says "these ones" and works as a still picture. A cloud under the finger or in a lesson never fades. In the first stage there's nothing to fade, and the ring is enough.
-- **What refuses:** an empty loop shrinks back into the star in .25 s. For a cloud out of reach, the siphon's dotted circle goes from 2.2 to 4q wide and back. For a resting freefall, its button shakes. With no comet free, the comet button shakes and every flying comet swells once to 1.6 over .4 s.
-- **Already clear without words:** flares (white arches), wind (the closing ring), the rival (violet), being in tune (rings on the waiting comets), a new route waiting (the dashed line).
+- **What refuses:** an empty loop shrinks back into the star in .25 s. For a cloud out of reach, the siphon's dotted circle goes from 2.2 to 4q wide and back over .8 s, and the cloud shakes. For a resting freefall, its button shakes. With no comet free, the comet button shakes and every flying comet swells once to 1.6 over .4 s.
+- **Already clear without words:** flares (white arches, then dark notches racing along the crown toward its mark while the fuel burns off), wind (the closing ring), the rival (violet), being in tune (rings on the waiting comets), a new route waiting (the dashed line).
 
 ### Tools and settings
 - A tool button is its mark, 28px, and its count, 20px bold, 8px apart, in the same band as before. Marks are drawn like the upgrades': a 24 box, 2.6 wide, round ends.

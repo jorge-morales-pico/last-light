@@ -127,7 +127,7 @@ The rules of The heart's black hole are described in `next-phase.md`.
 
 ## Learning the game
 
-The first run is a real one, on a sky chosen for teaching. New ideas come one at a time and the clock waits for them. `next-phase.md` lists every lesson.
+The first run is a real one, on a sky chosen for teaching. New ideas come one at a time, shown rather than told, and the clock waits for any that need the player to act. `next-phase.md` lists every lesson.
 
 ## Saved progress
 
